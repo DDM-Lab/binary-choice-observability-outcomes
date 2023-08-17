@@ -1,0 +1,77 @@
+{% extends "layout.html" %}
+
+{% block title %}Task{% endblock %}
+
+{% block content %}
+    <div class="position-absolute top-0 start-0" style="margin: 100px; font-size: 18px;">
+        <span class="fw-bold">Rounds:</span> <span id="rounds-counter">{{ currentRound }}</span>/{{ totalRounds }}
+        &nbsp;&nbsp;&nbsp;
+        <span class="fw-bold">Trials:</span> <span id="trials-counter">{{ currentTrial }}</span>/{{ totalTrials }}
+    </div>
+
+	
+    <!--
+	<div>
+		<p>Button Names: {{ button_names }}</p>
+	</div>-->
+    
+    <!-- Display the generated user ID -->
+    <!--<div>
+        <p>User ID: {{ user_id }}</p>
+        <p>Current Round: {{ currentRound }}</p>
+        <p>Current Trial: {{ currentTrial }}</p>
+
+    </div>-->
+    
+    <div class="text-center mt-5">
+        <h4>Please pick one of the buttons below.</h4>
+    </div>
+    
+    <form method="POST" action="{{ url_for('task') }}" class="container mt-5">
+        {{ form.hidden_tag() }}
+        <div class="row justify-content-center mb-4">
+            <div class="col-6 text-center">
+                {{ form.button1(class="btn btn-primary btn-lg w-100", label=button_names[0]) }}
+            </div>
+            <div class="col-6 text-center">
+                {{ form.button2(class="btn btn-primary btn-lg w-100", label=button_names[1]) }}
+            </div>
+        </div>
+       <div class="centered-list text-end" style="max-height: 200px; overflow-y: auto;" id="participant-list">
+            <ul>
+                {% for entry in participant_data %}
+                    <li style="width: 150px;">
+                        User ID: {{ entry[0] }},<br>
+                        IP: {{ entry[1] }},<br>
+                        Condition: {{ entry[2] }},<br>
+                        Round: {{ entry[3] }},<br>
+                        Trial: {{ entry[4] }},<br>
+                        Button Clicked: {{ entry[5] }},<br>
+                        Button Side: {{ entry[6] }}
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </form>
+    
+    <script>
+        // JavaScript code to update rounds and trials
+        var currentRound = {{ currentRound }};
+        var currentTrial = {{ currentTrial }};
+        var totalRounds = {{ totalRounds }};
+        var totalTrials = {{ totalTrials }};
+        
+        function updateCounters() {
+            document.getElementById("rounds-counter").innerText = currentRound;
+            document.getElementById("trials-counter").innerText = currentTrial;
+        }
+        
+        // You can call this function to update the counters as needed
+        updateCounters();
+        
+        // JavaScript code to scroll to the bottom of the list container
+        var participantList = document.getElementById('participant-list');
+        participantList.scrollTop = participantList.scrollHeight;
+        
+    </script>
+{% endblock %}

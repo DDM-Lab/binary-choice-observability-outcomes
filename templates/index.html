@@ -1,0 +1,18 @@
+{% extends "layout.html" %}
+
+{% block title %}Welcome{% endblock %}
+
+{% block content %}
+    <div class="container mt-5 text-center">
+        <h2>Welcome to the Task</h2>
+        <p>We're glad you're here! Are you ready to start the task?</p>
+        <form method="POST" action="{{ url_for('home') }}">  {# Changed the action to 'home' route #}
+            {{ form.hidden_tag() }}
+            <div class="row justify-content-center mb-4">
+                <div class="col-12 text-center">
+                    {{ form.start_task(class="btn btn-primary w-100", label="Start Task") }}
+                </div>
+            </div>
+        </form>
+    </div>
+{% endblock %}
