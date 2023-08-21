@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for, session, jsonify, make_response
 from redis import Redis
 from forms import ButtonFormHome, ButtonFormTask
+from ibl_model import IBL_Model
 from datetime import datetime, timedelta
 import csv
 import os
@@ -98,7 +99,8 @@ def home():
             'condition':'',
             'currentRound': 1,
             'currentTrial': 1,
-            'participant_data': []
+            'participant_data': [],
+            'ibl_data': IBL_Model("mturk_001",user_id,"IBL_Inc",'Left' if "B" == button_names[0] else 'Right')
         }
 
         # Convert session data to JSON string
@@ -135,6 +137,7 @@ def task():
         currentRound = user_session_data.get('currentRound', 1)
         currentTrial = user_session_data.get('currentTrial', 1)
         participant_data = user_session_data.get('participant_data', [])
+        iblData = user_session_data['ibl_data']
     else:
         reset_and_redirect()
     
@@ -151,6 +154,8 @@ def task():
         button_clicked = button_names[0] if form.button1.data else button_names[1]
         button_side = 'Left' if button_clicked == button_names[0] else 'Right'
         participant_data.append((user_id, user_ipaddress, currentRound, currentTrial, button_clicked, button_side))
+
+        iblData.runFitModel(button_clicked, 500, 10)
         
         currentTrial += 1
         if currentTrial > totalTrials:
