@@ -6,6 +6,7 @@ from datetime import datetime
 import statistics
 import numpy as np
 import pyibl
+import json
 
 
 class IBL_Model:
@@ -25,41 +26,72 @@ class IBL_Model:
     if not os.path.exists(file_location):
         os.makedirs(file_location)
 
-    def __init__(self, mturkID, userID, condition, nonStationaryPos):
-
+    def __init__(self, mturkID, userID, condition, nonStationaryPos, trial=0, participantACC=None, model_user_sync=None, user_max_choice=None, data=None, outcome_risky_highv=None, outcome_risky_low=None):
         self.mturkID = mturkID
         self.userID = userID
         self.condition = condition
         self.nonStationaryPos = nonStationaryPos
+        self.trial = trial
+        self.participantACC = participantACC if participantACC is not None else []
+        self.model_user_sync = model_user_sync if model_user_sync is not None else [0] * self.TRIALS
+        self.user_max_choice = user_max_choice if user_max_choice is not None else [0] * self.TRIALS
+        self.data = data if data is not None else ["MturkID;ParticipantID;Condition;NonStationaryPosition;StatOutcome;NonStatOutcome;Trial;ModelChoice;UserChoice;ModelWasSyncUser;UserChoosedMaxChoice;;Option;Outcome;BlendedValue;base_level_activation;activation_noise;activation;retrieval_probability;EV_Safe;EV_Risky"]
+        self.outcome_risky_high = outcome_risky_highv if outcome_risky_highv is not None else 10
+        self.outcome_risky_low = outcome_risky_low if outcome_risky_low is not None else 0
 
-        self.trial = 0
 
-        # saves the progress of participant Acuracy in groups of 10
-        self.participantACC = []
+    def to_dict(self):
+        # Convert instance attributes to a dictionary
+        ibl_data_dict = {
+            'mturkID': self.mturkID,
+            'userID': self.userID,
+            'condition': self.condition,
+            'nonStationaryPos': self.nonStationaryPos,
+            'trial': self.trial,
+            'participantACC': self.participantACC,
+            'model_user_sync': self.model_user_sync,
+            'user_max_choice': self.user_max_choice,
+            
+            'data': self.data,
+            'outcome_risky_high': self.outcome_risky_high,
+            'outcome_risky_low': self.outcome_risky_low
+        }
+        return ibl_data_dict
+    
+    @classmethod
+    def from_dict(cls, ibl_data_dict):
+        print("")
+        print("\nInside from_dict:", ibl_data_dict)  # Debug print
 
-        # saves the progress of wrong choices done by the model for all agents
-        self.model_user_sync = [0] * self.TRIALS
-        self.user_max_choice = [0] * self.TRIALS
+        # Create an instance of IBL_Model from a dictionary
+        mturkID = ibl_data_dict['mturkID']
+        userID = ibl_data_dict['userID']
+        condition = ibl_data_dict['condition']
+        nonStationaryPos = ibl_data_dict['nonStationaryPos']
+        trial = ibl_data_dict['trial']
+        participantACC = ibl_data_dict['participantACC']
+        model_user_sync = ibl_data_dict['model_user_sync']
+        user_max_choice = ibl_data_dict['user_max_choice']
+        data = ibl_data_dict['data']
+        outcome_risky_highv = ibl_data_dict['outcome_risky_high']
+        outcome_risky_low = ibl_data_dict['outcome_risky_low']
 
-        # Create the Agents, and configure them.
-        self.agent = pyibl.Agent(f"BT_AB", default_utility=self.DEFAULT_UTILITY, decay=self.DECAY, noise=self.NOISE, default_utility_populates=True)
-        # A for safe option; B for risky option
-        self.agent.populate('A', 600)
-        self.agent.populate('B', 600)
-        self.agent.details = True
+        return cls(mturkID, userID, condition, nonStationaryPos, trial, participantACC, model_user_sync, user_max_choice, data, outcome_risky_highv, outcome_risky_low)
 
-        # save the choices made by the participant and the model as well as the model values for each trial
-        self.data = []
-        self.data.append("MturkID;ParticipantID;Condition;NonStationaryPosition;StatOutcome;NonStatOutcome;Trial;ModelChoice;UserChoice;ModelWasSyncUser;UserChoosedMaxChoice;;Option;Outcome;BlendedValue;base_level_activation;activation_noise;activation;retrieval_probability;EV_Safe;EV_Risky")
+    def serialize_to_json(self):
+        # Serialize instance to JSON string
+        my_class_dict = self.to_dict()
+        return json.dumps(my_class_dict)
 
-        if '_Inc' in self.condition:
-            self.outcome_risky_high = 10
-        else:  # Decreasing
-            self.outcome_risky_high = 1000
+    @classmethod
+    def deserialize_from_json(cls, json_string):
+        # Deserialize JSON string to instance of MyClass
+        my_class_dict = json.loads(json_string)
+        return cls.from_dict(my_class_dict)
 
-        self.outcome_risky_low = 0
+    def runFitModel(self, agent, userChoice, userOutcomeStat, userOutcomeNonStat):
 
-    def runFitModel(self, userChoice, userOutcomeStat, userOutcomeNonStat):
+        agent.details = True
 
         if self.trial < self.TRIALS:
             if userChoice == 'A':
@@ -71,17 +103,17 @@ class IBL_Model:
             # sometimes risky being on the rigth button sometimes risky being on the left
             ### A is Safe and B is Risky
             if self.nonStationaryPos == "Right":
-                choice = self.agent.choose(['A', 'B'])
+                choice = agent.choose(['A', 'B'])
             else:  # B
-                choice = self.agent.choose(['B', 'A'])
+                choice = agent.choose(['B', 'A'])
 
-            seeDetailsLastElement = self.agent.details[-1]
+            seeDetailsLastElement = agent.details[-1]
 
             if choice != userChoice:
-                self.agent.respond(outcome, userChoice)
+                agent.respond(outcome, userChoice)
             else:
                 self.model_user_sync[self.trial] += 1
-                self.agent.respond(outcome)
+                agent.respond(outcome)
 
             # Check Expected Value for each option and see if participant choosed the one with higer value or not
             ev_Safe = (500*0.5) + (0*0.5)
@@ -104,9 +136,9 @@ class IBL_Model:
                     max_rate = 0
 
             if '_Dec' in self.condition:
-                outcome_risky_high -= 10
+                self.outcome_risky_high -= 10
             elif '_Inc' in self.condition:
-                outcome_risky_high += 10
+                self.outcome_risky_high += 10
 
             for details in seeDetailsLastElement:
                 op = details[f'BT_AB']
@@ -123,7 +155,7 @@ class IBL_Model:
                                     f"{a};{rp};{ev_Safe};{ev_Risky}"
                                     )
 
-        if (self.trial + 1) % 10 == 0:
+        if (self.trial + 1)>= 10:
             #calculate ACC for the last 10 elements
             self.participantACC.append(self.calculateAverage(self.data[((self.trial +1) - 10):(self.trial + 1)]))
 
@@ -135,7 +167,7 @@ class IBL_Model:
             user_Behavior = [self.add_typeBehavior(self.calculatePlotMaximizingValues(max_rate, self.TRIALS/2))]
             self.saveDataToFile(self.participantACC, user_Behavior)
 
-        return self.participantACC
+        return self.participantACC, agent
 
 
     def saveDataToFile(self):

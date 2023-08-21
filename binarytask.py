@@ -9,6 +9,7 @@ import random
 import time
 import uuid
 import json
+import pyibl
 
 app = Flask(__name__)
 
@@ -23,6 +24,11 @@ totalTrials = 5
 
 button_names = ['A', 'B']
 random.shuffle(button_names)
+
+NOISE = 0.25
+DECAY = 0.5
+DEFAULT_UTILITY = 30
+agent = pyibl.Agent(f"BT_AB", default_utility=DEFAULT_UTILITY, decay=DECAY, noise=NOISE, default_utility_populates=True)
 
 def generate_user_id():
     user_id = str(uuid.uuid4())
@@ -88,9 +94,12 @@ def home():
     form = ButtonFormHome()
     # Calculate the expiration time (30 minutes from now)
     expiration_time = datetime.utcnow() + timedelta(minutes=30)
+    global agent
 
     if request.method == 'POST':
         user_id = generate_and_store_user_id()
+
+        ibl = IBL_Model("mturkid_001",user_id, "IBL_Inc", 'Left' if 'B' == button_names[0] else 'Right')
 
         # Create initial session data
         initial_session_data = {
@@ -100,7 +109,8 @@ def home():
             'currentRound': 1,
             'currentTrial': 1,
             'participant_data': [],
-            'ibl_data': IBL_Model("mturk_001",user_id,"IBL_Inc",'Left' if "B" == button_names[0] else 'Right')
+            'ibl_data': ibl.to_dict()  # Serialize IBL_Model to a dictionary
+   
         }
 
         # Convert session data to JSON string
@@ -119,7 +129,7 @@ def home():
 
 @app.route('/task', methods=['GET', 'POST'])
 def task():
-    global totalRounds, totalTrials, button_names, user_id
+    global totalRounds, totalTrials, button_names, user_id, agent
     
     form = ButtonFormTask()
     
@@ -137,7 +147,12 @@ def task():
         currentRound = user_session_data.get('currentRound', 1)
         currentTrial = user_session_data.get('currentTrial', 1)
         participant_data = user_session_data.get('participant_data', [])
-        iblData = user_session_data['ibl_data']
+        # Deserialize IBL_Model from the dictionary
+        ibl_data_dict = user_session_data['ibl_data']
+
+        print("ibl_data_dict =", ibl_data_dict)
+        iblData = IBL_Model.from_dict(ibl_data_dict)
+        print("ibl_instance =", iblData)
     else:
         reset_and_redirect()
     
@@ -155,7 +170,10 @@ def task():
         button_side = 'Left' if button_clicked == button_names[0] else 'Right'
         participant_data.append((user_id, user_ipaddress, currentRound, currentTrial, button_clicked, button_side))
 
-        iblData.runFitModel(button_clicked, 500, 10)
+        print("\n Before agent = ", agent.instances())
+        new_participantACC, agent = iblData.runFitModel(agent, button_clicked, 500, 10)
+        print("Updated participantACC:", new_participantACC)
+        print("Updated agent:", agent.instances())
         
         currentTrial += 1
         if currentTrial > totalTrials:
@@ -176,6 +194,7 @@ def task():
         user_session_data['currentRound'] = currentRound
         user_session_data['currentTrial'] = currentTrial
         user_session_data['participant_data'] = participant_data
+        user_session_data['ibl_data'] = iblData.to_dict()  # Serialize IBL_Model to a dictionary
 
         # Convert updated session data to JSON string
         updated_session_data_json = json.dumps(user_session_data)
