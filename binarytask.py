@@ -3,6 +3,7 @@ from redis import Redis
 from forms import ButtonFormHome, ButtonFormTask
 from ibl_model import IBL_Model
 from datetime import datetime, timedelta
+from singleton import GlobalState
 import csv
 import os
 import random
@@ -19,7 +20,7 @@ app.config['SECRET_KEY'] = '0a45f7a88f73b4eb'
 
 
 # Define global variables for rounds and trials
-totalRounds = 3
+totalRounds = 4
 totalTrials = 5
 
 button_names = ['A', 'B']
@@ -29,6 +30,9 @@ NOISE = 0.25
 DECAY = 0.5
 DEFAULT_UTILITY = 30
 agent = pyibl.Agent(f"BT_AB", default_utility=DEFAULT_UTILITY, decay=DECAY, noise=NOISE, default_utility_populates=True)
+
+global_state = GlobalState()
+global_state.update_value("agent", agent)  # Update global variable
 
 def generate_user_id():
     user_id = str(uuid.uuid4())
@@ -75,7 +79,7 @@ def save_participant_dataCSV(data):
     with open(csv_path, 'a', newline='') as csvfile:
         csvwriter = csv.writer(csvfile)
         if write_headers:
-            csvwriter.writerow(['UserID', 'IP Address','Round', 'Trial', 'Button Clicked', 'Button Side'])
+            csvwriter.writerow(['MturkID','UserID', 'IP Address','Condition','Round', 'Trial', 'Button Clicked', 'Button Side'])
         for row in data:
             csvwriter.writerow(row)
 
@@ -100,17 +104,28 @@ def home():
         user_id = generate_and_store_user_id()
 
         ibl = IBL_Model("mturkid_001",user_id, "IBL_Inc", 'Left' if 'B' == button_names[0] else 'Right')
+        global_state.update_value("ibldata", ibl)  # Update global variable
 
         # Create initial session data
-        initial_session_data = {
+        """ initial_session_data = {
+            'mturk_id': "mturkid_001",
             'user_id': user_id,
             'ipaddress':request.remote_addr,
-            'condition':'',
+            'condition':'IBL_Inc',
             'currentRound': 1,
             'currentTrial': 1,
             'participant_data': [],
             'ibl_data': ibl.to_dict()  # Serialize IBL_Model to a dictionary
    
+        } """
+        initial_session_data = {
+            'mturk_id': "mturkid_001",
+            'user_id': user_id,
+            'ipaddress':request.remote_addr,
+            'condition':'IBL_Inc',
+            'currentRound': 1,
+            'currentTrial': 1,
+            'participant_data': []
         }
 
         # Convert session data to JSON string
@@ -129,9 +144,11 @@ def home():
 
 @app.route('/task', methods=['GET', 'POST'])
 def task():
-    global totalRounds, totalTrials, button_names, user_id, agent
+    global totalRounds, totalTrials, button_names, user_id
     
     form = ButtonFormTask()
+    value1 = global_state.get_value("agent")
+    value2 = global_state.get_value("ibldata")
     
     form.button1.label.text = button_names[0]
     form.button2.label.text = button_names[1]
@@ -141,6 +158,7 @@ def task():
     
     if user_id_cookie:
         user_session_data = json.loads(user_id_cookie)
+        mturk_id = user_session_data['mturk_id']
         user_id = user_session_data['user_id']
         user_ipaddress = user_session_data['ipaddress'] 
         condition = user_session_data['condition'] 
@@ -148,11 +166,11 @@ def task():
         currentTrial = user_session_data.get('currentTrial', 1)
         participant_data = user_session_data.get('participant_data', [])
         # Deserialize IBL_Model from the dictionary
-        ibl_data_dict = user_session_data['ibl_data']
+        #ibl_data_dict = user_session_data['ibl_data']
 
-        print("ibl_data_dict =", ibl_data_dict)
-        iblData = IBL_Model.from_dict(ibl_data_dict)
-        print("ibl_instance =", iblData)
+        #print("ibl_data_dict =", ibl_data_dict)
+        #iblData = IBL_Model.from_dict(ibl_data_dict)
+        #print("ibl_instance =", iblData)
     else:
         reset_and_redirect()
     
@@ -168,12 +186,15 @@ def task():
     if request.method == 'POST' and form.validate_on_submit():
         button_clicked = button_names[0] if form.button1.data else button_names[1]
         button_side = 'Left' if button_clicked == button_names[0] else 'Right'
-        participant_data.append((user_id, user_ipaddress, currentRound, currentTrial, button_clicked, button_side))
+        participant_data.append((mturk_id,user_id, user_ipaddress, condition, currentRound, currentTrial, button_clicked, button_side))
 
-        print("\n Before agent = ", agent.instances())
-        new_participantACC, agent = iblData.runFitModel(agent, button_clicked, 500, 10)
-        print("Updated participantACC:", new_participantACC)
-        print("Updated agent:", agent.instances())
+        #print("\n Before agent = ", agent.name)
+        #new_participantACC, agent = iblData.runFitModel(agent, button_clicked, 500, 10)
+        new_participantACC, agent1 = value2.runFitModel(value1, button_clicked, 500, 10)
+        #print("Updated participantACC:", new_participantACC)
+        #print("Updated agent:", agent)
+        global_state.update_value("agent", agent1)
+        global_state.update_value("ibldata", value2)
         
         currentTrial += 1
         if currentTrial > totalTrials:
@@ -194,7 +215,7 @@ def task():
         user_session_data['currentRound'] = currentRound
         user_session_data['currentTrial'] = currentTrial
         user_session_data['participant_data'] = participant_data
-        user_session_data['ibl_data'] = iblData.to_dict()  # Serialize IBL_Model to a dictionary
+        #user_session_data['ibl_data'] = iblData.to_dict()  # Serialize IBL_Model to a dictionary
 
         # Convert updated session data to JSON string
         updated_session_data_json = json.dumps(user_session_data)
@@ -203,7 +224,7 @@ def task():
         response = make_response(render_template('task.html', form=form, currentRound=currentRound, currentTrial=currentTrial,
                                                  totalRounds=totalRounds, totalTrials=totalTrials, button_names=button_names,
                                                  random_query_param=random_query_param, user_id=user_id,
-                                                 participant_data=participant_data, condition=condition))
+                                                 participant_data=participant_data, condition=condition, agent=agent1, new_participantACC=new_participantACC))
         response.set_cookie('user_id', updated_session_data_json, httponly=True)
         
         return response
@@ -211,7 +232,7 @@ def task():
     return render_template('task.html', form=form, currentRound=currentRound, currentTrial=currentTrial,
                            totalRounds=totalRounds, totalTrials=totalTrials, button_names=button_names,
                            random_query_param=random_query_param, user_id=user_id,
-                           participant_data=participant_data, condition=condition)
+                           participant_data=participant_data, condition=condition, agent=value1, new_participantACC=[])
 
 @app.route('/thank-you')
 def thank_you():

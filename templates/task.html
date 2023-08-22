@@ -10,10 +10,12 @@
     </div>
 
 	
-    <!--
+    
 	<div>
-		<p>Button Names: {{ button_names }}</p>
-	</div>-->
+		<p>Agent name: {{ agent.name }}</p>
+        <p>Agent time: {{ agent.time }}</p>
+        <p>User ACC: {{ new_participantACC }}</p>
+	</div>
     
     <!-- Display the generated user ID -->
     <!--<div>
@@ -37,17 +39,18 @@
                 {{ form.button2(class="btn btn-primary btn-lg w-100", label=button_names[1]) }}
             </div>
         </div>
-       <div class="centered-list text-end" style="max-height: 200px; overflow-y: auto;" id="participant-list">
+       <div class="centered-list text-end" style="max-height: 250px; overflow-y: auto;" id="participant-list">
             <ul>
                 {% for entry in participant_data %}
-                    <li style="width: 150px;">
-                        User ID: {{ entry[0] }},<br>
-                        IP: {{ entry[1] }},<br>
-                        Condition: {{ entry[2] }},<br>
-                        Round: {{ entry[3] }},<br>
-                        Trial: {{ entry[4] }},<br>
-                        Button Clicked: {{ entry[5] }},<br>
-                        Button Side: {{ entry[6] }}
+                    <li style="width: 250px;">
+                        Mturk ID: {{ entry[0] }},<br>
+                        User ID: {{ entry[1] }},<br>
+                        IP: {{ entry[2] }},<br>
+                        Condition: {{ entry[3] }},<br>
+                        Round: {{ entry[4] }},<br>
+                        Trial: {{ entry[5] }},<br>
+                        Button Clicked: {{ entry[6] }},<br>
+                        Button Side: {{ entry[7] }}
                     </li>
                 {% endfor %}
             </ul>

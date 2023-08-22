@@ -10,10 +10,7 @@ import json
 
 
 class IBL_Model:
-    TRIALS = 100  # fixed parameter by the data
-    NOISE = 0.25
-    DECAY = 0.5
-    DEFAULT_UTILITY = 30
+    TRIALS = 20  # fixed parameter by the data
 
     current_datetime = datetime.now()
     formatted_datetime = current_datetime.strftime("%H-%M-%S")
@@ -60,8 +57,8 @@ class IBL_Model:
     
     @classmethod
     def from_dict(cls, ibl_data_dict):
-        print("")
-        print("\nInside from_dict:", ibl_data_dict)  # Debug print
+        #print("")
+        #print("\nInside from_dict:", ibl_data_dict)  # Debug print
 
         # Create an instance of IBL_Model from a dictionary
         mturkID = ibl_data_dict['mturkID']
@@ -92,6 +89,11 @@ class IBL_Model:
     def runFitModel(self, agent, userChoice, userOutcomeStat, userOutcomeNonStat):
 
         agent.details = True
+
+        if self.trial == 0:
+            agent.reset()
+            agent.populate('A', 1200)
+            agent.populate('B', 1200)
 
         if self.trial < self.TRIALS:
             if userChoice == 'A':
@@ -157,15 +159,15 @@ class IBL_Model:
 
         if (self.trial + 1)>= 10:
             #calculate ACC for the last 10 elements
-            self.participantACC.append(self.calculateAverage(self.data[((self.trial +1) - 10):(self.trial + 1)]))
+            self.participantACC.append(self.calculateAverage(self.model_user_sync[((self.trial +1) - 10):(self.trial + 1)]))
 
         self.trial += 1
 
         if self.trial == self.TRIALS:
             self.saveDataToFile()
             
-            user_Behavior = [self.add_typeBehavior(self.calculatePlotMaximizingValues(max_rate, self.TRIALS/2))]
-            self.saveDataToFile(self.participantACC, user_Behavior)
+            user_Behavior = self.add_typeBehavior(self.calculatePlotMaximizingValues(self.user_max_choice, int(self.TRIALS/2)))
+            self.saveBehaviorToFile(self.participantACC, user_Behavior)
 
         return self.participantACC, agent
 
@@ -176,37 +178,54 @@ class IBL_Model:
         if not os.path.exists(file_path):
             os.makedirs(file_path)
 
+        file_path = os.path.join(file_path, f"{self.condition}.csv")
+
         # Split the header and data rows
         header = self.data[0].split(';')
         rows = [row.split(';') for row in self.data[1:]]
 
         # Create a DataFrame from the rows with the header
         df = pd.DataFrame(rows, columns=header)
-        df.to_csv(f"{file_path}_{self.condition}.csv")
 
-    def saveDataToFile(self, accUser, behaviorUser):
+        if not os.path.exists(file_path):
+            # If the file doesn't exist, write DataFrame with header
+            df.to_csv(file_path)
+        else:
+            # If the file exists, append DataFrame without writing header
+            df.to_csv(file_path, mode='a', header=False)
+
+    def saveBehaviorToFile(self, accUser, behaviorUser):
 
         file_path = os.path.join(self.file_location, self.condition)
         
         if not os.path.exists(file_path):
             os.makedirs(file_path)
 
-        userID = np.array([self.mturkID,self.userID,self.condition])
-        userACCs = np.array(accUser)
-        userBahavior = np.array(behaviorUser)
+        acc_headers = [f"Acc_{i}" for i in range(10, self.TRIALS+1)]
 
-        userData = np.concatenate((userID, userACCs, userBahavior))
+        data_dict = {
+            "MturkID": self.mturkID,
+            "ParticipantID": self.userID,
+            "Condition": self.condition,
+            **{acc_header: acc for acc_header, acc in zip(acc_headers, accUser)},
+            "UserMaxRate_beforeHalf": behaviorUser[0],
+            "UserMaxRate_afterHalf": behaviorUser[1],
+            "UserTypeBehavior": behaviorUser[2]
+        }
 
-        print(userData)
+        print(data_dict)
 
-        acc_headers = [f"Acc_{i}," for i in range(1, len(accUser) + 1)]
-        header = "MturkID,ParticipantID,Condition," + ",".join(acc_headers) + "UserMaxRate_beforeHalf,UserMaxRate_afterHalf,UserTypeBehavior"
+        df = pd.DataFrame(data_dict, index=[0])
 
-        file_path = os.path.join(file_path, f"_usersAccMaxRateBehavior.csv")
+        file_path = os.path.join(self.file_location, self.condition, f"_usersAccMaxRateBehavior.csv")
         
-        # Write the data to the file with a header
-        np.savetxt(file_path, userData, delimiter=',', header=header, comments='')
-        
+
+        if not os.path.exists(file_path):
+            # If the file doesn't exist, write DataFrame with header
+            df.to_csv(file_path, index=False)
+        else:
+            # If the file exists, append DataFrame without writing header
+            df.to_csv(file_path, mode='a', header=False, index=False)
 
     def calculateAverage(self, dataAvg):
         average = np.mean(dataAvg)
@@ -216,8 +235,8 @@ class IBL_Model:
 
     def calculatePlotMaximizingValues(self, dataMaxValues, half):
         # Split the data into first half and second half
-        first_half_data = np.array(dataMaxValues)[:, :half]
-        second_half_data = np.array(dataMaxValues)[:, half:]
+        first_half_data = np.array(dataMaxValues)[:half]
+        second_half_data = np.array(dataMaxValues)[half:]
 
         # Calculate the mean in the first half
         first_half_means = np.mean(first_half_data)
@@ -422,11 +441,11 @@ class IBL_Model:
 
 
     def add_typeBehavior(self, data_max):
-        if data_max[1][0] > 0.5 and data_max[1][1] > 0.5:
+        if data_max[0] > 0.5 and data_max[1] > 0.5:
             data_max.append("Agile")
-        elif data_max[1][0] > 0.5 and data_max[1][1] <= 0.5:
+        elif data_max[0] > 0.5 and data_max[1] <= 0.5:
             data_max.append("Rigid")
-        elif data_max[1][0] <= 0.5 and data_max[1][1] > 0.5:
+        elif data_max[0] <= 0.5 and data_max[1] > 0.5:
             data_max.append("Fortunate")
         else:
             data_max.append("Clumsy")
