@@ -15,7 +15,7 @@ app = Flask(__name__)
 
 # Configure Flask-Session
 
-app.config['SECRET_KEY'] = '0a45f7a88f73b4eb'
+app.config['SECRET_KEY'] = os.urandom(32)
 
 app.config['SESSION_TYPE'] = 'filesystem'  # Use file-based session storage
 app.config['SESSION_PERMANENT'] = False   # Sessions expire when the browser is closed
@@ -160,7 +160,7 @@ def home():
 
         # Set user_id cookie with session data
         response = make_response(redirect(url_for('task')))
-        #response.set_cookie('user_id', session_data_json, expires=expiration_time, httponly=True)
+        response.set_cookie('user_id', expires=expiration_time, httponly=True)
 
         return response
 
@@ -187,8 +187,7 @@ def task():
         print("Getting in the GET")
         return reset_and_redirect()
 
-    # Generate a unique timestamp
-    random_query_param = int(time.time())
+
 
     if request.method == 'POST' and form.validate_on_submit():
         button_clicked = app.config['button_names'][0] if form.button1.data else app.config['button_names'][1]
@@ -222,7 +221,7 @@ def task():
 
     return render_template('task.html', form=form, currentRound=app.config['currentRound'], currentTrial=app.config['currentTrial'],
                                                  totalRounds=app.config['totalRounds'], totalTrials=app.config['totalTrials'], button_names=app.config['button_names'],
-                                                 random_query_param=random_query_param, user_id=app.config['user_id'],
+                                                  user_id=app.config['user_id'],
                                                  participant_data=app.config['participant_data'], condition=app.config['condition'], agent=app.config['agent'], new_participantACC=app.config['participantACC'])
 
 
