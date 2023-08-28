@@ -62,6 +62,8 @@ class IBLdata_Model(db.Model):
     #nonStationaryPosition = db.Column(db.String(50))
     statOutcome = db.Column(db.Integer)
     nonStatOutcome = db.Column(db.Integer)
+    probStat = db.Column(db.Float)
+    probNonStat = db.Column(db.Float)
     trial = db.Column(db.Integer)
     modelChoice = db.Column(db.String(50))
     userChoice = db.Column(db.String(50))
@@ -86,7 +88,7 @@ class IBLdata_Model(db.Model):
                  UserChoosedMaxChoice, Option, Outcome, BlendedValue, base_level_activation,
                  activation_noise, activation, retrieval_probability, EV_Safe, EV_Risky): """
     def __init__(self, MturkID, StatOutcome,
-                 NonStatOutcome, Trial, ModelChoice, UserChoice, ModelWasSyncUser,
+                 NonStatOutcome, ProbStat, ProbNonStat, Trial, ModelChoice, UserChoice, ModelWasSyncUser,
                  UserChoosedMaxChoice, Option, Outcome, BlendedValue, base_level_activation,
                  activation_noise, activation, retrieval_probability, EV_Safe, EV_Risky, ModelAcc):
         self.mturkID = MturkID
@@ -95,6 +97,8 @@ class IBLdata_Model(db.Model):
         #self.nonStationaryPosition = NonStationaryPosition
         self.statOutcome = StatOutcome
         self.nonStatOutcome = NonStatOutcome
+        self.probStat = ProbStat
+        self.probNonStat = ProbNonStat
         self.trial = Trial
         self.modelChoice = ModelChoice
         self.userChoice = UserChoice

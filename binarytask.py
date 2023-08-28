@@ -234,7 +234,7 @@ def task():
         outcomeStat = 0 if probStat <= 0.5 else 500
         outcomeNonStat = 0 if probNonStat <= 0.5 else dynamicOutcome
 
-        runFitModel(mturk_id, button_clicked, outcomeStat, outcomeNonStat)
+        runFitModel(mturk_id, button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
 
         model_acc_value = get_model_acc(mturk_id, trialModel)
 
@@ -270,7 +270,7 @@ def thank_you():
     return response
   
 
-def runFitModel(mturk_id, userChoice, userOutcomeStat, userOutcomeNonStat):
+def runFitModel(mturk_id, userChoice, userOutcomeStat, userOutcomeNonStat,probStat, probNonStat):
 
     user_detail_instance = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
     if user_detail_instance:
@@ -345,7 +345,7 @@ def runFitModel(mturk_id, userChoice, userOutcomeStat, userOutcomeNonStat):
                                  f"{userOutcomeStat};{userOutcomeNonStat};{app.config[mturk_id +'trial']};{choice};{userChoice};"
                                  f"{app.config[mturk_id +'model_user_sync'][app.config[mturk_id +'trial']]};{max_rate};;{op};{opOut};{bv};{bla};{an};"
                                  f"{a};{rp};{ev_Safe};{ev_Risky}") """
-                saveIBLdata(mturk_id, userOutcomeStat, userOutcomeNonStat,
+                saveIBLdata(mturk_id, userOutcomeStat, userOutcomeNonStat, probStat, probNonStat,
             trial_number, choice, userChoice, modelWasSyncUser, max_rate, op, opOut, bv,
             bla, an, a, rp, ev_Safe, ev_Risky, modelACC)
 
@@ -360,11 +360,15 @@ def runFitModel(mturk_id, userChoice, userOutcomeStat, userOutcomeNonStat):
 
         user_Behavior = add_typeBehavior(calculatePlotMaximizingValues(user_max_choice, int(trial_number/2)))
         saveBehavior(mturk_id, user_Behavior)
+
+        save_all_data_to_files(mturk_id)
+
+
         #saveBehaviorToFile(app.config[mturk_id +'participantACC'], user_Behavior)
 
     #return app.config[mturk_id +'participantACC'], app.config[mturk_id +'agent']
 
-def getUserMaxChoices(mturkid):
+def getUserMaxChoices(mturk_id):
     
     user_max_choices = []
     unique_trial_user_max_choices = {}
@@ -374,11 +378,13 @@ def getUserMaxChoices(mturkid):
 
 
     # Process the retrieved instances
-    for mt,trial, user_max in user_max_choices_values:
+    for trial, user_max in user_max_choices_values:
         if trial not in unique_trial_user_max_choices:
             unique_trial_user_max_choices[trial] = user_max
             user_max_choices.append(user_max)
-        print(f"Mturk ID: {mt}, Trial: {trial}, User Max Choices: {user_max_choices}")
+            print(f"Mturk ID: {mturk_id}, Trial: {trial}, User Max Choices: {user_max_choices}")
+    
+    return user_max_choices
 
 def update_trial_RiskyOutcome_for_mturkID(mturk_id, new_trial_number, outcome_risky_high):
     # Retrieve the UserDetails_Model instance for the given mturkID
@@ -506,7 +512,7 @@ def saveBehaviorToFile(accUser, behaviorUser):
 		# If the file exists, append DataFrame without writing header
         df.to_csv(file_path, mode='a', header=False, index=False)
 
-def saveIBLdata(MturkID, StatOutcome, NonStatOutcome,
+def saveIBLdata(MturkID, StatOutcome, NonStatOutcome, ProbStat,ProbNonStat,
                 Trial, ModelChoice, UserChoice, ModelWasSyncUser, UserChoosedMaxChoice,
                 Option, Outcome, BlendedValue, base_level_activation, activation_noise,
                 activation, retrieval_probability, EV_Safe, EV_Risky, model_acc):
@@ -518,6 +524,8 @@ def saveIBLdata(MturkID, StatOutcome, NonStatOutcome,
             #NonStationaryPosition=NonStationaryPosition,
             StatOutcome=StatOutcome,
             NonStatOutcome=NonStatOutcome,
+            ProbStat=ProbStat,
+            ProbNonStat=ProbNonStat,
             Trial=Trial,
             ModelChoice=ModelChoice,
             UserChoice=UserChoice,
@@ -673,16 +681,18 @@ def save_all_data_to_files(mturk_id):
         behavior_data = UserBehavior_Model.query.filter_by(mturkID=mturk_id).all()
 
         parent_folder = "GameData"
-
         os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
+
+        parent_folder_condition = os.path.join(parent_folder, user_details[0].condition)
+        os.makedirs(parent_folder_condition, exist_ok=True)
 
         data_folders = ["User_Details", "User_Acc", "IBL_Data", "User_Behavior"]
 
         for folder in data_folders:
-            folder_path = os.path.join(parent_folder, folder)
+            folder_path = os.path.join(parent_folder_condition, folder)
             os.makedirs(folder_path, exist_ok=True)
 
-        with open(f"{parent_folder}/User_Details/{mturk_id}_user_details.csv", "w", newline='') as fileUser:
+        with open(f"{parent_folder_condition}/User_Details/{mturk_id}_user_details.csv", "w", newline='') as fileUser:
             writer = csv.writer(fileUser)
             model_fields = inspect(UserDetails_Model).columns.keys()
             writer.writerow(model_fields)  # Write headers
@@ -690,7 +700,7 @@ def save_all_data_to_files(mturk_id):
                 row = [getattr(data_entry, field) for field in model_fields]
                 writer.writerow(row)
 
-        with open(f"{parent_folder}/User_Acc/{mturk_id}_user_acc.csv", "w", newline='') as fileACC:
+        with open(f"{parent_folder_condition}/User_Acc/{mturk_id}_user_acc.csv", "w", newline='') as fileACC:
             writer = csv.writer(fileACC)
             model_fields = inspect(UserACC).columns.keys()
             writer.writerow(model_fields)  # Write headers
@@ -698,7 +708,7 @@ def save_all_data_to_files(mturk_id):
                 row = [getattr(data_entry, field) for field in model_fields]
                 writer.writerow(row)
         
-        with open(f"{parent_folder}/IBL_Data/{mturk_id}_ibl_data.csv", "w", newline='') as fileIBL:
+        with open(f"{parent_folder_condition}/IBL_Data/{mturk_id}_ibl_data.csv", "w", newline='') as fileIBL:
             writer = csv.writer(fileIBL)
             model_fields = inspect(IBLdata_Model).columns.keys()
             writer.writerow(model_fields)  # Write headers
@@ -706,7 +716,7 @@ def save_all_data_to_files(mturk_id):
                 row = [getattr(data_entry, field) for field in model_fields]
                 writer.writerow(row)
 
-        with open(f"{parent_folder}/User_Behavior/{mturk_id}_user_behavior_data.csv", "w", newline='') as fileBehavior:
+        with open(f"{parent_folder_condition}/User_Behavior/{mturk_id}_user_behavior_data.csv", "w", newline='') as fileBehavior:
             writer = csv.writer(fileBehavior)
             model_fields = inspect(UserBehavior_Model).columns.keys()
             writer.writerow(model_fields)  # Write headers
