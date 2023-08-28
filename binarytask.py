@@ -2,7 +2,7 @@ from flask import Flask, render_template, request, redirect, url_for, make_respo
 from flask_session import Session
 from forms import ButtonFormHome, ButtonFormTask
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import and_, func
+from sqlalchemy import and_, func, inspect
 from sqlalchemy.exc import SQLAlchemyError
 from database import db, UserDetails_Model, UserACC, IBLdata_Model,UserBehavior_Model
 from datetime import datetime, timedelta
@@ -138,10 +138,10 @@ def home():
 
             available_conditions = ['UPIBL_DCI_PDF_IC_FF', 'NUPIBL_DCI_PDF_IC_FF']  # List of available conditions
             condition = choose_balanced_condition(available_conditions)
-            if chosen_condition is None:
+            if condition is None:
                 print("No suitable condition found.")
             else:
-                print(f"Chosen condition: {chosen_condition}")
+                print(f"Chosen condition: {condition}")
 
 
             currentRound = 1
@@ -153,10 +153,10 @@ def home():
             
             
             outcome_risky_high = 10 if '_DCI_' in condition else 1000
+            datetime_value = datetime.now()
 
 
-
-            add_new_user_details(datetime_value, mturk_id, participant_id, ip_address, condition, button_names, non_stationary_position, outcome_risky_high, trialModel, currentRound, currentTrial)
+            add_new_user_details(datetime_value, mturk_id, user_id, ipaddress, condition, button_names, nonStationaryPos, outcome_risky_high, trialModel, currentRound, currentTrial)
 
 
             app.config[mturk_id +'agent'] = pyibl.Agent(f"BT_AB", default_utility=DEFAULT_UTILITY,decay=DECAY, noise=NOISE, default_utility_populates=True)
@@ -187,13 +187,20 @@ def task():
 
     mturk_id = request.args.get('mturk_id')  # Get the value of 'mturk_id' parameter from the URL
 
-    user_id, condition, button_names, current_round, current_trial = get_user_details(mturk_id)
-    if participant_id is not None:
+    user_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial = get_user_details(mturk_id)
+    if user_id is not None:
         print(f"Participant ID: {user_id}")
+        print(f"IpAddress: {ipaddress}")
         print(f"Condition: {condition}")
         print(f"Button Names: {button_names}")
+        print(f"dynamicOutcome: {dynamicOutcome}")
         print(f"Current Round: {current_round}")
         print(f"Current Trial: {current_trial}")
+        print(f"trialModel: {trialModel}")
+
+        
+        participant_data = []
+        model_acc_value = []
 
     form = ButtonFormTask(mturk_id=mturk_id)
     
@@ -207,7 +214,7 @@ def task():
     #    reset_and_redirect()
 
     # request.method == 'GET' or ('Referer' in request.headers and request.headers['Referer'] == request.url)
-    if request.method == 'GET':
+    if request.method == 'GET' and user_id is None:
         print("Getting in the GET")
         return reset_and_redirect()
 
@@ -218,32 +225,40 @@ def task():
         button_side = 'Left' if button_clicked == button_names[0] else 'Right'
         #app.config[mturk_id +'participant_data'].append((app.config['mturk_id'], app.config[mturk_id +'user_id'], app.config[mturk_id +'ipaddress'], app.config[mturk_id +'condition'],
         #                       app.config[mturk_id +'currentRound'], app.config[mturk_id +'currentTrial'], button_clicked, button_side))
+        
+        participant_data.append((mturk_id, user_id, ipaddress, condition, current_round, current_trial, button_clicked, button_side))
 
-        runFitModel(button_clicked, 500, 10)
+        probStat = random.random()
+        probNonStat = random.random()
 
-        model_acc_value = get_model_acc(mturk_id, currentTrial)
+        outcomeStat = 0 if probStat <= 0.5 else 500
+        outcomeNonStat = 0 if probNonStat <= 0.5 else dynamicOutcome
+
+        runFitModel(mturk_id, button_clicked, outcomeStat, outcomeNonStat)
+
+        model_acc_value = get_model_acc(mturk_id, trialModel)
 
         if model_acc_value is not None:
-            print(f"\nModel Accuracy for {mturk_id}, Trial {currentTrial}: {model_acc_value}")
+            print(f"\nModel Accuracy for {mturk_id}, Trial {trialModel}: {model_acc_value}")
         else:
-            print(f"\nNo modelAcc found for {mturk_id}, Trial {currentTrial}")
+            print(f"\nNo modelAcc found for {mturk_id}, Trial {trialModel}")
 
-        currentTrial += 1
-        if currentTrial > totalTrials:
-            currentTrial = 1
-            currentRound += 1
-            if currentRound > totalRounds:
+        current_trial += 1
+        if current_trial > totalTrials:
+            current_trial = 1
+            current_round += 1
+            if current_round > totalRounds:
                 print("=== Rounds are over ===")
                 #save_participant_dataCSV(app.config[mturk_id +'participant_data'])
 
                 response = make_response(redirect(url_for('thank_you', mturk_id=mturk_id)))
                 return response
 
-        update_current_round_and_trial(mturk_id, currentRound, currentTrial)
+        update_current_round_and_trial(mturk_id, current_round, current_trial)
 
-    return render_template('task.html', mturk_id=mturk_id, form=form, currentRound=currentRound, currentTrial=currentTrial,
+    return render_template('task.html', mturk_id=mturk_id, form=form, currentRound=current_round, currentTrial=current_trial,
                                                 totalRounds=totalRounds, totalTrials=totalTrials, button_names=button_names,
-                                                user_id=user_id, participant_data=app.config[mturk_id +'participant_data'],
+                                                user_id=user_id, participant_data=participant_data,
                                                 condition=condition, agent=app.config[mturk_id +'agent'], new_ModelACC=model_acc_value)
 
 
@@ -256,14 +271,12 @@ def thank_you():
   
 
 def runFitModel(mturk_id, userChoice, userOutcomeStat, userOutcomeNonStat):
-    
-    # = app.config['mturk_id']
 
     user_detail_instance = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
     if user_detail_instance:
-        trial_number = user_detail_instance.trial
-        nonStationaryPos = user_detail_instance.user_detail_instance
-        mturk_id = user_detail_instance.mturkID
+        trial_number = user_detail_instance.trialModel
+        nonStationaryPos = user_detail_instance.nonStationaryPosition
+        #mturk_id = user_detail_instance.mturkID
         outcome_risky_high = user_detail_instance.outcome_risky_high
         condition = user_detail_instance.condition
         print(f"The trial number for {mturk_id} is: {trial_number} and is nonStationaryPos is: {nonStationaryPos}")
@@ -272,7 +285,7 @@ def runFitModel(mturk_id, userChoice, userOutcomeStat, userOutcomeNonStat):
     else:
         print("User not found.")
 
-    if trial_number < app.config['TRIALS']:
+    if trial_number < TRIALS:
         if userChoice == 'A':
             outcome = userOutcomeStat
         else:
@@ -333,20 +346,20 @@ def runFitModel(mturk_id, userChoice, userOutcomeStat, userOutcomeNonStat):
                                  f"{app.config[mturk_id +'model_user_sync'][app.config[mturk_id +'trial']]};{max_rate};;{op};{opOut};{bv};{bla};{an};"
                                  f"{a};{rp};{ev_Safe};{ev_Risky}") """
                 saveIBLdata(mturk_id, userOutcomeStat, userOutcomeNonStat,
-            trial_number, choice, userChoice, model_user_sync, max_rate, op, opOut, bv,
+            trial_number, choice, userChoice, modelWasSyncUser, max_rate, op, opOut, bv,
             bla, an, a, rp, ev_Safe, ev_Risky, modelACC)
 
 
     trial_number += 1
-    update_trial_for_mturkID(mturk_id, trial_number)
+    update_trial_RiskyOutcome_for_mturkID(mturk_id, trial_number, outcome_risky_high)
 
-    if trial_number == app.config['TRIALS']:
+    if trial_number == TRIALS:
         #saveDataToFile()
 
         user_max_choice = getUserMaxChoices(mturk_id)
 
         user_Behavior = add_typeBehavior(calculatePlotMaximizingValues(user_max_choice, int(trial_number/2)))
-        saveBehavior(mturk_id, user)
+        saveBehavior(mturk_id, user_Behavior)
         #saveBehaviorToFile(app.config[mturk_id +'participantACC'], user_Behavior)
 
     #return app.config[mturk_id +'participantACC'], app.config[mturk_id +'agent']
@@ -363,17 +376,18 @@ def getUserMaxChoices(mturkid):
     # Process the retrieved instances
     for mt,trial, user_max in user_max_choices_values:
         if trial not in unique_trial_user_max_choices:
-            unique_trial_model_accuracy[trial] = user_max
+            unique_trial_user_max_choices[trial] = user_max
             user_max_choices.append(user_max)
         print(f"Mturk ID: {mt}, Trial: {trial}, User Max Choices: {user_max_choices}")
 
-def update_trial_for_mturkID(mturk_id, new_trial_number):
+def update_trial_RiskyOutcome_for_mturkID(mturk_id, new_trial_number, outcome_risky_high):
     # Retrieve the UserDetails_Model instance for the given mturkID
     user_detail_instance = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
 
     if user_detail_instance:
         # Update the trial attribute with the new trial number
-        user_detail_instance.trial = new_trial_number
+        user_detail_instance.trialModel = new_trial_number
+        user_detail_instance.outcome_risky_high = outcome_risky_high
 
         try:
             db.session.commit()  # Commit the change to the database
@@ -385,26 +399,26 @@ def update_trial_for_mturkID(mturk_id, new_trial_number):
         print(f"No user found with mturkID: {mturk_id}")
         
 def calculateModelACC(trial_number, mturk_id):
-    if (trial_number + 1) >= 10:
+    if (trial_number + 1) > 10:
         # calculate ACC for the last 10 elements
         
-        start_trial = (trial_number + 1) - 10
-        end_trial = trial_number + 1
-        model_accuracy = []
-        unique_trial_model_accuracy = {}
+        start_trial = trial_number - 10
+        end_trial = trial_number 
+        modelWasSyncUser = []
+        unique_trial_modelWasSyncUser = {}
 
         # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
-        model_acc_values = db.session.query(IBLdata_Model.mturkID, IBLdata_Model.trial, IBLdata_Model.modelAcc).filter(and_(IBLdata_Model.mturkID == mturk_id, IBLdata_Model.trial >= start_trial, IBLdata_Model.trial <= end_trial)).order_by(IBLdata_Model.trial).all()
+        modelWasSyncUser_values = db.session.query(IBLdata_Model.mturkID, IBLdata_Model.trial, IBLdata_Model.modelWasSyncUser).filter(and_(IBLdata_Model.mturkID == mturk_id, IBLdata_Model.trial >= start_trial, IBLdata_Model.trial <= end_trial)).order_by(IBLdata_Model.trial).all()
 
         # Process the retrieved instances
-        for mt,trial, model_acc in model_acc_values:
+        for mt,trial, model_Sync in modelWasSyncUser_values:
 
-            if trial not in unique_trial_model_accuracy:
-                unique_trial_model_accuracy[trial] = model_acc
-                model_accuracy.append(model_acc)
-            print(f"Mturk ID: {mt}, Trial: {trial}, Model Accuracy: {model_acc}")
+            if trial not in unique_trial_modelWasSyncUser:
+                unique_trial_modelWasSyncUser[trial] = model_Sync
+                modelWasSyncUser.append(model_Sync)
+                print(f"Mturk ID: {mt}, Trial: {trial}, Model was Sync with user: {model_Sync}")
 
-        return calculateAverage(model_accuracy)
+        return calculateAverage(modelWasSyncUser)
     else:
         return None
 
@@ -492,16 +506,16 @@ def saveBehaviorToFile(accUser, behaviorUser):
 		# If the file exists, append DataFrame without writing header
         df.to_csv(file_path, mode='a', header=False, index=False)
 
-def saveIBLdata(MturkID, ParticipantID, Condition, NonStationaryPosition, StatOutcome, NonStatOutcome,
+def saveIBLdata(MturkID, StatOutcome, NonStatOutcome,
                 Trial, ModelChoice, UserChoice, ModelWasSyncUser, UserChoosedMaxChoice,
                 Option, Outcome, BlendedValue, base_level_activation, activation_noise,
                 activation, retrieval_probability, EV_Safe, EV_Risky, model_acc):
     with app.app_context():
         new_element = IBLdata_Model(
             MturkID=MturkID,
-            ParticipantID=ParticipantID,
-            Condition=Condition,
-            NonStationaryPosition=NonStationaryPosition,
+            #ParticipantID=ParticipantID,
+            #Condition=Condition,
+            #NonStationaryPosition=NonStationaryPosition,
             StatOutcome=StatOutcome,
             NonStatOutcome=NonStatOutcome,
             Trial=Trial,
@@ -518,7 +532,7 @@ def saveIBLdata(MturkID, ParticipantID, Condition, NonStationaryPosition, StatOu
             retrieval_probability=retrieval_probability,
             EV_Safe=EV_Safe,
             EV_Risky=EV_Risky, 
-            modelAcc=model_acc
+            ModelAcc=model_acc
         )
         try:
             db.session.add(new_element)
@@ -556,17 +570,17 @@ def add_new_user_details(datetime_value, mturk_id, participant_id, ip_address, c
     try:
         # Create a new UserDetails_Model instance
         new_user = UserDetails_Model(
-            datetime=datetime_value,
-            mturkID=mturk_id,
-            participantID=participant_id,
-            ipAddress=ip_address,
-            condition=condition,
-            button_names=','.join(button_names),
-            nonStationaryPosition=non_stationary_position,
-            outcome_risky_high=outcome_risky_high,
-            trialModel=trialModel,
-            currentRound=currentRound,
-            currentTrial=currentTrial
+            Datetime=datetime_value,
+            MturkID=mturk_id,
+            ParticipantID=participant_id,
+            IpAddress=ip_address,
+            Condition=condition,
+            Button_names=','.join(button_names),
+            NonStationaryPosition=non_stationary_position,
+            Outcome_risky_high=outcome_risky_high,
+            TrialModel=trialModel,
+            CurrentRound=currentRound,
+            CurrentTrial=currentTrial
         )
 
         # Add the instance to the database session
@@ -579,8 +593,7 @@ def add_new_user_details(datetime_value, mturk_id, participant_id, ip_address, c
     except SQLAlchemyError as e:
         db.session.rollback()  # Rollback the transaction in case of an error
         print(f"Error adding new user details: {str(e)}")
-from sqlalchemy import func
-import random
+
 
 def choose_balanced_condition(available_conditions):
     # Get the counts of distinct conditions
@@ -625,17 +638,20 @@ def get_user_details(mturk_id):
         user = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
         if user:
             participant_id = user.participantID
+            ipaddress = user.ipAddress
             condition = user.condition
-            button_names = button_names_str.split(',') if button_names_str else []
+            button_names = user.button_names.split(',') if user.button_names else []
+            dynamicOutcome = user.outcome_risky_high
+            trialModel = user.trialModel
             current_round = user.currentRound
             current_trial = user.currentTrial
-            return participant_id, condition, button_names, current_round, current_trial
+            return participant_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial
         else:
             print(f"User with MturkID {mturk_id} not found.")
-            return None, None, None, None, None
+            return None, None, None, None, None, None, None, None
     except Exception as e:
         print(f"Error retrieving user details: {e}")
-        return None, None, None, None, None
+        return None, None, None, None, None, None, None, None
 
 
 def get_model_acc(mturk_id, trial):

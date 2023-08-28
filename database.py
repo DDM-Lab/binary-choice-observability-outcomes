@@ -8,7 +8,7 @@ class UserDetails_Model(db.Model):
 
     datetime = db.Column(db.DateTime)
     mturkID = db.Column(db.String(50), primary_key=True)
-    participantID = db.Column(db.String(50), primary_key=True)
+    participantID = db.Column(db.String(50))
     ipAddress = db.Column(db.String(50))
     condition = db.Column(db.String(50))
     button_names = db.Column(db.String(50))
@@ -23,18 +23,18 @@ class UserDetails_Model(db.Model):
     ibl_data_entries = relationship('IBLdata_Model', back_populates='user_detail')
     user_behavior_entries = db.relationship('UserBehavior_Model', back_populates='user_detail')
 
-    def __init__(self, datetime, MturkID, ParticipantID, IpAddress, Condition, button_names, NonStationaryPosition, Outcome_risky_high, TrialModel,currentRound,currentTrial):
-        self.datetime = datetime
+    def __init__(self, Datetime, MturkID, ParticipantID, IpAddress, Condition, Button_names, NonStationaryPosition, Outcome_risky_high, TrialModel,CurrentRound,CurrentTrial):
+        self.datetime = Datetime
         self.mturkID = MturkID
         self.participantID = ParticipantID
         self.ipAddress = IpAddress
         self.condition = Condition
-        self.button_names = button_names
+        self.button_names = Button_names
         self.nonStationaryPosition = NonStationaryPosition
         self.outcome_risky_high = Outcome_risky_high
         self.trialModel = TrialModel
-        self.currentRound = currentRound
-        self.currentTrial = currentTrial
+        self.currentRound = CurrentRound
+        self.currentTrial = CurrentTrial
 
 class UserACC(db.Model):
     __tablename__ = 'user_acc'
@@ -79,7 +79,7 @@ class IBLdata_Model(db.Model):
     modelAcc = db.Column(db.Float)
 
     # Establish relationship with UserDetails_Model
-    user = db.relationship('UserDetails_Model', back_populates='ibl_data_entries')
+    user_detail  = db.relationship('UserDetails_Model', back_populates='ibl_data_entries')
 
     """ def __init__(self, MturkID, ParticipantID, Condition, NonStationaryPosition, StatOutcome,
                  NonStatOutcome, Trial, ModelChoice, UserChoice, ModelWasSyncUser,
