@@ -4,3 +4,5 @@ GameFiles/
 __pycache__/
 
 flask_session/
+
+instance/

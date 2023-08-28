@@ -1,0 +1,131 @@
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.orm import relationship
+
+db = SQLAlchemy()
+
+class UserDetails_Model(db.Model):
+    __tablename__ = 'user_details'
+
+    datetime = db.Column(db.DateTime)
+    mturkID = db.Column(db.String(50), primary_key=True)
+    participantID = db.Column(db.String(50), primary_key=True)
+    ipAddress = db.Column(db.String(50))
+    condition = db.Column(db.String(50))
+    button_names = db.Column(db.String(50))
+    nonStationaryPosition = db.Column(db.String(50))
+    outcome_risky_high = db.Column(db.Integer)
+    trialModel = db.Column(db.Integer)
+    currentRound = db.Column(db.Integer)
+    currentTrial = db.Column(db.Integer)
+
+    # Establish relationships with UserACC and IBLdata_Model
+    user_acc_entries = relationship('UserACC', back_populates='user_detail')
+    ibl_data_entries = relationship('IBLdata_Model', back_populates='user_detail')
+    user_behavior_entries = db.relationship('UserBehavior_Model', back_populates='user_detail')
+
+    def __init__(self, datetime, MturkID, ParticipantID, IpAddress, Condition, button_names, NonStationaryPosition, Outcome_risky_high, TrialModel,currentRound,currentTrial):
+        self.datetime = datetime
+        self.mturkID = MturkID
+        self.participantID = ParticipantID
+        self.ipAddress = IpAddress
+        self.condition = Condition
+        self.button_names = button_names
+        self.nonStationaryPosition = NonStationaryPosition
+        self.outcome_risky_high = Outcome_risky_high
+        self.trialModel = TrialModel
+        self.currentRound = currentRound
+        self.currentTrial = currentTrial
+
+class UserACC(db.Model):
+    __tablename__ = 'user_acc'
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    MturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
+    userAcc = db.Column(db.Float)
+    trial = db.Column(db.Integer)
+
+    # Establish relationship with UserDetails_Model
+    user_detail = relationship('UserDetails_Model', back_populates='user_acc_entries')
+
+    def __init__(self, MturkID, userAcc, trial):
+        self.MturkID = MturkID
+        self.userAcc = userAcc
+        self.trial = trial
+
+class IBLdata_Model(db.Model):
+    __tablename__ = 'ibl_data'
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
+    #participantID = db.Column(db.String(50))
+    #condition = db.Column(db.String(50))
+    #nonStationaryPosition = db.Column(db.String(50))
+    statOutcome = db.Column(db.Integer)
+    nonStatOutcome = db.Column(db.Integer)
+    trial = db.Column(db.Integer)
+    modelChoice = db.Column(db.String(50))
+    userChoice = db.Column(db.String(50))
+    modelWasSyncUser = db.Column(db.Integer)
+    userChoosedMaxChoice = db.Column(db.Integer)
+    option = db.Column(db.String(50))
+    outcome = db.Column(db.Integer)
+    blendedValue = db.Column(db.Float)
+    base_level_activation = db.Column(db.Float)
+    activation_noise = db.Column(db.Float)
+    activation = db.Column(db.Float)
+    retrieval_probability = db.Column(db.Float)
+    eV_Safe = db.Column(db.Float)
+    eV_Risky = db.Column(db.Float)
+    modelAcc = db.Column(db.Float)
+
+    # Establish relationship with UserDetails_Model
+    user = db.relationship('UserDetails_Model', back_populates='ibl_data_entries')
+
+    """ def __init__(self, MturkID, ParticipantID, Condition, NonStationaryPosition, StatOutcome,
+                 NonStatOutcome, Trial, ModelChoice, UserChoice, ModelWasSyncUser,
+                 UserChoosedMaxChoice, Option, Outcome, BlendedValue, base_level_activation,
+                 activation_noise, activation, retrieval_probability, EV_Safe, EV_Risky): """
+    def __init__(self, MturkID, StatOutcome,
+                 NonStatOutcome, Trial, ModelChoice, UserChoice, ModelWasSyncUser,
+                 UserChoosedMaxChoice, Option, Outcome, BlendedValue, base_level_activation,
+                 activation_noise, activation, retrieval_probability, EV_Safe, EV_Risky, ModelAcc):
+        self.mturkID = MturkID
+        #self.participantID = ParticipantID
+        #self.condition = Condition
+        #self.nonStationaryPosition = NonStationaryPosition
+        self.statOutcome = StatOutcome
+        self.nonStatOutcome = NonStatOutcome
+        self.trial = Trial
+        self.modelChoice = ModelChoice
+        self.userChoice = UserChoice
+        self.modelWasSyncUser = ModelWasSyncUser
+        self.userChoosedMaxChoice = UserChoosedMaxChoice
+        self.option = Option
+        self.outcome = Outcome
+        self.blendedValue = BlendedValue
+        self.base_level_activation = base_level_activation
+        self.activation_noise = activation_noise
+        self.activation = activation
+        self.retrieval_probability = retrieval_probability
+        self.eV_Safe = EV_Safe
+        self.eV_Risky = EV_Risky
+        self.modelAcc = ModelAcc
+
+class UserBehavior_Model(db.Model):
+    __tablename__ = 'user_behavior'
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
+    max_before = db.Column(db.Float)
+    max_after = db.Column(db.Float)
+    type_behavior = db.Column(db.String(50))
+
+    # Define the relationship with UserDetails_Model
+    user_detail = db.relationship('UserDetails_Model', back_populates='user_behavior_entries')
+
+    def __init__(self, mturkID, max_before, max_after, type_behavior):
+        self.mturkID = mturkID
+        self.max_before = max_before
+        self.max_after = max_after
+        self.type_behavior = type_behavior
+
