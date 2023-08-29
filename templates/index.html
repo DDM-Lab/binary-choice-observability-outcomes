@@ -4,9 +4,29 @@
 
 {% block content %}
     <div class="container mt-5 text-center">
-        <h2>Welcome to the Task</h2>
-        <p>We're glad you're here! Are you ready to start the task?</p>
-        <form method="POST" action="{{ url_for('home', mturk_id=mturk_id) }}">  {# Changed the action to 'home' route #}
+        <h2>Welcome to the Task</h2> <br>
+        
+
+        <p style="text-align: justify;">In this study you will be making multiple choices between two different options marked as two buttons, <b>A</b> and <b>B</b>.
+        After you select one of the buttons you will receive information about the choice you made and the outcome that you obtained from your choice.
+        You will also see the outcome that you would have obtained had you chosen the other option.
+        <u><i>In addition, you can receive extra information about the options based on your performance.</i></u></p>
+
+        <p style="text-align: justify;">The outcomes from your choices will be accumulated in your total number of points.
+        You will be paid <b>1 cent</b> for every <b>100 points</b> you earn.
+        For example, if you win 15,000 points in this portion of the experiment, you will receive $1.50.
+        You can receive up to $5.00, depending on your performance.
+        The average participant earns approximately $2.50.</p>
+
+        <p style="text-align: justify;">This task involves a total of 100 trials, organized into 5 rounds, each comprising 20 trials.
+        Alongside these trials, <b>2 attention check questions</b> will be sporadically introduced.
+        It is important to note that your responses to these questions will not be used to evaluate your participation nor contribute to your task performance.
+        <u>Failing both attention check questions</u> will result in your <b>removal from the task without compensation</b>.</p>
+        
+        <br><br>
+        <p>If you agree with the above, please press <i>Start Task</i> button.</p>
+
+        <form method="POST" action="{{ url_for('home', mturk_id=mturk_id) }}">
             {{ form.hidden_tag() }}
             <div class="row justify-content-center mb-4">
                 <div class="col-12 text-center">

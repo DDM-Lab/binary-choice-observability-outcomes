@@ -17,13 +17,6 @@
         <p>Model ACC: {{ new_ModelACC }}</p>
 	</div>
     
-    <!-- Display the generated user ID -->
-    <!--<div>
-        <p>User ID: {{ user_id }}</p>
-        <p>Current Round: {{ currentRound }}</p>
-        <p>Current Trial: {{ currentTrial }}</p>
-
-    </div>-->
     
     <div class="text-center mt-5">
         <h4>Please pick one of the buttons below.</h4>
@@ -54,6 +47,24 @@
                     </li>
                 {% endfor %}
             </ul>
+        </div>
+
+        <!-- <div class="row justify-content-center mb-4">
+            <div class="col-6 text-center">
+                {% if agent.name is not None %}
+                    <p>Agent name: {{ agent.name }}</p>
+                {% else %}
+                    <p>No agent name 1</p>
+                {% endif %}
+            </div> -->
+            <div class="col-6 text-center">
+                {% if proportion is not None %}
+                    <p>Option <b>A</b> was better than option <b>B</b> {{proportion}}.</p>
+                {% elif choice is not None and choiceOutcome is not None%}
+                    <p>Your choice was: {{choice}} and the outcome of your choice was: {{choiceOutcome}}</p>
+                    <p>The choice you didn't pick was: {{notChoice}} and its outcome was: {{notChoiceOutcome}}</p>
+                {% endif %}
+            </div>
         </div>
     </form>
     

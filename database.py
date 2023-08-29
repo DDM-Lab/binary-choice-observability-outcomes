@@ -36,11 +36,11 @@ class UserDetails_Model(db.Model):
         self.currentRound = CurrentRound
         self.currentTrial = CurrentTrial
 
-class UserACC(db.Model):
+class UserACC_Model(db.Model):
     __tablename__ = 'user_acc'
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    MturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
+    mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
     userAcc = db.Column(db.Float)
     trial = db.Column(db.Integer)
 
@@ -48,7 +48,7 @@ class UserACC(db.Model):
     user_detail = relationship('UserDetails_Model', back_populates='user_acc_entries')
 
     def __init__(self, MturkID, userAcc, trial):
-        self.MturkID = MturkID
+        self.mturkID = MturkID
         self.userAcc = userAcc
         self.trial = trial
 

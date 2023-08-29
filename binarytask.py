@@ -4,7 +4,7 @@ from forms import ButtonFormHome, ButtonFormTask
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import and_, func, inspect
 from sqlalchemy.exc import SQLAlchemyError
-from database import db, UserDetails_Model, UserACC, IBLdata_Model,UserBehavior_Model
+from database import db, UserDetails_Model, UserACC_Model, IBLdata_Model,UserBehavior_Model
 from datetime import datetime, timedelta
 import csv
 import os
@@ -201,6 +201,12 @@ def task():
         
         participant_data = []
         model_acc_value = []
+        userChoice = None
+        userOutcome = None
+        notuserChoice = None
+        notuserOutcome = None
+        proportion = None
+
 
     form = ButtonFormTask(mturk_id=mturk_id)
     
@@ -234,6 +240,12 @@ def task():
         outcomeStat = 0 if probStat <= 0.5 else 500
         outcomeNonStat = 0 if probNonStat <= 0.5 else dynamicOutcome
 
+        userChoice = button_clicked 
+        userOutcome = outcomeStat if button_clicked == 'A' else outcomeNonStat
+        notuserChoice = 'B' if button_clicked == 'A' else outcomeNonStat
+        notuserOutcome = outcomeNonStat if button_clicked == 'A' else outcomeStat
+        proportion = None
+
         runFitModel(mturk_id, button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
 
         model_acc_value = get_model_acc(mturk_id, trialModel)
@@ -259,7 +271,7 @@ def task():
     return render_template('task.html', mturk_id=mturk_id, form=form, currentRound=current_round, currentTrial=current_trial,
                                                 totalRounds=totalRounds, totalTrials=totalTrials, button_names=button_names,
                                                 user_id=user_id, participant_data=participant_data,
-                                                condition=condition, agent=app.config[mturk_id +'agent'], new_ModelACC=model_acc_value)
+                                                condition=condition, agent=app.config[mturk_id +'agent'], new_ModelACC=model_acc_value, choice=userChoice, choiceOutcome=userOutcome, notchoice=notuserChoice, notchoiceOutcome=notuserOutcome,proportion=proportion)
 
 
 @app.route('/thank-you')
@@ -330,7 +342,8 @@ def runFitModel(mturk_id, userChoice, userOutcomeStat, userOutcomeNonStat,probSt
         elif '_DCI_' in condition:
             outcome_risky_high += 10
 
-        modelACC = calculateModelACC(trial_number, mturk_id)
+        modelACC, participantACC = calculateACC(trial_number, mturk_id)
+        saveUserACC(mturk_id, trial_number, participantACC)
 
         for details in seeDetailsLastElement:
             op = details[f'BT_AB']
@@ -404,27 +417,30 @@ def update_trial_RiskyOutcome_for_mturkID(mturk_id, new_trial_number, outcome_ri
     else:
         print(f"No user found with mturkID: {mturk_id}")
         
-def calculateModelACC(trial_number, mturk_id):
+def calculateACC(trial_number, mturk_id):
     if (trial_number + 1) > 10:
         # calculate ACC for the last 10 elements
         
         start_trial = trial_number - 10
         end_trial = trial_number 
         modelWasSyncUser = []
-        unique_trial_modelWasSyncUser = {}
+        userMaximized = []
+        unique_trial = {}
 
+        
         # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
-        modelWasSyncUser_values = db.session.query(IBLdata_Model.mturkID, IBLdata_Model.trial, IBLdata_Model.modelWasSyncUser).filter(and_(IBLdata_Model.mturkID == mturk_id, IBLdata_Model.trial >= start_trial, IBLdata_Model.trial <= end_trial)).order_by(IBLdata_Model.trial).all()
+        modelParticipant_values = db.session.query(IBLdata_Model.trial, IBLdata_Model.modelWasSyncUser, IBLdata_Model.userChoosedMaxChoice).filter(and_(IBLdata_Model.mturkID == mturk_id, IBLdata_Model.trial >= start_trial, IBLdata_Model.trial <= end_trial)).order_by(IBLdata_Model.trial).all()
 
         # Process the retrieved instances
-        for mt,trial, model_Sync in modelWasSyncUser_values:
+        for trial, model_Sync, user_Max in modelParticipant_values:
 
-            if trial not in unique_trial_modelWasSyncUser:
-                unique_trial_modelWasSyncUser[trial] = model_Sync
+            if trial not in unique_trial:
+                unique_trial[trial] = model_Sync
                 modelWasSyncUser.append(model_Sync)
-                print(f"Mturk ID: {mt}, Trial: {trial}, Model was Sync with user: {model_Sync}")
+                userMaximized.append(user_Max)
+                print(f"Mturk ID: {mturk_id}, Trial: {trial}, Model was Sync with user: {model_Sync}, Participant Maximixed:{user_Max}")
 
-        return calculateAverage(modelWasSyncUser)
+        return calculateAverage(modelWasSyncUser), calculateAverage(userMaximized)
     else:
         return None
 
@@ -519,9 +535,6 @@ def saveIBLdata(MturkID, StatOutcome, NonStatOutcome, ProbStat,ProbNonStat,
     with app.app_context():
         new_element = IBLdata_Model(
             MturkID=MturkID,
-            #ParticipantID=ParticipantID,
-            #Condition=Condition,
-            #NonStationaryPosition=NonStationaryPosition,
             StatOutcome=StatOutcome,
             NonStatOutcome=NonStatOutcome,
             ProbStat=ProbStat,
@@ -554,6 +567,24 @@ def saveIBLdata(MturkID, StatOutcome, NonStatOutcome, ProbStat,ProbNonStat,
 
         print(success_message)
 
+def saveUserACC(MturkID, Trial, participantACC):
+    with app.app_context():
+        new_element = UserACC_Model(
+            MturkID=MturkID,
+            trial=Trial,
+            userAcc=participantACC
+        )
+        try:
+            db.session.add(new_element)
+            db.session.commit()
+            inserted_data = new_element  # The data that was inserted
+            success_message = 'Data inserted successfully!'
+        except SQLAlchemyError as e:
+            db.session.rollback()  # Rollback the transaction in case of an error
+            inserted_data = None
+            success_message = f'Error: {str(e)}'
+
+        print(success_message)
 
 def saveBehavior(mturkid, userbehavior):
     try:
@@ -676,9 +707,20 @@ def get_model_acc(mturk_id, trial):
 def save_all_data_to_files(mturk_id):
     try:
         user_details = UserDetails_Model.query.filter_by(mturkID=mturk_id).all()
-        user_acc = UserACC.query.filter_by(MturkID=mturk_id).all()
+        """  user_acc = UserACC.query.filter_by(MturkID=mturk_id).all()
         ibl_data = IBLdata_Model.query.filter_by(mturkID=mturk_id).all()
-        behavior_data = UserBehavior_Model.query.filter_by(mturkID=mturk_id).all()
+        behavior_data = UserBehavior_Model.query.filter_by(mturkID=mturk_id).all() """
+        user_acc = db.session.query(UserACC_Model, UserDetails_Model.condition, UserDetails_Model.participantID).\
+        join(UserDetails_Model, UserACC_Model.mturkID == UserDetails_Model.mturkID).\
+        filter(UserACC_Model.mturkID == mturk_id).all()
+        
+        ibl_data = db.session.query(IBLdata_Model, UserDetails_Model.condition, UserDetails_Model.participantID).\
+        join(UserDetails_Model, IBLdata_Model.MturkID == UserDetails_Model.mturkID).\
+        filter(IBLdata_Model.MturkID == mturk_id).all()
+        
+        behavior_data = db.session.query(UserBehavior_Model, UserDetails_Model.condition, UserDetails_Model.participantID).\
+        join(UserDetails_Model, UserBehavior_Model.MturkID == UserDetails_Model.mturkID).\
+        filter(UserBehavior_Model.MturkID == mturk_id).all()
 
         parent_folder = "GameData"
         os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
@@ -702,26 +744,35 @@ def save_all_data_to_files(mturk_id):
 
         with open(f"{parent_folder_condition}/User_Acc/{mturk_id}_user_acc.csv", "w", newline='') as fileACC:
             writer = csv.writer(fileACC)
-            model_fields = inspect(UserACC).columns.keys()
+            """ model_fields = inspect(UserACC).columns.keys()
             writer.writerow(model_fields)  # Write headers
             for data_entry in user_acc:
                 row = [getattr(data_entry, field) for field in model_fields]
+                writer.writerow(row) """
+            model_fields = [column.key for column in UserACC_Model.__table__.columns if column.key != 'MturkID']
+            writer.writerow(['participantID', 'condition'] + model_fields)  # Write headers
+            for data_entry, condition, participantID in user_acc:
+                row = [participantID, condition] + [getattr(data_entry, field) for field in model_fields]
                 writer.writerow(row)
         
         with open(f"{parent_folder_condition}/IBL_Data/{mturk_id}_ibl_data.csv", "w", newline='') as fileIBL:
             writer = csv.writer(fileIBL)
-            model_fields = inspect(IBLdata_Model).columns.keys()
-            writer.writerow(model_fields)  # Write headers
+            #model_fields = inspect(IBLdata_Model).columns.keys()
+            #writer.writerow(model_fields)  # Write headers
+            [column.key for column in IBLdata_Model.__table__.columns if column.key != 'MturkID']
+            writer.writerow(['participantID', 'condition'] + model_fields)  # Write headers
             for data_entry in ibl_data:
-                row = [getattr(data_entry, field) for field in model_fields]
+                row = [participantID, condition] + [getattr(data_entry, field) for field in model_fields]
                 writer.writerow(row)
 
         with open(f"{parent_folder_condition}/User_Behavior/{mturk_id}_user_behavior_data.csv", "w", newline='') as fileBehavior:
             writer = csv.writer(fileBehavior)
-            model_fields = inspect(UserBehavior_Model).columns.keys()
-            writer.writerow(model_fields)  # Write headers
+            #model_fields = inspect(UserBehavior_Model).columns.keys()
+            #writer.writerow(model_fields)  # Write headers
+            model_fields = [column.key for column in UserBehavior_Model.__table__.columns if column.key != 'MturkID']
+            writer.writerow(['participantID', 'condition'] + model_fields)  # Write headers
             for data_entry in behavior_data:
-                row = [getattr(data_entry, field) for field in model_fields]
+                row = [participantID, condition] + [getattr(data_entry, field) for field in model_fields]
                 writer.writerow(row)
 
         print(f"\nAll data saved to CSV files for {mturk_id}")
