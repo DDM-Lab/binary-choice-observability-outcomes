@@ -19,9 +19,10 @@ class UserDetails_Model(db.Model):
     currentTrial = db.Column(db.Integer)
 
     # Establish relationships with UserACC and IBLdata_Model
-    user_acc_entries = relationship('UserACC', back_populates='user_detail')
+    user_acc_entries = relationship('UserACC_Model', back_populates='user_detail')
     ibl_data_entries = relationship('IBLdata_Model', back_populates='user_detail')
     user_behavior_entries = db.relationship('UserBehavior_Model', back_populates='user_detail')
+    dynamic_threshold_entries = db.relationship('DynamicThreshold_Model', back_populates='user_detail')
 
     def __init__(self, Datetime, MturkID, ParticipantID, IpAddress, Condition, Button_names, NonStationaryPosition, Outcome_risky_high, TrialModel,CurrentRound,CurrentTrial):
         self.datetime = Datetime
@@ -133,3 +134,22 @@ class UserBehavior_Model(db.Model):
         self.max_after = max_after
         self.type_behavior = type_behavior
 
+class DynamicThreshold_Model(db.Model):
+    __tablename__ = 'dynamic_threshold'
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
+    acc = db.Column(db.Float)
+    acc_std = db.Column(db.Float)
+    trial = db.Column(db.Integer)
+    threshold = db.Column(db.Float)
+
+    # Establish relationship with UserDetails_Model
+    user_detail = relationship('UserDetails_Model', back_populates='dynamic_threshold_entries')
+
+    def __init__(self, MturkID, Acc, Acc_Std, trial, threshold):
+        self.mturkID = MturkID
+        self.acc = Acc
+        self.acc_std = Acc_Std
+        self.trial = trial
+        self.threshold = threshold
