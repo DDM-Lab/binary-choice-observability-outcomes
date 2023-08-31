@@ -11,12 +11,21 @@ class UserDetails_Model(db.Model):
     participantID = db.Column(db.String(50))
     ipAddress = db.Column(db.String(50))
     condition = db.Column(db.String(50))
+    
     button_names = db.Column(db.String(50))
     nonStationaryPosition = db.Column(db.String(50))
     outcome_risky_high = db.Column(db.Integer)
+
     trialModel = db.Column(db.Integer)
     currentRound = db.Column(db.Integer)
     currentTrial = db.Column(db.Integer)
+
+    att1_trial = db.Column(db.Integer)
+    att1_option = db.Column(db.String(50))
+    att1_choice = db.Column(db.String(50))
+    att2_trial = db.Column(db.Integer)
+    att2_option = db.Column(db.String(50))
+    att2_choice = db.Column(db.String(50))
 
     # Establish relationships with UserACC and IBLdata_Model
     user_acc_entries = relationship('UserACC_Model', back_populates='user_detail')
@@ -24,7 +33,9 @@ class UserDetails_Model(db.Model):
     user_behavior_entries = db.relationship('UserBehavior_Model', back_populates='user_detail')
     dynamic_threshold_entries = db.relationship('DynamicThreshold_Model', back_populates='user_detail')
 
-    def __init__(self, Datetime, MturkID, ParticipantID, IpAddress, Condition, Button_names, NonStationaryPosition, Outcome_risky_high, TrialModel,CurrentRound,CurrentTrial):
+    def __init__(self, Datetime, MturkID, ParticipantID, IpAddress, Condition, Button_names, NonStationaryPosition, 
+                 Outcome_risky_high, TrialModel,CurrentRound,CurrentTrial, Att1_trial, Att1_option, Att1_choice, 
+                 Att2_trial, Att2_option, Att2_choice):
         self.datetime = Datetime
         self.mturkID = MturkID
         self.participantID = ParticipantID
@@ -36,6 +47,13 @@ class UserDetails_Model(db.Model):
         self.trialModel = TrialModel
         self.currentRound = CurrentRound
         self.currentTrial = CurrentTrial
+
+        self.att1_trial = Att1_trial
+        self.att1_option = Att1_option
+        self.att1_choice = Att1_choice
+        self.att2_trial = Att2_trial
+        self.att2_option = Att2_option
+        self.att2_choice = Att2_choice
 
 class UserACC_Model(db.Model):
     __tablename__ = 'user_acc'

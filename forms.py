@@ -6,6 +6,7 @@ class ButtonFormTask(FlaskForm):
     button2 = SubmitField('Button 2')
     dynamic_text_Feedback = StringField('')  # StringField to hold dynamic text
     dynamic_text_Cue = StringField('')  # StringField to hold dynamic text
+    question = StringField('')  # StringField to hold question text
     
 class ButtonFormHome(FlaskForm):
     start_task = SubmitField('Start Task')  # Custom submit button for starting the task
