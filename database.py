@@ -1,4 +1,5 @@
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import Boolean
 from sqlalchemy.orm import relationship
 
 db = SQLAlchemy()
@@ -11,7 +12,7 @@ class UserDetails_Model(db.Model):
     participantID = db.Column(db.String(50))
     ipAddress = db.Column(db.String(50))
     condition = db.Column(db.String(50))
-    
+
     button_names = db.Column(db.String(50))
     nonStationaryPosition = db.Column(db.String(50))
     outcome_risky_high = db.Column(db.Integer)
@@ -26,6 +27,7 @@ class UserDetails_Model(db.Model):
     att2_trial = db.Column(db.Integer)
     att2_option = db.Column(db.String(50))
     att2_choice = db.Column(db.String(50))
+    time_att_questions = db.Column(Boolean)
 
     # Establish relationships with UserACC and IBLdata_Model
     user_acc_entries = relationship('UserACC_Model', back_populates='user_detail')
@@ -35,7 +37,7 @@ class UserDetails_Model(db.Model):
 
     def __init__(self, Datetime, MturkID, ParticipantID, IpAddress, Condition, Button_names, NonStationaryPosition, 
                  Outcome_risky_high, TrialModel,CurrentRound,CurrentTrial, Att1_trial, Att1_option, Att1_choice, 
-                 Att2_trial, Att2_option, Att2_choice):
+                 Att2_trial, Att2_option, Att2_choice, Time_att):
         self.datetime = Datetime
         self.mturkID = MturkID
         self.participantID = ParticipantID
@@ -54,6 +56,7 @@ class UserDetails_Model(db.Model):
         self.att2_trial = Att2_trial
         self.att2_option = Att2_option
         self.att2_choice = Att2_choice
+        self.time_att_questions = Time_att
 
 class UserACC_Model(db.Model):
     __tablename__ = 'user_acc'

@@ -27,24 +27,26 @@
             <h4>{{form.question.data | safe }}</h4>
         </div>
 
+        <div class="text-center">
+            <br><br>
+                <i>{{ form.dynamic_text_Cue.data | safe}}</i>
+            <br><br>
+        </div>
         
         <div class="row justify-content-center mb-4">
-            <div class="text-center">
-                <br><br>
-                    <i>{{ form.dynamic_text_Cue.data | safe}}</i>
-                <br><br>
-            </div>
             <div class="col-6 text-center">
                 {{ form.button1(class="btn btn-primary btn-lg w-100", label=button_names[0]) }}
             </div>
             <div class="col-6 text-center">
                 {{ form.button2(class="btn btn-primary btn-lg w-100", label=button_names[1]) }}
             </div>
-            <div class="text-center">
-                <br><br>
-                <p>{{ form.dynamic_text_Feedback.data | safe}}</p>
-            </div>
         </div>
+
+        <div class="text-center">
+            <br><br>
+            <p>{{ form.dynamic_text_Feedback.data | safe}}</p>
+        </div>
+
        <div class="centered-list text-end" style="max-height: 250px; overflow-y: auto;" id="participant-list">
             <ul>
                 {% for entry in participant_data %}

@@ -138,16 +138,19 @@ def home():
                 outcome_risky_high = 10 if '_DCI_' in condition else 1000
                 datetime_value = datetime.now()
 
-                att1_trial = random.randrange(10,39)# trials starts at ZERO, we want to show the first attention check in the range [11-40] trials
-                att2_trial = random.randrange(60,89)# trials starts at ZERO, we want to show the second attention check in the range [61-90] trials
+                att1_trial = 5
+                att2_trial = 12
+
+                #att1_trial = random.randrange(10,39)# trials starts at ZERO, we want to show the first attention check in the range [11-40] trials
+                #att2_trial = random.randrange(60,89)# trials starts at ZERO, we want to show the second attention check in the range [61-90] trials
                 att1_option= random.choice(button_names)
                 att2_option = random.choice(button_names)
                 att1_choice = None
                 att2_choice = None
-
+                time_att = False
 
                 add_new_user_details(datetime_value, mturk_id, user_id, ipaddress, condition, button_names, nonStationaryPos, outcome_risky_high, 
-                                     trialModel, currentRound, currentTrial, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice)
+                                     trialModel, currentRound, currentTrial, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, time_att)
 
 
                 app.config[mturk_id +'agent'] = pyibl.Agent(f"BT_AB", default_utility=DEFAULT_UTILITY,decay=DECAY, noise=NOISE, default_utility_populates=True)
@@ -178,7 +181,7 @@ def task():
 
     mturk_id = request.args.get('mturk_id')  # Get the value of 'mturk_id' parameter from the URL
 
-    user_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial, att1T, att1O, att1C, att2T, att2O = get_user_details(mturk_id)
+    user_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck = get_user_details(mturk_id)
     if user_id is not None:
         print(f"Participant ID: {user_id}")
         print(f"IpAddress: {ipaddress}")
@@ -194,7 +197,8 @@ def task():
         print(f"att1Choice: {att1C}")
         print(f"att2Trial: {att2T}")
         print(f"att2Option: {att2O}")
-
+        print(f"att2Choice: {att2C}")
+        print(f"timeOFAttentionCheck: {timeOFAttentionCheck}")
 
         
         participant_data = []
@@ -234,13 +238,9 @@ def task():
         form.dynamic_text_Feedback.data = ""
         form.dynamic_text_Cue.data = ""
 
-    if trialModel != att1T or trialModel != att2T:
+    if timeOFAttentionCheck == False:
         form.question.data = "Please pick one of the buttons below."
-    elif trialModel == att1T:
-        form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att1O}</b>.</span>"
-    else:
-        form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att2O}</b>.</span>"
-
+    
     # Retrieve session data from the user_id cookie
     user_id_cookie = request.cookies.get('user_id')
 
@@ -258,7 +258,8 @@ def task():
         button_clicked = button_names[0] if form.button1.data else button_names[1]
         button_side = 'Left' if button_clicked == button_names[0] else 'Right'
 
-        if trialModel != att1T or trialModel != att2T:
+        if timeOFAttentionCheck == False:
+
             participant_data.append((mturk_id, user_id, ipaddress, condition, current_round, current_trial, button_clicked, button_side))
             probStat = random.random()
             probNonStat = random.random()
@@ -295,6 +296,16 @@ def task():
             else:
                 form.dynamic_text_Cue.data = ""
 
+            if trialModel + 1 == att1T and att1C is None:
+                update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
+                form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att1O}</b>.</span>"
+                form.dynamic_text_Cue.data = ""
+                form.dynamic_text_Feedback.data = ""
+            elif trialModel + 1 == att2T and att2C is None:
+                update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
+                form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att2O}</b>.</span>"
+                form.dynamic_text_Cue.data = ""
+                form.dynamic_text_Feedback.data = ""
 
             current_trial += 1
             if current_trial > totalTrials:
@@ -303,15 +314,62 @@ def task():
                 if current_round > totalRounds:
                     print("=== Rounds are over ===")
                     #save_participant_dataCSV(app.config[mturk_id +'participant_data'])
-
                     response = make_response(redirect(url_for('thank_you', mturk_id=mturk_id)))
                     return response
 
             update_current_round_and_trial(mturk_id, current_round, current_trial)
-        elif trialModel == att1T:
+
+        elif trialModel == att1T and timeOFAttentionCheck:
             update_attentionCheck(mturk_id, 1, button_clicked)
-        else:
+            update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=False)
+            form.dynamic_text_Feedback.data = ""
+            
+            if trialModel > 9:# model trials start in 0
+                proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel-1) # analyse the last 10 elements 
+                dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1)
+
+            # Set the value of the dynamic_text field
+            if bestproportion is not None:
+                if 'NUPIBL_' in condition: 
+                    acc_value = get_acc(mturk_id, trialModel - 1, "Participant")
+                else:
+                    acc_value = get_acc(mturk_id, trialModel - 1, "Model")
+                    
+                if acc_value <= dynamicThreshold:
+                    print(f"\nAccuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
+                    form.dynamic_text_Cue.data = f"<p>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p>"
+                else:
+                    print(f"\nAcc above threshold {acc_value}")
+                    form.dynamic_text_Cue.data = ""
+            else:
+                form.dynamic_text_Cue.data = ""
+
+            form.question.data = "Please pick one of the buttons below."
+        elif trialModel == att2T and timeOFAttentionCheck:
             update_attentionCheck(mturk_id, 2, button_clicked)
+            update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=False)
+            form.dynamic_text_Feedback.data = ""
+           
+            if trialModel > 9:# model trials start in 0
+                    proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel-1) # analyse the last 10 elements 
+                    dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1)
+
+            if bestproportion is not None:
+                if 'NUPIBL_' in condition: 
+                    acc_value = get_acc(mturk_id, trialModel - 1, "Participant")
+                else:
+                    acc_value = get_acc(mturk_id, trialModel - 1, "Model")
+                        
+                if acc_value <= dynamicThreshold:
+                    print(f"\nAccuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
+                    form.dynamic_text_Cue.data = f"<p>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p>"
+                else:
+                    print(f"\nAcc above threshold {acc_value}")
+                    form.dynamic_text_Cue.data = ""
+            else:
+                form.dynamic_text_Cue.data = ""
+
+            form.question.data = "Please pick one of the buttons below."
             if att1C != att1O and button_clicked != att2O:
                 save_all_data_to_files(mturk_id, "excluded")
                 response = make_response(redirect(url_for('attention_check_failed', mturk_id=mturk_id)))
@@ -729,7 +787,7 @@ def saveBehavior(mturkid, userbehavior):
         print(f"Error adding new behavior: {str(e)}")
 
 
-def add_new_user_details(datetime_value, mturk_id, participant_id, ip_address, condition, button_names, non_stationary_position, outcome_risky_high, trialModel, currentRound, currentTrial):
+def add_new_user_details(datetime_value, mturk_id, participant_id, ip_address, condition, button_names, non_stationary_position, outcome_risky_high, trialModel, currentRound, currentTrial, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, time_att):
     try:
         # Create a new UserDetails_Model instance
         new_user = UserDetails_Model(
@@ -743,7 +801,14 @@ def add_new_user_details(datetime_value, mturk_id, participant_id, ip_address, c
             Outcome_risky_high=outcome_risky_high,
             TrialModel=trialModel,
             CurrentRound=currentRound,
-            CurrentTrial=currentTrial
+            CurrentTrial=currentTrial,
+            Att1_trial= att1_trial,
+            Att1_option = att1_option,
+            Att1_choice = att1_choice,
+            Att2_trial= att2_trial,
+            Att2_option = att2_option,
+            Att2_choice = att2_choice, 
+            Time_att=time_att
         )
 
         # Add the instance to the database session
@@ -813,14 +878,16 @@ def get_user_details(mturk_id):
             att1_choice= user.att1_choice
             att2_trial = user.att2_trial
             att2_option = user.att2_option
+            att2_choice= user.att2_choice
+            timeOFAttentionCheck = user.time_att_questions
 
-            return participant_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial, att1_trial, att1_option, att1_choice, att2_trial, att2_option
+            return participant_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, timeOFAttentionCheck
         else:
             print(f"User with MturkID {mturk_id} not found.")
-            return None, None, None, None, None, None, None, None
+            return None, None, None, None, None, None, None, None, None, None, None, None, None, None, None
     except Exception as e:
         print(f"Error retrieving user details: {e}")
-        return None, None, None, None, None, None, None, None
+        return None, None, None, None, None, None, None, None, None, None, None, None, None, None, None
 
 
 def get_acc(mturk_id, trial, table):
@@ -951,6 +1018,19 @@ def update_attentionCheck(mturk_id, questiontoUpdate, userchoice):
     except Exception as e:
         db.session.rollback()
         print(f"Error user choice for attention check question: {e}")
+
+def  update_TimeAttentionCheck(mturk_id, timeOFAttentionCheck):
+    try:
+        user = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
+        if user:
+            user.time_att_questions = timeOFAttentionCheck
+            db.session.commit()
+            print(f"Updated time of attention check question {mturk_id}")
+        else:
+            print(f"User with MturkID {mturk_id} not found.")
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error time of attention check question: {e}")
 
 if __name__ == '__main__':
     app.run(debug=True)
