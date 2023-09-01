@@ -14,7 +14,7 @@
         <span class="fw-bold">Points:</span> <span id="points-counter">{{ points }}</span>
     </div>
 
-    
+
 	<div>
 		<p>Agent name: {{ agent.name }}</p>
         <p>Agent time: {{ agent.time }}</p>
@@ -74,10 +74,10 @@
     
     <script>
         // JavaScript code to update rounds and trials
-        var currentRound = {{ currentRound }};
-        var currentTrial = {{ currentTrial }};
-        var totalRounds = {{ totalRounds }};
-        var totalTrials = {{ totalTrials }};
+/*         var currentRound = {{ currentRound | tojson | safe}};
+        var currentTrial = {{ currentTrial | tojson | safe}};
+        var totalRounds = {{ totalRounds | tojson | safe}};
+        var totalTrials = {{ totalTrials | tojson | safe}};
         
         function updateCounters() {
             document.getElementById("rounds-counter").innerText = currentRound;
@@ -85,11 +85,13 @@
         }
         
         // You can call this function to update the counters as needed
-        updateCounters();
+        updateCounters(); */
         
         // JavaScript code to scroll to the bottom of the list container
         var participantList = document.getElementById('participant-list');
         participantList.scrollTop = participantList.scrollHeight;
         
     </script>
+
+
 {% endblock %}
