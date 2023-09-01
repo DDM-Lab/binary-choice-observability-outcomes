@@ -29,6 +29,8 @@ class UserDetails_Model(db.Model):
     att2_choice = db.Column(db.String(50))
     time_att_questions = db.Column(Boolean)
 
+    points = db.Column(db.Integer)
+
     # Establish relationships with UserACC and IBLdata_Model
     user_acc_entries = relationship('UserACC_Model', back_populates='user_detail')
     ibl_data_entries = relationship('IBLdata_Model', back_populates='user_detail')
@@ -37,7 +39,7 @@ class UserDetails_Model(db.Model):
 
     def __init__(self, Datetime, MturkID, ParticipantID, IpAddress, Condition, Button_names, NonStationaryPosition, 
                  Outcome_risky_high, TrialModel,CurrentRound,CurrentTrial, Att1_trial, Att1_option, Att1_choice, 
-                 Att2_trial, Att2_option, Att2_choice, Time_att):
+                 Att2_trial, Att2_option, Att2_choice, Time_att, Points):
         self.datetime = Datetime
         self.mturkID = MturkID
         self.participantID = ParticipantID
@@ -57,6 +59,7 @@ class UserDetails_Model(db.Model):
         self.att2_option = Att2_option
         self.att2_choice = Att2_choice
         self.time_att_questions = Time_att
+        self.points = Points
 
 class UserACC_Model(db.Model):
     __tablename__ = 'user_acc'
