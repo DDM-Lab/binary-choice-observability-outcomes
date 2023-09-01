@@ -1,8 +1,7 @@
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import Boolean
 from sqlalchemy.orm import relationship
-
-db = SQLAlchemy()
+from app import db
 
 class UserDetails_Model(db.Model):
     __tablename__ = 'user_details'
