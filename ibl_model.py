@@ -104,43 +104,43 @@ class IBL_Model:
                     a = activation['activation']
                     rp = activation['retrieval_probability']
 
-                    saveIBLdata(mturk_id, userOutcomeStat, userOutcomeNonStat, probStat, probNonStat,
+                    self.saveIBLdata(mturk_id, userOutcomeStat, userOutcomeNonStat, probStat, probNonStat,
                 trial_number, choice, userChoice, modelWasSyncUser, max_rate, op, opOut, bv,
                 bla, an, a, rp, ev_Safe, ev_Risky, None)
 
-            modelACC, participantACC, modelSTD, participantSTD = calculateACC(trial_number, mturk_id, 'NUPIBL_' in condition)
+            modelACC, participantACC, modelSTD, participantSTD = self.calculateACC(trial_number, mturk_id, 'NUPIBL_' in condition)
             print(f"Model ACC = {modelACC}, Participant ACC = {participantACC}")
             
             if modelACC is not None:
-                saveModelAcc(mturk_id, trial_number, modelACC)
+                self.saveModelAcc(mturk_id, trial_number, modelACC)
 
             if participantACC is not None:
-                saveUserACC(mturk_id, trial_number, participantACC)
+                self.saveUserACC(mturk_id, trial_number, participantACC)
     
                 if 'NUPIBL_' in condition: 
                     if '_PDF_' in condition:
-                        saveUserModelThreshold(mturk_id, trial_number, participantACC, participantSTD, 0.6)
+                        self.saveUserModelThreshold(mturk_id, trial_number, participantACC, participantSTD, 0.6)
                     else:# _PDD_ condition
-                        saveUserModelThreshold(mturk_id, trial_number, participantACC, participantSTD, (0.6 + participantSTD))
+                        self.saveUserModelThreshold(mturk_id, trial_number, participantACC, participantSTD, (0.6 + participantSTD))
                 else:# UPIBL_ condition
                     if '_PDF_' in condition:
-                        saveUserModelThreshold(mturk_id, trial_number, modelACC, modelSTD, 0.6)
+                        self.saveUserModelThreshold(mturk_id, trial_number, modelACC, modelSTD, 0.6)
                     else:
-                        saveUserModelThreshold(mturk_id, trial_number, modelACC, modelSTD, (0.6 + modelSTD))
+                        self.saveUserModelThreshold(mturk_id, trial_number, modelACC, modelSTD, (0.6 + modelSTD))
 
 
         trial_number += 1
-        update_trial_RiskyOutcome_for_mturkID(mturk_id, trial_number, outcome_risky_high)
+        self.update_trial_RiskyOutcome_for_mturkID(mturk_id, trial_number, outcome_risky_high)
 
         if trial_number == TRIALS:
             #saveDataToFile()
 
-            user_max_choice = getUserMaxChoices(mturk_id)
+            user_max_choice = self.getUserMaxChoices(mturk_id)
 
-            user_Behavior = add_typeBehavior(calculatePlotMaximizingValues(user_max_choice, int(trial_number/2)))
-            saveBehavior(mturk_id, user_Behavior)
+            user_Behavior = self.add_typeBehavior(self.calculatePlotMaximizingValues(user_max_choice, int(trial_number/2)))
+            self.saveBehavior(mturk_id, user_Behavior)
 
-            save_all_data_to_files(mturk_id, "")
+            self.save_all_data_to_files(mturk_id, "")
 
 
     def saveIBLdata(self,MturkID, StatOutcome, NonStatOutcome, ProbStat,ProbNonStat,
@@ -402,10 +402,10 @@ class IBL_Model:
                     row = [getattr(data_entry, field) for field in model_fields]
                     writer.writerow(row)
             
-            writeOnFile(f"{parent_folder_condition}/User_Acc/{mturk_id}_user_acc.csv", UserACC_Model.__table__.columns, user_acc)
-            writeOnFile(f"{parent_folder_condition}/IBL_Data/{mturk_id}_ibl_data.csv", IBLdata_Model.__table__.columns, ibl_data)
-            writeOnFile(f"{parent_folder_condition}/User_Behavior/{mturk_id}_user_behavior_data.csv", UserBehavior_Model.__table__.columns, behavior_data)
-            writeOnFile(f"{parent_folder_condition}/Dynamic_Threshold/{mturk_id}_threshold_data.csv", DynamicThreshold_Model.__table__.columns, threshold_data)
+            self.writeOnFile(f"{parent_folder_condition}/User_Acc/{mturk_id}_user_acc.csv", UserACC_Model.__table__.columns, user_acc)
+            self.writeOnFile(f"{parent_folder_condition}/IBL_Data/{mturk_id}_ibl_data.csv", IBLdata_Model.__table__.columns, ibl_data)
+            self.writeOnFile(f"{parent_folder_condition}/User_Behavior/{mturk_id}_user_behavior_data.csv", UserBehavior_Model.__table__.columns, behavior_data)
+            self.writeOnFile(f"{parent_folder_condition}/Dynamic_Threshold/{mturk_id}_threshold_data.csv", DynamicThreshold_Model.__table__.columns, threshold_data)
 
             
             print(f"\nAll data saved to CSV files for {mturk_id}")
