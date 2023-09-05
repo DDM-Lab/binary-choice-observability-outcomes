@@ -32,397 +32,397 @@ class IBL_Model:
 
 
 
-def runFitModel(self, mturk_id, userChoice, userOutcomeStat, userOutcomeNonStat,probStat, probNonStat):
+    def runFitModel(self, mturk_id, userChoice, userOutcomeStat, userOutcomeNonStat,probStat, probNonStat):
 
-    user_detail_instance = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
-    if user_detail_instance:
-        trial_number = user_detail_instance.trialModel
-        nonStationaryPos = user_detail_instance.nonStationaryPosition
-        #mturk_id = user_detail_instance.mturkID
-        outcome_risky_high = user_detail_instance.outcome_risky_high
-        condition = user_detail_instance.condition
-        #print(f"The trial number for {mturk_id} is: {trial_number} and is nonStationaryPos is: {nonStationaryPos}")
+        user_detail_instance = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
+        if user_detail_instance:
+            trial_number = user_detail_instance.trialModel
+            nonStationaryPos = user_detail_instance.nonStationaryPosition
+            #mturk_id = user_detail_instance.mturkID
+            outcome_risky_high = user_detail_instance.outcome_risky_high
+            condition = user_detail_instance.condition
+            #print(f"The trial number for {mturk_id} is: {trial_number} and is nonStationaryPos is: {nonStationaryPos}")
 
 
-    else:
-        print("User not found.")
-
-    if trial_number < TRIALS:
-        if userChoice == 'A':
-            outcome = userOutcomeStat
         else:
-            outcome = userOutcomeNonStat
+            print("User not found.")
 
-        # to mimic the behavior of the buttons with the options
-        # sometimes risky being on the rigth button sometimes risky being on the left
-        # A is Safe and B is Risky
-        if nonStationaryPos == "Right":
-            choice = self.agent.choose(['A', 'B'])
-        else:  # B
-            choice = self.agent.choose(['B', 'A'])
-
-        seeDetailsLastElement = self.agent.details[-1]
-
-        if choice != userChoice:
-            modelWasSyncUser = 0
-            self.agent.respond(outcome, userChoice)
-        else:
-            modelWasSyncUser = 1
-            self.agent.respond(outcome)
-
-        # Check Expected Value for each option and see if participant choosed the one with higer value or not
-        ev_Safe = (500*0.5) + (0*0.5)
-        ev_Risky = (outcome_risky_high*0.5) + (0*0.5)
-
-        if ev_Safe == ev_Risky:  # Safe and Risky hadthe higher expected value
-            max_rate = 1  # regardless of the user choice, he is always maximizing
-        elif ev_Safe > ev_Risky:  # Safe was the higher expected value
-            if userChoice == 'A':  # participant choose the safe option
-                max_rate = 1
+        if trial_number < TRIALS:
+            if userChoice == 'A':
+                outcome = userOutcomeStat
             else:
-                max_rate = 0
-        else:  # Risky was the higher expected value
-            if userChoice == 'B':  # participant choose the Risky option
-                max_rate = 1
+                outcome = userOutcomeNonStat
+
+            # to mimic the behavior of the buttons with the options
+            # sometimes risky being on the rigth button sometimes risky being on the left
+            # A is Safe and B is Risky
+            if nonStationaryPos == "Right":
+                choice = self.agent.choose(['A', 'B'])
+            else:  # B
+                choice = self.agent.choose(['B', 'A'])
+
+            seeDetailsLastElement = self.agent.details[-1]
+
+            if choice != userChoice:
+                modelWasSyncUser = 0
+                self.agent.respond(outcome, userChoice)
             else:
-                max_rate = 0
+                modelWasSyncUser = 1
+                self.agent.respond(outcome)
 
-        if '_DCD_' in condition:
-            outcome_risky_high -= 10
-        elif '_DCI_' in condition:
-            outcome_risky_high += 10
+            # Check Expected Value for each option and see if participant choosed the one with higer value or not
+            ev_Safe = (500*0.5) + (0*0.5)
+            ev_Risky = (outcome_risky_high*0.5) + (0*0.5)
 
-        
-
-        for details in seeDetailsLastElement:
-            op = details[f'BT_AB']
-            bv = details['blended']
-            for activation in details['activations']:
-                opOut = activation['attributes'][0][1]  # gets utility
-                bla = activation['base_level_activation']
-                an = activation['activation_noise']
-                a = activation['activation']
-                rp = activation['retrieval_probability']
-
-                saveIBLdata(mturk_id, userOutcomeStat, userOutcomeNonStat, probStat, probNonStat,
-            trial_number, choice, userChoice, modelWasSyncUser, max_rate, op, opOut, bv,
-            bla, an, a, rp, ev_Safe, ev_Risky, None)
-
-        modelACC, participantACC, modelSTD, participantSTD = calculateACC(trial_number, mturk_id, 'NUPIBL_' in condition)
-        print(f"Model ACC = {modelACC}, Participant ACC = {participantACC}")
-        
-        if modelACC is not None:
-            saveModelAcc(mturk_id, trial_number, modelACC)
-
-        if participantACC is not None:
-            saveUserACC(mturk_id, trial_number, participantACC)
-   
-            if 'NUPIBL_' in condition: 
-                if '_PDF_' in condition:
-                    saveUserModelThreshold(mturk_id, trial_number, participantACC, participantSTD, 0.6)
-                else:# _PDD_ condition
-                    saveUserModelThreshold(mturk_id, trial_number, participantACC, participantSTD, (0.6 + participantSTD))
-            else:# UPIBL_ condition
-                if '_PDF_' in condition:
-                    saveUserModelThreshold(mturk_id, trial_number, modelACC, modelSTD, 0.6)
+            if ev_Safe == ev_Risky:  # Safe and Risky hadthe higher expected value
+                max_rate = 1  # regardless of the user choice, he is always maximizing
+            elif ev_Safe > ev_Risky:  # Safe was the higher expected value
+                if userChoice == 'A':  # participant choose the safe option
+                    max_rate = 1
                 else:
-                    saveUserModelThreshold(mturk_id, trial_number, modelACC, modelSTD, (0.6 + modelSTD))
+                    max_rate = 0
+            else:  # Risky was the higher expected value
+                if userChoice == 'B':  # participant choose the Risky option
+                    max_rate = 1
+                else:
+                    max_rate = 0
+
+            if '_DCD_' in condition:
+                outcome_risky_high -= 10
+            elif '_DCI_' in condition:
+                outcome_risky_high += 10
+
+            
+
+            for details in seeDetailsLastElement:
+                op = details[f'BT_AB']
+                bv = details['blended']
+                for activation in details['activations']:
+                    opOut = activation['attributes'][0][1]  # gets utility
+                    bla = activation['base_level_activation']
+                    an = activation['activation_noise']
+                    a = activation['activation']
+                    rp = activation['retrieval_probability']
+
+                    saveIBLdata(mturk_id, userOutcomeStat, userOutcomeNonStat, probStat, probNonStat,
+                trial_number, choice, userChoice, modelWasSyncUser, max_rate, op, opOut, bv,
+                bla, an, a, rp, ev_Safe, ev_Risky, None)
+
+            modelACC, participantACC, modelSTD, participantSTD = calculateACC(trial_number, mturk_id, 'NUPIBL_' in condition)
+            print(f"Model ACC = {modelACC}, Participant ACC = {participantACC}")
+            
+            if modelACC is not None:
+                saveModelAcc(mturk_id, trial_number, modelACC)
+
+            if participantACC is not None:
+                saveUserACC(mturk_id, trial_number, participantACC)
+    
+                if 'NUPIBL_' in condition: 
+                    if '_PDF_' in condition:
+                        saveUserModelThreshold(mturk_id, trial_number, participantACC, participantSTD, 0.6)
+                    else:# _PDD_ condition
+                        saveUserModelThreshold(mturk_id, trial_number, participantACC, participantSTD, (0.6 + participantSTD))
+                else:# UPIBL_ condition
+                    if '_PDF_' in condition:
+                        saveUserModelThreshold(mturk_id, trial_number, modelACC, modelSTD, 0.6)
+                    else:
+                        saveUserModelThreshold(mturk_id, trial_number, modelACC, modelSTD, (0.6 + modelSTD))
 
 
-    trial_number += 1
-    update_trial_RiskyOutcome_for_mturkID(mturk_id, trial_number, outcome_risky_high)
+        trial_number += 1
+        update_trial_RiskyOutcome_for_mturkID(mturk_id, trial_number, outcome_risky_high)
 
-    if trial_number == TRIALS:
-        #saveDataToFile()
+        if trial_number == TRIALS:
+            #saveDataToFile()
 
-        user_max_choice = getUserMaxChoices(mturk_id)
+            user_max_choice = getUserMaxChoices(mturk_id)
 
-        user_Behavior = add_typeBehavior(calculatePlotMaximizingValues(user_max_choice, int(trial_number/2)))
-        saveBehavior(mturk_id, user_Behavior)
+            user_Behavior = add_typeBehavior(calculatePlotMaximizingValues(user_max_choice, int(trial_number/2)))
+            saveBehavior(mturk_id, user_Behavior)
 
-        save_all_data_to_files(mturk_id, "")
-
-
-def saveIBLdata(MturkID, StatOutcome, NonStatOutcome, ProbStat,ProbNonStat,
-                Trial, ModelChoice, UserChoice, ModelWasSyncUser, UserChoosedMaxChoice,
-                Option, Outcome, BlendedValue, base_level_activation, activation_noise,
-                activation, retrieval_probability, EV_Safe, EV_Risky, model_acc):
-    with app.app_context():
-        new_element = IBLdata_Model(
-            MturkID=MturkID,
-            StatOutcome=StatOutcome,
-            NonStatOutcome=NonStatOutcome,
-            ProbStat=ProbStat,
-            ProbNonStat=ProbNonStat,
-            Trial=Trial,
-            ModelChoice=ModelChoice,
-            UserChoice=UserChoice,
-            ModelWasSyncUser=ModelWasSyncUser,
-            UserChoosedMaxChoice=UserChoosedMaxChoice,
-            Option=Option,
-            Outcome=Outcome,
-            BlendedValue=BlendedValue,
-            base_level_activation=base_level_activation,
-            activation_noise=activation_noise,
-            activation=activation,
-            retrieval_probability=retrieval_probability,
-            EV_Safe=EV_Safe,
-            EV_Risky=EV_Risky, 
-            ModelAcc=model_acc
-        )
-        try:
-            db.session.add(new_element)
-            db.session.commit()
-            inserted_data = new_element  # The data that was inserted
-            success_message = 'Data inserted successfully!'
-        except SQLAlchemyError as e:
-            db.session.rollback()  # Rollback the transaction in case of an error
-            inserted_data = None
-            success_message = f'Error: {str(e)}'
-
-        #print(success_message)
+            save_all_data_to_files(mturk_id, "")
 
 
-def calculateACC(trial_number, mturk_id, tracing):
-    if trial_number >= 9: ## trial number starts in zero
-        # calculate ACC for the last 10 elements
+    def saveIBLdata(self,MturkID, StatOutcome, NonStatOutcome, ProbStat,ProbNonStat,
+                    Trial, ModelChoice, UserChoice, ModelWasSyncUser, UserChoosedMaxChoice,
+                    Option, Outcome, BlendedValue, base_level_activation, activation_noise,
+                    activation, retrieval_probability, EV_Safe, EV_Risky, model_acc):
+        with app.app_context():
+            new_element = IBLdata_Model(
+                MturkID=MturkID,
+                StatOutcome=StatOutcome,
+                NonStatOutcome=NonStatOutcome,
+                ProbStat=ProbStat,
+                ProbNonStat=ProbNonStat,
+                Trial=Trial,
+                ModelChoice=ModelChoice,
+                UserChoice=UserChoice,
+                ModelWasSyncUser=ModelWasSyncUser,
+                UserChoosedMaxChoice=UserChoosedMaxChoice,
+                Option=Option,
+                Outcome=Outcome,
+                BlendedValue=BlendedValue,
+                base_level_activation=base_level_activation,
+                activation_noise=activation_noise,
+                activation=activation,
+                retrieval_probability=retrieval_probability,
+                EV_Safe=EV_Safe,
+                EV_Risky=EV_Risky, 
+                ModelAcc=model_acc
+            )
+            try:
+                db.session.add(new_element)
+                db.session.commit()
+                inserted_data = new_element  # The data that was inserted
+                success_message = 'Data inserted successfully!'
+            except SQLAlchemyError as e:
+                db.session.rollback()  # Rollback the transaction in case of an error
+                inserted_data = None
+                success_message = f'Error: {str(e)}'
+
+            #print(success_message)
+
+
+    def calculateACC(self,trial_number, mturk_id, tracing):
+        if trial_number >= 9: ## trial number starts in zero
+            # calculate ACC for the last 10 elements
+            
+            start_trial = trial_number - 9
+            end_trial = trial_number 
+            modelWasSyncUser = []
+            userMaximized = []
+            modelChooseNonStat = []
+            unique_trial = {}
+
+            
+            # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
+            modelParticipant_values = db.session.query(IBLdata_Model.trial, IBLdata_Model.modelWasSyncUser, IBLdata_Model.userChoosedMaxChoice, IBLdata_Model.modelChoice).filter(and_(IBLdata_Model.mturkID == mturk_id, IBLdata_Model.trial >= start_trial, IBLdata_Model.trial <= end_trial)).order_by(IBLdata_Model.trial).all()
+
+            # Process the retrieved instances
+            for trial, model_Sync, user_Max, modelC in modelParticipant_values:
+
+                if trial not in unique_trial:
+                    unique_trial[trial] = model_Sync
+                    modelWasSyncUser.append(model_Sync)
+                    userMaximized.append(user_Max)
+                    modelChooseNonStat.append(1 if modelC == 'B' else 0)
+                    #print(f"Mturk ID: {mturk_id}, Trial: {trial}, Model was Sync with user: {model_Sync}, Participant Maximixed:{user_Max}")
+            if tracing:
+                return np.mean(modelChooseNonStat), np.mean(userMaximized), np.std(modelChooseNonStat), np.std(userMaximized)
+            else:
+                return np.mean(modelWasSyncUser), np.mean(userMaximized), np.std(modelWasSyncUser), np.std(userMaximized)
+                
+        else:
+            return None, None, None, None
+
+
+    def saveModelAcc(self,mturk_id, trial, modelACC):
+
+        iblData_instances = IBLdata_Model.query.filter(and_(IBLdata_Model.mturkID == mturk_id, IBLdata_Model.trial == trial)).all()
+
+        if iblData_instances:
+            try:
+                for element in iblData_instances:
+                    element.modelAcc = modelACC
+                
+                db.session.commit()  # Commit the change to the database
+                print("Model ACC updated successfully!")
+            except SQLAlchemyError as e:
+                db.session.rollback()  # Rollback the transaction in case of an error
+                print(f"Error updating model ACC: {str(e)}")
+        else:
+            print(f"No data found with mturkID: {mturk_id} and trial: {trial}")
+
+    def saveUserACC(self,MturkID, Trial, participantACC):
+        with app.app_context():
+            new_element = UserACC_Model(
+                MturkID=MturkID,
+                trial=Trial,
+                userAcc=participantACC
+            )
+            try:
+                db.session.add(new_element)
+                db.session.commit()
+                inserted_data = new_element  # The data that was inserted
+                success_message = 'Data inserted successfully!'
+            except SQLAlchemyError as e:
+                db.session.rollback()  # Rollback the transaction in case of an error
+                inserted_data = None
+                success_message = f'Error: {str(e)}'
+
+            #print(success_message)
+
+    def saveUserModelThreshold(self,mturk_id, trial, acc, acc_std, threshold):
+        with app.app_context():
+            new_element = DynamicThreshold_Model(
+                MturkID=mturk_id, 
+                trial=trial, 
+                Acc=acc, 
+                Acc_Std=acc_std,
+                threshold=threshold)
+            
+            try:
+                db.session.add(new_element)
+                db.session.commit()
+                inserted_data = new_element  # The data that was inserted
+                success_message = 'Data inserted successfully!'
+            except SQLAlchemyError as e:
+                db.session.rollback()  # Rollback the transaction in case of an error
+                inserted_data = None
+                success_message = f'Error: {str(e)}'
+
+            #print(success_message)
+
+    def update_trial_RiskyOutcome_for_mturkID(self,mturk_id, new_trial_number, outcome_risky_high):
+        # Retrieve the UserDetails_Model instance for the given mturkID
+        user_detail_instance = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
+
+        if user_detail_instance:
+            # Update the trial attribute with the new trial number
+            user_detail_instance.trialModel = new_trial_number
+            user_detail_instance.outcome_risky_high = outcome_risky_high
+
+            try:
+                db.session.commit()  # Commit the change to the database
+                print("Trial number updated successfully!")
+            except SQLAlchemyError as e:
+                db.session.rollback()  # Rollback the transaction in case of an error
+                print(f"Error updating trial number: {str(e)}")
+        else:
+            print(f"No user found with mturkID: {mturk_id}")
+
+    def getUserMaxChoices(self,mturk_id):
         
-        start_trial = trial_number - 9
-        end_trial = trial_number 
-        modelWasSyncUser = []
-        userMaximized = []
-        modelChooseNonStat = []
-        unique_trial = {}
+        user_max_choices = []
+        unique_trial_user_max_choices = {}
 
-        
         # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
-        modelParticipant_values = db.session.query(IBLdata_Model.trial, IBLdata_Model.modelWasSyncUser, IBLdata_Model.userChoosedMaxChoice, IBLdata_Model.modelChoice).filter(and_(IBLdata_Model.mturkID == mturk_id, IBLdata_Model.trial >= start_trial, IBLdata_Model.trial <= end_trial)).order_by(IBLdata_Model.trial).all()
+        user_max_choices_values = db.session.query(IBLdata_Model.trial, IBLdata_Model.userChoosedMaxChoice).filter(IBLdata_Model.mturkID == mturk_id).order_by(IBLdata_Model.trial).all()
+
 
         # Process the retrieved instances
-        for trial, model_Sync, user_Max, modelC in modelParticipant_values:
+        for trial, user_max in user_max_choices_values:
+            if trial not in unique_trial_user_max_choices:
+                unique_trial_user_max_choices[trial] = user_max
+                user_max_choices.append(user_max)
+                #print(f"Mturk ID: {mturk_id}, Trial: {trial}, User Max Choices: {user_max_choices}")
+        
+        return user_max_choices
 
-            if trial not in unique_trial:
-                unique_trial[trial] = model_Sync
-                modelWasSyncUser.append(model_Sync)
-                userMaximized.append(user_Max)
-                modelChooseNonStat.append(1 if modelC == 'B' else 0)
-                #print(f"Mturk ID: {mturk_id}, Trial: {trial}, Model was Sync with user: {model_Sync}, Participant Maximixed:{user_Max}")
-        if tracing:
-            return np.mean(modelChooseNonStat), np.mean(userMaximized), np.std(modelChooseNonStat), np.std(userMaximized)
-        else:
-            return np.mean(modelWasSyncUser), np.mean(userMaximized), np.std(modelWasSyncUser), np.std(userMaximized)
-            
-    else:
-        return None, None, None, None
+    def calculatePlotMaximizingValues(self,dataMaxValues, half):
+        # Split the data into first half and second half
+        first_half_data = np.array(dataMaxValues)[:half]
+        second_half_data = np.array(dataMaxValues)[half:]
 
+        # Calculate the mean in the first half
+        first_half_means = np.mean(first_half_data)
 
-def saveModelAcc(mturk_id, trial, modelACC):
+        # Calculate the mean in the second half
+        second_half_means = np.mean(second_half_data)
 
-    iblData_instances = IBLdata_Model.query.filter(and_(IBLdata_Model.mturkID == mturk_id, IBLdata_Model.trial == trial)).all()
+        print(f"Average of the first {half} elements: {first_half_means}")
+        print(f"Average of the last {half} elements: {second_half_means}")
 
-    if iblData_instances:
+        merged_array = [first_half_means, second_half_means]
+
+        return merged_array
+
+    def add_typeBehavior(self,data_max):
+            if data_max[0] > 0.5 and data_max[1] > 0.5:
+                data_max.append("Agile")
+            elif data_max[0] > 0.5 and data_max[1] <= 0.5:
+                data_max.append("Rigid")
+            elif data_max[0] <= 0.5 and data_max[1] > 0.5:
+                data_max.append("Fortunate")
+            else:
+                data_max.append("Clumsy")
+            return data_max
+
+    def saveBehavior(self,mturkid, userbehavior):
         try:
-            for element in iblData_instances:
-                element.modelAcc = modelACC
-            
-            db.session.commit()  # Commit the change to the database
-            print("Model ACC updated successfully!")
-        except SQLAlchemyError as e:
-            db.session.rollback()  # Rollback the transaction in case of an error
-            print(f"Error updating model ACC: {str(e)}")
-    else:
-        print(f"No data found with mturkID: {mturk_id} and trial: {trial}")
+            # Create a new UserBehavior_Model instance
+            new_behavior = UserBehavior_Model(
+                mturkID=mturkid,
+                max_before=userbehavior[0],
+                max_after=userbehavior[1],
+                type_behavior=userbehavior[2]
+            )
 
-def saveUserACC(MturkID, Trial, participantACC):
-    with app.app_context():
-        new_element = UserACC_Model(
-            MturkID=MturkID,
-            trial=Trial,
-            userAcc=participantACC
-        )
-        try:
-            db.session.add(new_element)
+            db.session.add(new_behavior)
             db.session.commit()
-            inserted_data = new_element  # The data that was inserted
-            success_message = 'Data inserted successfully!'
+
+            print("New behavior added successfully!")
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback the transaction in case of an error
-            inserted_data = None
-            success_message = f'Error: {str(e)}'
+            print(f"Error adding new behavior: {str(e)}")
 
-        #print(success_message)
 
-def saveUserModelThreshold(mturk_id, trial, acc, acc_std, threshold):
-    with app.app_context():
-        new_element = DynamicThreshold_Model(
-            MturkID=mturk_id, 
-            trial=trial, 
-            Acc=acc, 
-            Acc_Std=acc_std,
-            threshold=threshold)
-        
+    def save_all_data_to_files(self,mturk_id, excluded):
         try:
-            db.session.add(new_element)
-            db.session.commit()
-            inserted_data = new_element  # The data that was inserted
-            success_message = 'Data inserted successfully!'
-        except SQLAlchemyError as e:
-            db.session.rollback()  # Rollback the transaction in case of an error
-            inserted_data = None
-            success_message = f'Error: {str(e)}'
+            user_details = UserDetails_Model.query.filter_by(mturkID=mturk_id).all()
+            user_acc = db.session.query(UserACC_Model, UserDetails_Model.condition, UserDetails_Model.participantID).\
+            join(UserDetails_Model, UserACC_Model.mturkID == UserDetails_Model.mturkID).\
+            filter(UserACC_Model.mturkID == mturk_id).all()
+            
+            ibl_data = db.session.query(IBLdata_Model, UserDetails_Model.condition, UserDetails_Model.participantID).\
+            join(UserDetails_Model, IBLdata_Model.mturkID == UserDetails_Model.mturkID).\
+            filter(IBLdata_Model.mturkID == mturk_id).all()
+            
+            behavior_data = db.session.query(UserBehavior_Model, UserDetails_Model.condition, UserDetails_Model.participantID).\
+            join(UserDetails_Model, UserBehavior_Model.mturkID == UserDetails_Model.mturkID).\
+            filter(UserBehavior_Model.mturkID == mturk_id).all()
 
-        #print(success_message)
+            threshold_data = db.session.query(DynamicThreshold_Model, UserDetails_Model.condition, UserDetails_Model.participantID).\
+            join(UserDetails_Model, DynamicThreshold_Model.mturkID == UserDetails_Model.mturkID).\
+            filter(DynamicThreshold_Model.mturkID == mturk_id).all()
 
-def update_trial_RiskyOutcome_for_mturkID(mturk_id, new_trial_number, outcome_risky_high):
-    # Retrieve the UserDetails_Model instance for the given mturkID
-    user_detail_instance = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
+            
 
-    if user_detail_instance:
-        # Update the trial attribute with the new trial number
-        user_detail_instance.trialModel = new_trial_number
-        user_detail_instance.outcome_risky_high = outcome_risky_high
+            parent_folder = "GameData"
+            os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
-        try:
-            db.session.commit()  # Commit the change to the database
-            print("Trial number updated successfully!")
-        except SQLAlchemyError as e:
-            db.session.rollback()  # Rollback the transaction in case of an error
-            print(f"Error updating trial number: {str(e)}")
-    else:
-        print(f"No user found with mturkID: {mturk_id}")
+            if excluded == "excluded":
+                parent_folder_condition = os.path.join(parent_folder, "ExcludedParticipants")
+            else:
+                parent_folder_condition = os.path.join(parent_folder, user_details[0].condition)
+            
+            os.makedirs(parent_folder_condition, exist_ok=True)
 
-def getUserMaxChoices(mturk_id):
-    
-    user_max_choices = []
-    unique_trial_user_max_choices = {}
+            data_folders = ["User_Details", "User_Acc", "IBL_Data", "User_Behavior", "Dynamic_Threshold"]
 
-    # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
-    user_max_choices_values = db.session.query(IBLdata_Model.trial, IBLdata_Model.userChoosedMaxChoice).filter(IBLdata_Model.mturkID == mturk_id).order_by(IBLdata_Model.trial).all()
+            for folder in data_folders:
+                folder_path = os.path.join(parent_folder_condition, folder)
+                os.makedirs(folder_path, exist_ok=True)
 
-
-    # Process the retrieved instances
-    for trial, user_max in user_max_choices_values:
-        if trial not in unique_trial_user_max_choices:
-            unique_trial_user_max_choices[trial] = user_max
-            user_max_choices.append(user_max)
-            #print(f"Mturk ID: {mturk_id}, Trial: {trial}, User Max Choices: {user_max_choices}")
-    
-    return user_max_choices
-
-def calculatePlotMaximizingValues(dataMaxValues, half):
-    # Split the data into first half and second half
-    first_half_data = np.array(dataMaxValues)[:half]
-    second_half_data = np.array(dataMaxValues)[half:]
-
-    # Calculate the mean in the first half
-    first_half_means = np.mean(first_half_data)
-
-    # Calculate the mean in the second half
-    second_half_means = np.mean(second_half_data)
-
-    print(f"Average of the first {half} elements: {first_half_means}")
-    print(f"Average of the last {half} elements: {second_half_means}")
-
-    merged_array = [first_half_means, second_half_means]
-
-    return merged_array
-
-def add_typeBehavior( data_max):
-        if data_max[0] > 0.5 and data_max[1] > 0.5:
-            data_max.append("Agile")
-        elif data_max[0] > 0.5 and data_max[1] <= 0.5:
-            data_max.append("Rigid")
-        elif data_max[0] <= 0.5 and data_max[1] > 0.5:
-            data_max.append("Fortunate")
-        else:
-            data_max.append("Clumsy")
-        return data_max
-
-def saveBehavior(mturkid, userbehavior):
-    try:
-        # Create a new UserBehavior_Model instance
-        new_behavior = UserBehavior_Model(
-            mturkID=mturkid,
-            max_before=userbehavior[0],
-            max_after=userbehavior[1],
-            type_behavior=userbehavior[2]
-        )
-
-        db.session.add(new_behavior)
-        db.session.commit()
-
-        print("New behavior added successfully!")
-    except SQLAlchemyError as e:
-        db.session.rollback()  # Rollback the transaction in case of an error
-        print(f"Error adding new behavior: {str(e)}")
-
-
-def save_all_data_to_files(mturk_id, excluded):
-    try:
-        user_details = UserDetails_Model.query.filter_by(mturkID=mturk_id).all()
-        user_acc = db.session.query(UserACC_Model, UserDetails_Model.condition, UserDetails_Model.participantID).\
-        join(UserDetails_Model, UserACC_Model.mturkID == UserDetails_Model.mturkID).\
-        filter(UserACC_Model.mturkID == mturk_id).all()
-        
-        ibl_data = db.session.query(IBLdata_Model, UserDetails_Model.condition, UserDetails_Model.participantID).\
-        join(UserDetails_Model, IBLdata_Model.mturkID == UserDetails_Model.mturkID).\
-        filter(IBLdata_Model.mturkID == mturk_id).all()
-        
-        behavior_data = db.session.query(UserBehavior_Model, UserDetails_Model.condition, UserDetails_Model.participantID).\
-        join(UserDetails_Model, UserBehavior_Model.mturkID == UserDetails_Model.mturkID).\
-        filter(UserBehavior_Model.mturkID == mturk_id).all()
-
-        threshold_data = db.session.query(DynamicThreshold_Model, UserDetails_Model.condition, UserDetails_Model.participantID).\
-        join(UserDetails_Model, DynamicThreshold_Model.mturkID == UserDetails_Model.mturkID).\
-        filter(DynamicThreshold_Model.mturkID == mturk_id).all()
-
-        
-
-        parent_folder = "GameData"
-        os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
-
-        if excluded == "excluded":
-            parent_folder_condition = os.path.join(parent_folder, "ExcludedParticipants")
-        else:
-            parent_folder_condition = os.path.join(parent_folder, user_details[0].condition)
-        
-        os.makedirs(parent_folder_condition, exist_ok=True)
-
-        data_folders = ["User_Details", "User_Acc", "IBL_Data", "User_Behavior", "Dynamic_Threshold"]
-
-        for folder in data_folders:
-            folder_path = os.path.join(parent_folder_condition, folder)
-            os.makedirs(folder_path, exist_ok=True)
-
-        with open(f"{parent_folder_condition}/User_Details/{mturk_id}_user_details.csv", "w", newline='') as fileUser:
-            writer = csv.writer(fileUser)
-            model_fields = inspect(UserDetails_Model).columns.keys()
-            writer.writerow(model_fields)  # Write headers
-            for data_entry in user_details:
-                row = [getattr(data_entry, field) for field in model_fields]
-                writer.writerow(row)
-        
-        writeOnFile(f"{parent_folder_condition}/User_Acc/{mturk_id}_user_acc.csv", UserACC_Model.__table__.columns, user_acc)
-        writeOnFile(f"{parent_folder_condition}/IBL_Data/{mturk_id}_ibl_data.csv", IBLdata_Model.__table__.columns, ibl_data)
-        writeOnFile(f"{parent_folder_condition}/User_Behavior/{mturk_id}_user_behavior_data.csv", UserBehavior_Model.__table__.columns, behavior_data)
-        writeOnFile(f"{parent_folder_condition}/Dynamic_Threshold/{mturk_id}_threshold_data.csv", DynamicThreshold_Model.__table__.columns, threshold_data)
-
-        
-        print(f"\nAll data saved to CSV files for {mturk_id}")
-    except Exception as e:
-        print(f"Error saving data: {e}")
-
-def writeOnFile(path, table, data):
-    try:
-        with open(path, "w", newline='') as file:
-                writer = csv.writer(file)
-                model_fields = [column.key for column in table if column.key not in ['mturkID', 'id']]
-                writer.writerow(['participantID', 'condition'] + model_fields)  # Write headers
-                for data_entry, condition, participantID in data:
-                    row = [participantID, condition] + [getattr(data_entry, field) for field in model_fields]
+            with open(f"{parent_folder_condition}/User_Details/{mturk_id}_user_details.csv", "w", newline='') as fileUser:
+                writer = csv.writer(fileUser)
+                model_fields = inspect(UserDetails_Model).columns.keys()
+                writer.writerow(model_fields)  # Write headers
+                for data_entry in user_details:
+                    row = [getattr(data_entry, field) for field in model_fields]
                     writer.writerow(row)
-    except Exception as e:
-        print(f"Error saving data: {e}")
+            
+            writeOnFile(f"{parent_folder_condition}/User_Acc/{mturk_id}_user_acc.csv", UserACC_Model.__table__.columns, user_acc)
+            writeOnFile(f"{parent_folder_condition}/IBL_Data/{mturk_id}_ibl_data.csv", IBLdata_Model.__table__.columns, ibl_data)
+            writeOnFile(f"{parent_folder_condition}/User_Behavior/{mturk_id}_user_behavior_data.csv", UserBehavior_Model.__table__.columns, behavior_data)
+            writeOnFile(f"{parent_folder_condition}/Dynamic_Threshold/{mturk_id}_threshold_data.csv", DynamicThreshold_Model.__table__.columns, threshold_data)
+
+            
+            print(f"\nAll data saved to CSV files for {mturk_id}")
+        except Exception as e:
+            print(f"Error saving data: {e}")
+
+    def writeOnFile(self,path, table, data):
+        try:
+            with open(path, "w", newline='') as file:
+                    writer = csv.writer(file)
+                    model_fields = [column.key for column in table if column.key not in ['mturkID', 'id']]
+                    writer.writerow(['participantID', 'condition'] + model_fields)  # Write headers
+                    for data_entry, condition, participantID in data:
+                        row = [participantID, condition] + [getattr(data_entry, field) for field in model_fields]
+                        writer.writerow(row)
+        except Exception as e:
+            print(f"Error saving data: {e}")
 
     
    

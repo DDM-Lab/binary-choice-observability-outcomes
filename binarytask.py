@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, make_response, session
-from flask_session import Session
+#from flask_session import Session
 from forms import ButtonFormHome, ButtonFormTask
-from flask_sqlalchemy import SQLAlchemy
+#from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import and_, func, inspect
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm.exc import NoResultFound
@@ -17,30 +17,14 @@ import pyibl
 import numpy as np
 import pandas as pd
 
-from app import db, create_app
+from app import db
 
+home_bp = Blueprint('home', __name__)
 task_bp = Blueprint('task', __name__)
+attention_failed_bp = Blueprint('attention_failed', __name__)
+thank_you_bp = Blueprint('thank_you', __name__)
 
-app = create_app()  # Create the Flask app using the factory function
-db.init_app(app)  # Initialize the SQLAlchemy database extension
 
-
-""" app = Flask(__name__)
-
-# Configure Flask-Session
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///BinaryTaskMaria.db'  # Change this to your desired database URI
-db.init_app(app)
-
-with app.app_context():
-    db.create_all()
-
-app.config['SECRET_KEY'] = os.urandom(32)
-
-app.config['SESSION_TYPE'] = 'filesystem'  # Use file-based session storage
-app.config['SESSION_PERMANENT'] = False   # Sessions expire when the browser is closed
-
-Session(app)
- """
 NOISE = 0.25
 DECAY = 0.5
 DEFAULT_UTILITY = 30    
@@ -56,11 +40,11 @@ participants_pool ={}
 
 
 
-@task_bp.route('/', methods=['GET', 'POST'])
-@task_bp.route('/home', methods=['GET', 'POST'])
-def home():
+@home_bp.route('/<mturk_id>', methods=['GET', 'POST'])
+@home_bp.route('/home/<mturk_id>', methods=['GET', 'POST'])
+def home(mturk_id):
     global states
-    mturk_id = request.args.get('mturk_id')  # Get the value of 'mturk_id' parameter from the URL
+    #mturk_id = request.args.get('mturk_id')  # Get the value of 'mturk_id' parameter from the URL
     # Use mturk_id in your logic
     if mturk_id:
         try:
@@ -96,9 +80,7 @@ def home():
                 currentTrial = 1
 
                 nonStationaryPos = 'Left' if 'B' == button_names[0] else 'Right'
-                trialModel = 0
-                #app.config[mturk_id +'data'] = ["MturkID;ParticipantID;Condition;NonStationaryPosition;StatOutcome;NonStatOutcome;Trial;ModelChoice;UserChoice;ModelWasSyncUser;UserChoosedMaxChoice;;Option;Outcome;BlendedValue;base_level_activation;activation_noise;activation;retrieval_probability;EV_Safe;EV_Risky"]
-                
+                trialModel = 0                
                 
                 outcome_risky_high = 10 if '_DCI_' in condition else 1000
                 datetime_value = datetime.now()
@@ -127,7 +109,7 @@ def home():
                 #print("session_data_json=", session_data_json)
 
                 # Set user_id cookie with session data
-                response = make_response(redirect(url_for('task',mturk_id=mturk_id)))
+                response = make_response(redirect(url_for('task.task',mturk_id=mturk_id)))
                 response.set_cookie('user_id', expires=expiration_time, httponly=True)
 
                 return response
@@ -137,11 +119,11 @@ def home():
     return render_template('index.html', mturk_id=mturk_id, form=form)
 
 
-@task_bp.route('/task', methods=['GET', 'POST'])
-def task():
+@task_bp.route('/task/<mturk_id>', methods=['GET', 'POST'])
+def task(mturk_id):
     global totalRounds, totalTrials#, button_names, user_id, agent
 
-    mturk_id = request.args.get('mturk_id')  # Get the value of 'mturk_id' parameter from the URL
+    #mturk_id = request.args.get('mturk_id')  # Get the value of 'mturk_id' parameter from the URL
 
     user_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck, points = get_user_details(mturk_id)
     if user_id is not None:
@@ -262,7 +244,7 @@ def task():
                 if current_round > totalRounds:
                     print("=== Rounds are over ===")
                     #save_participant_dataCSV(app.config[mturk_id +'participant_data'])
-                    response = make_response(redirect(url_for('thank_you', mturk_id=mturk_id)))
+                    response = make_response(redirect(url_for('thank_you.thank_you', mturk_id=mturk_id)))
                     return response
 
             update_round_trial_points(mturk_id, current_round, current_trial, points)
@@ -319,24 +301,24 @@ def task():
 
             form.question.data = "Please pick one of the buttons below."
             if att1C != att1O and button_clicked != att2O:
-                save_all_data_to_files(mturk_id, "excluded")
-                response = make_response(redirect(url_for('attention_check_failed', mturk_id=mturk_id)))
+                participants_pool[mturk_id].save_all_data_to_files(mturk_id, "excluded")
+                response = make_response(redirect(url_for('attention_failed.attention_failed', mturk_id=mturk_id)))
                 return response
 
     return render_template('task.html', mturk_id=mturk_id, form=form, currentRound=current_round, currentTrial=current_trial,
                                                 totalRounds=totalRounds, totalTrials=totalTrials, button_names=button_names,
                                                 user_id=user_id, participant_data=participant_data,
-                                                condition=condition, agent=app.config[mturk_id +'agent'], new_ModelACC=acc_value, points=points)
+                                                condition=condition, agent=participants_pool[mturk_id].agent, new_ModelACC=acc_value, points=points)
 
 
-@task_bp.route('/thank-you')
+@thank_you_bp.route('/thank_you')
 def thank_you():
     # Clear the user_id cookie by setting its expiration time to a past value
     response = make_response(render_template('thank_you.html'))
     #response.set_cookie('user_id', '', expires=0)
     return response
 
-@task_bp.route('/attention_check_failed')
+@attention_failed_bp.route('/attention_failed')
 def attention_check_failed():
     response = make_response(render_template('attention_check_failed.html'))
     #response.set_cookie('user_id', '', expires=0)
@@ -416,17 +398,17 @@ def getProportionLastOptions(mturk_id, trial_number):
 
 def saveDataToFile():
     
-    mturk_id = app.config['mturk_id']
+    mturk_id = task_bp.config['mturk_id']
 
-    file_path = os.path.join(app.config['file_location'], app.config[mturk_id +'condition'])
+    file_path = os.path.join(task_bp.config['file_location'], task_bp.config[mturk_id +'condition'])
     if not os.path.exists(file_path):
         os.makedirs(file_path)
         
-    file_path = os.path.join(file_path, f"{app.config[mturk_id +'condition']}.csv")
+    file_path = os.path.join(file_path, f"{task_bp.config[mturk_id +'condition']}.csv")
 
 	# Split the header and data rows
-    header = app.config[mturk_id +'data'][0].split(';')
-    rows = [row.split(';') for row in app.config[mturk_id +'data'][1:]]
+    header = task_bp.config[mturk_id +'data'][0].split(';')
+    rows = [row.split(';') for row in task_bp.config[mturk_id +'data'][1:]]
 
 	# Create a DataFrame from the rows with the header
     df = pd.DataFrame(rows, columns=header)
@@ -440,14 +422,14 @@ def saveDataToFile():
 
 def saveBehaviorToFile(accUser, behaviorUser):
 
-    mturk_id = app.config['mturk_id']
+    mturk_id = task_bp.config['mturk_id']
 
-    acc_headers = [f"Acc_{i}" for i in range(10, app.config['TRIALS']+1)]
+    acc_headers = [f"Acc_{i}" for i in range(10, task_bp.config['TRIALS']+1)]
 
     data_dict = {
-		"MturkID": app.config['mturk_id'],
-		"ParticipantID": app.config[mturk_id +'user_id'],
-		"Condition": app.config[mturk_id +'condition'],
+		"MturkID": task_bp.config['mturk_id'],
+		"ParticipantID": task_bp.config[mturk_id +'user_id'],
+		"Condition": task_bp.config[mturk_id +'condition'],
 		**{acc_header: acc for acc_header, acc in zip(acc_headers, accUser)},
 		"UserMaxRate_beforeHalf": behaviorUser[0],
 		"UserMaxRate_afterHalf": behaviorUser[1],
@@ -457,7 +439,7 @@ def saveBehaviorToFile(accUser, behaviorUser):
     print(data_dict)
 
     df = pd.DataFrame(data_dict, index=[0])
-    file_path = os.path.join(app.config[mturk_id +'file_location'], app.config[mturk_id +'condition'], f"_usersAccMaxRateBehavior.csv")
+    file_path = os.path.join(task_bp.config[mturk_id +'file_location'], task_bp.config[mturk_id +'condition'], f"_usersAccMaxRateBehavior.csv")
     if not os.path.exists(file_path):
 		# If the file doesn't exist, write DataFrame with header
         df.to_csv(file_path, index=False)

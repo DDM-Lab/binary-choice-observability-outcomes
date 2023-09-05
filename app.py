@@ -2,6 +2,7 @@ from flask import Flask
 from flask_session import Session
 from flask_sqlalchemy import SQLAlchemy
 
+
 import os
 
 db = SQLAlchemy()
@@ -16,6 +17,15 @@ def create_app():
     app.config['SESSION_PERMANENT'] = False
 
     db.init_app(app)
+
+    from binarytask import home_bp, task_bp, attention_failed_bp, thank_you_bp
+    #app.register_blueprint(task_bp, url_prefix='/task')
+    app.register_blueprint(home_bp)
+    app.register_blueprint(task_bp)
+    app.register_blueprint(attention_failed_bp)
+    app.register_blueprint(thank_you_bp)
+
+
 
     Session(app)
 

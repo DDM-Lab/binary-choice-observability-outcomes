@@ -24,7 +24,7 @@
     
     
     
-    <form method="POST" action="{{ url_for('task', mturk_id=mturk_id) }}" class="container mt-5">
+    <form method="POST" action="{{ url_for('task.task', mturk_id=mturk_id) }}" class="container mt-5">
         {{ form.hidden_tag() }}
 
         <div class="text-center mt-5">
