@@ -65,8 +65,8 @@ class UserACC_Model(db.Model):
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
-    userAcc = db.Column(db.Float)
     trial = db.Column(db.Integer)
+    userAcc = db.Column(db.Float)
 
     # Establish relationship with UserDetails_Model
     user_detail = relationship('UserDetails_Model', back_populates='user_acc_entries')
@@ -162,9 +162,9 @@ class DynamicThreshold_Model(db.Model):
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
+    trial = db.Column(db.Integer)
     acc = db.Column(db.Float)
     acc_std = db.Column(db.Float)
-    trial = db.Column(db.Integer)
     threshold = db.Column(db.Float)
 
     # Establish relationship with UserDetails_Model

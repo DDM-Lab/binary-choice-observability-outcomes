@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, Response
 from flask_session import Session
 from flask_sqlalchemy import SQLAlchemy
 
@@ -25,7 +25,10 @@ def create_app():
     app.register_blueprint(attention_failed_bp)
     app.register_blueprint(thank_you_bp)
 
-
+    # Handle favicon.ico requests
+    @app.route('/favicon.ico')
+    def favicon():
+        return Response(status=200)
 
     Session(app)
 

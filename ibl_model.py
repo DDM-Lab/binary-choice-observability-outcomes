@@ -44,110 +44,109 @@ class IBL_Model:
             #print(f"The trial number for {mturk_id} is: {trial_number} and is nonStationaryPos is: {nonStationaryPos}")
 
 
+            if trial_number < TRIALS:
+                if userChoice == 'A':
+                    outcome = userOutcomeStat
+                else:
+                    outcome = userOutcomeNonStat
+
+                # to mimic the behavior of the buttons with the options
+                # sometimes risky being on the rigth button sometimes risky being on the left
+                # A is Safe and B is Risky
+                if nonStationaryPos == "Right":
+                    choice = self.agent.choose(['A', 'B'])
+                else:  # B
+                    choice = self.agent.choose(['B', 'A'])
+
+                seeDetailsLastElement = self.agent.details[-1]
+
+                if choice != userChoice:
+                    modelWasSyncUser = 0
+                    self.agent.respond(outcome, userChoice)
+                else:
+                    modelWasSyncUser = 1
+                    self.agent.respond(outcome)
+
+                # Check Expected Value for each option and see if participant choosed the one with higer value or not
+                ev_Safe = (500*0.5) + (0*0.5)
+                ev_Risky = (outcome_risky_high*0.5) + (0*0.5)
+
+                if ev_Safe == ev_Risky:  # Safe and Risky hadthe higher expected value
+                    max_rate = 1  # regardless of the user choice, he is always maximizing
+                elif ev_Safe > ev_Risky:  # Safe was the higher expected value
+                    if userChoice == 'A':  # participant choose the safe option
+                        max_rate = 1
+                    else:
+                        max_rate = 0
+                else:  # Risky was the higher expected value
+                    if userChoice == 'B':  # participant choose the Risky option
+                        max_rate = 1
+                    else:
+                        max_rate = 0
+
+                if '_DCD_' in condition:
+                    outcome_risky_high -= 10
+                elif '_DCI_' in condition:
+                    outcome_risky_high += 10
+
+                
+
+                for details in seeDetailsLastElement:
+                    op = details[f'BT_AB']
+                    bv = details['blended']
+                    for activation in details['activations']:
+                        opOut = activation['attributes'][0][1]  # gets utility
+                        bla = activation['base_level_activation']
+                        an = activation['activation_noise']
+                        a = activation['activation']
+                        rp = activation['retrieval_probability']
+
+                        self.saveIBLdata(mturk_id, userOutcomeStat, userOutcomeNonStat, probStat, probNonStat,
+                    trial_number, choice, userChoice, modelWasSyncUser, max_rate, op, opOut, bv,
+                    bla, an, a, rp, ev_Safe, ev_Risky, None)
+
+                modelACC, participantACC, modelSTD, participantSTD = self.calculateACC(trial_number, mturk_id, (False if 'NUPIBL_' in condition else True))
+                print(f"Model ACC = {modelACC}, Participant ACC = {participantACC}")
+                
+                if modelACC is not None:
+                    self.saveModelAcc(mturk_id, trial_number, modelACC)
+
+                if participantACC is not None:
+                    self.saveUserACC(mturk_id, trial_number, participantACC)
+        
+                    if 'NUPIBL_' in condition: 
+                        if '_PDF_' in condition:
+                            self.saveUserModelThreshold(mturk_id, trial_number, participantACC, participantSTD, 0.6)
+                        else:# _PDD_ condition
+                            self.saveUserModelThreshold(mturk_id, trial_number, participantACC, participantSTD, (0.6 + participantSTD))
+                    else:# UPIBL_ condition
+                        if '_PDF_' in condition:
+                            self.saveUserModelThreshold(mturk_id, trial_number, modelACC, modelSTD, 0.6)
+                        else:
+                            self.saveUserModelThreshold(mturk_id, trial_number, modelACC, modelSTD, (0.6 + modelSTD))
+
+
+            trial_number += 1
+            self.update_trial_RiskyOutcome_for_mturkID(mturk_id, trial_number, outcome_risky_high)
+
+            if trial_number == TRIALS:
+                #saveDataToFile()
+
+                user_max_choice = self.getUserMaxChoices(mturk_id)
+
+                user_Behavior = self.add_typeBehavior(self.calculatePlotMaximizingValues(user_max_choice, int(trial_number/2)))
+                self.saveBehavior(mturk_id, user_Behavior)
+
+                self.save_all_data_to_files(mturk_id, "")
         else:
             print("User not found.")
-
-        if trial_number < TRIALS:
-            if userChoice == 'A':
-                outcome = userOutcomeStat
-            else:
-                outcome = userOutcomeNonStat
-
-            # to mimic the behavior of the buttons with the options
-            # sometimes risky being on the rigth button sometimes risky being on the left
-            # A is Safe and B is Risky
-            if nonStationaryPos == "Right":
-                choice = self.agent.choose(['A', 'B'])
-            else:  # B
-                choice = self.agent.choose(['B', 'A'])
-
-            seeDetailsLastElement = self.agent.details[-1]
-
-            if choice != userChoice:
-                modelWasSyncUser = 0
-                self.agent.respond(outcome, userChoice)
-            else:
-                modelWasSyncUser = 1
-                self.agent.respond(outcome)
-
-            # Check Expected Value for each option and see if participant choosed the one with higer value or not
-            ev_Safe = (500*0.5) + (0*0.5)
-            ev_Risky = (outcome_risky_high*0.5) + (0*0.5)
-
-            if ev_Safe == ev_Risky:  # Safe and Risky hadthe higher expected value
-                max_rate = 1  # regardless of the user choice, he is always maximizing
-            elif ev_Safe > ev_Risky:  # Safe was the higher expected value
-                if userChoice == 'A':  # participant choose the safe option
-                    max_rate = 1
-                else:
-                    max_rate = 0
-            else:  # Risky was the higher expected value
-                if userChoice == 'B':  # participant choose the Risky option
-                    max_rate = 1
-                else:
-                    max_rate = 0
-
-            if '_DCD_' in condition:
-                outcome_risky_high -= 10
-            elif '_DCI_' in condition:
-                outcome_risky_high += 10
-
-            
-
-            for details in seeDetailsLastElement:
-                op = details[f'BT_AB']
-                bv = details['blended']
-                for activation in details['activations']:
-                    opOut = activation['attributes'][0][1]  # gets utility
-                    bla = activation['base_level_activation']
-                    an = activation['activation_noise']
-                    a = activation['activation']
-                    rp = activation['retrieval_probability']
-
-                    self.saveIBLdata(mturk_id, userOutcomeStat, userOutcomeNonStat, probStat, probNonStat,
-                trial_number, choice, userChoice, modelWasSyncUser, max_rate, op, opOut, bv,
-                bla, an, a, rp, ev_Safe, ev_Risky, None)
-
-            modelACC, participantACC, modelSTD, participantSTD = self.calculateACC(trial_number, mturk_id, 'NUPIBL_' in condition)
-            print(f"Model ACC = {modelACC}, Participant ACC = {participantACC}")
-            
-            if modelACC is not None:
-                self.saveModelAcc(mturk_id, trial_number, modelACC)
-
-            if participantACC is not None:
-                self.saveUserACC(mturk_id, trial_number, participantACC)
-    
-                if 'NUPIBL_' in condition: 
-                    if '_PDF_' in condition:
-                        self.saveUserModelThreshold(mturk_id, trial_number, participantACC, participantSTD, 0.6)
-                    else:# _PDD_ condition
-                        self.saveUserModelThreshold(mturk_id, trial_number, participantACC, participantSTD, (0.6 + participantSTD))
-                else:# UPIBL_ condition
-                    if '_PDF_' in condition:
-                        self.saveUserModelThreshold(mturk_id, trial_number, modelACC, modelSTD, 0.6)
-                    else:
-                        self.saveUserModelThreshold(mturk_id, trial_number, modelACC, modelSTD, (0.6 + modelSTD))
-
-
-        trial_number += 1
-        self.update_trial_RiskyOutcome_for_mturkID(mturk_id, trial_number, outcome_risky_high)
-
-        if trial_number == TRIALS:
-            #saveDataToFile()
-
-            user_max_choice = self.getUserMaxChoices(mturk_id)
-
-            user_Behavior = self.add_typeBehavior(self.calculatePlotMaximizingValues(user_max_choice, int(trial_number/2)))
-            self.saveBehavior(mturk_id, user_Behavior)
-
-            self.save_all_data_to_files(mturk_id, "")
 
 
     def saveIBLdata(self,MturkID, StatOutcome, NonStatOutcome, ProbStat,ProbNonStat,
                     Trial, ModelChoice, UserChoice, ModelWasSyncUser, UserChoosedMaxChoice,
                     Option, Outcome, BlendedValue, base_level_activation, activation_noise,
                     activation, retrieval_probability, EV_Safe, EV_Risky, model_acc):
-        with app.app_context():
+        try:
             new_element = IBLdata_Model(
                 MturkID=MturkID,
                 StatOutcome=StatOutcome,
@@ -170,15 +169,15 @@ class IBL_Model:
                 EV_Risky=EV_Risky, 
                 ModelAcc=model_acc
             )
-            try:
-                db.session.add(new_element)
-                db.session.commit()
-                inserted_data = new_element  # The data that was inserted
-                success_message = 'Data inserted successfully!'
-            except SQLAlchemyError as e:
-                db.session.rollback()  # Rollback the transaction in case of an error
-                inserted_data = None
-                success_message = f'Error: {str(e)}'
+            
+            db.session.add(new_element)
+            db.session.commit()
+            inserted_data = new_element  # The data that was inserted
+            success_message = 'Data inserted successfully!'
+        except SQLAlchemyError as e:
+            db.session.rollback()  # Rollback the transaction in case of an error
+            inserted_data = None
+            success_message = f'Error: {str(e)}'
 
             #print(success_message)
 
@@ -234,42 +233,41 @@ class IBL_Model:
             print(f"No data found with mturkID: {mturk_id} and trial: {trial}")
 
     def saveUserACC(self,MturkID, Trial, participantACC):
-        with app.app_context():
+        try:
             new_element = UserACC_Model(
                 MturkID=MturkID,
                 trial=Trial,
                 userAcc=participantACC
             )
-            try:
-                db.session.add(new_element)
-                db.session.commit()
-                inserted_data = new_element  # The data that was inserted
-                success_message = 'Data inserted successfully!'
-            except SQLAlchemyError as e:
-                db.session.rollback()  # Rollback the transaction in case of an error
-                inserted_data = None
-                success_message = f'Error: {str(e)}'
+            
+            db.session.add(new_element)
+            db.session.commit()
+            inserted_data = new_element  # The data that was inserted
+            success_message = 'Data inserted successfully!'
+        except SQLAlchemyError as e:
+            db.session.rollback()  # Rollback the transaction in case of an error
+            inserted_data = None
+            success_message = f'Error: {str(e)}'
 
             #print(success_message)
 
     def saveUserModelThreshold(self,mturk_id, trial, acc, acc_std, threshold):
-        with app.app_context():
+        try:
             new_element = DynamicThreshold_Model(
-                MturkID=mturk_id, 
-                trial=trial, 
-                Acc=acc, 
+                MturkID=mturk_id,
+                trial=trial,
+                Acc=acc,
                 Acc_Std=acc_std,
                 threshold=threshold)
-            
-            try:
-                db.session.add(new_element)
-                db.session.commit()
-                inserted_data = new_element  # The data that was inserted
-                success_message = 'Data inserted successfully!'
-            except SQLAlchemyError as e:
-                db.session.rollback()  # Rollback the transaction in case of an error
-                inserted_data = None
-                success_message = f'Error: {str(e)}'
+
+            db.session.add(new_element)
+            db.session.commit()
+            inserted_data = new_element  # The data that was inserted
+            success_message = 'Data inserted successfully!'
+        except SQLAlchemyError as e:
+            db.session.rollback()  # Rollback the transaction in case of an error
+            inserted_data = None
+            success_message = f'Error: {str(e)}'
 
             #print(success_message)
 
@@ -376,8 +374,6 @@ class IBL_Model:
             join(UserDetails_Model, DynamicThreshold_Model.mturkID == UserDetails_Model.mturkID).\
             filter(DynamicThreshold_Model.mturkID == mturk_id).all()
 
-            
-
             parent_folder = "GameData"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
@@ -399,13 +395,14 @@ class IBL_Model:
                 model_fields = inspect(UserDetails_Model).columns.keys()
                 writer.writerow(model_fields)  # Write headers
                 for data_entry in user_details:
+                    participantID = data_entry.participantID
                     row = [getattr(data_entry, field) for field in model_fields]
                     writer.writerow(row)
             
-            self.writeOnFile(f"{parent_folder_condition}/User_Acc/{mturk_id}_user_acc.csv", UserACC_Model.__table__.columns, user_acc)
-            self.writeOnFile(f"{parent_folder_condition}/IBL_Data/{mturk_id}_ibl_data.csv", IBLdata_Model.__table__.columns, ibl_data)
-            self.writeOnFile(f"{parent_folder_condition}/User_Behavior/{mturk_id}_user_behavior_data.csv", UserBehavior_Model.__table__.columns, behavior_data)
-            self.writeOnFile(f"{parent_folder_condition}/Dynamic_Threshold/{mturk_id}_threshold_data.csv", DynamicThreshold_Model.__table__.columns, threshold_data)
+            self.writeOnFile(f"{parent_folder_condition}/User_Acc/{participantID}_user_acc.csv", UserACC_Model.__table__.columns, user_acc)
+            self.writeOnFile(f"{parent_folder_condition}/IBL_Data/{participantID}_ibl_data.csv", IBLdata_Model.__table__.columns, ibl_data)
+            self.writeOnFile(f"{parent_folder_condition}/User_Behavior/{participantID}_user_behavior_data.csv", UserBehavior_Model.__table__.columns, behavior_data)
+            self.writeOnFile(f"{parent_folder_condition}/Dynamic_Threshold/{participantID}_threshold_data.csv", DynamicThreshold_Model.__table__.columns, threshold_data)
 
             
             print(f"\nAll data saved to CSV files for {mturk_id}")

@@ -39,7 +39,7 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 participants_pool ={}
 
 
-
+@home_bp.route('/', defaults={'mturk_id': None}, methods=['GET', 'POST'])
 @home_bp.route('/<mturk_id>', methods=['GET', 'POST'])
 @home_bp.route('/home/<mturk_id>', methods=['GET', 'POST'])
 def home(mturk_id=None):
@@ -118,11 +118,15 @@ def home(mturk_id=None):
     
     return render_template('index.html', mturk_id=mturk_id, form=form)
 
-
+@task_bp.route('/task/', defaults={'mturk_id': None}, methods=['GET', 'POST'])
 @task_bp.route('/task/<mturk_id>', methods=['GET', 'POST'])
 def task(mturk_id=None):
     global totalRounds, totalTrials#, button_names, user_id, agent
 
+        # request.method == 'GET' or ('Referer' in request.headers and request.headers['Referer'] == request.url)
+    if request.method == 'GET' and mturk_id is None:
+        print("Getting in the GET")
+        return reset_and_redirect()
     #mturk_id = request.args.get('mturk_id')  # Get the value of 'mturk_id' parameter from the URL
 
     user_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck, points = get_user_details(mturk_id)
@@ -174,16 +178,15 @@ def task(mturk_id=None):
     #if app.config[mturk_id +'user_id'] == "":
     #    reset_and_redirect()
 
-    # request.method == 'GET' or ('Referer' in request.headers and request.headers['Referer'] == request.url)
-    if request.method == 'GET' and mturk_id is None:
-        print("Getting in the GET")
-        return reset_and_redirect()
+
 
 
 
     if request.method == 'POST' and form.validate_on_submit():
         button_clicked = button_names[0] if form.button1.data else button_names[1]
         button_side = 'Left' if button_clicked == button_names[0] else 'Right'
+
+        form.question.data = "Please pick one of the buttons below."
 
         if timeOFAttentionCheck == False:
 
@@ -206,36 +209,38 @@ def task(mturk_id=None):
             
             participants_pool[mturk_id].runFitModel(mturk_id, button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
 
-            if trialModel > 9:# model trials start in 0
+            """if trialModel > 9 and ("_NIC_" not in condition):# model trials start in 0
                 proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel-1) # analyse the last 10 elements 
                 dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1)
 
-            # Set the value of the dynamic_text field
-            if bestproportion is not None:
-                if 'NUPIBL_' in condition: 
-                    acc_value = get_acc(mturk_id, trialModel - 1, "Participant")
+                # Set the value of the dynamic_text field
+                if bestproportion is not None:
+                    if 'NUPIBL_' in condition: 
+                        acc_value = get_acc(mturk_id, trialModel - 1, "Participant")
+                    else:
+                        acc_value = get_acc(mturk_id, trialModel - 1, "Model")
+                        
+                    if acc_value <= dynamicThreshold:
+                        print(f"\nAccuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
+                        form.dynamic_text_Cue.data = f"<p>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p>"
+                    else:
+                        print(f"\nAcc above threshold {acc_value}")
+                        form.dynamic_text_Cue.data = ""
                 else:
-                    acc_value = get_acc(mturk_id, trialModel - 1, "Model")
-                    
-                if acc_value <= dynamicThreshold:
-                    print(f"\nAccuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
-                    form.dynamic_text_Cue.data = f"<p>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p>"
-                else:
-                    print(f"\nAcc above threshold {acc_value}")
                     form.dynamic_text_Cue.data = ""
             else:
-                form.dynamic_text_Cue.data = ""
+                    form.dynamic_text_Cue.data = "" """
 
             if trialModel + 1 == att1T and att1C is None:
                 update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
                 form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att1O}</b>.</span>"
                 form.dynamic_text_Cue.data = ""
-                form.dynamic_text_Feedback.data = ""
+                #form.dynamic_text_Feedback.data = ""
             elif trialModel + 1 == att2T and att2C is None:
                 update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
                 form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att2O}</b>.</span>"
                 form.dynamic_text_Cue.data = ""
-                form.dynamic_text_Feedback.data = ""
+                #form.dynamic_text_Feedback.data = ""
 
             current_trial += 1
             if current_trial > totalTrials:
@@ -243,8 +248,15 @@ def task(mturk_id=None):
                 current_round += 1
                 if current_round > totalRounds:
                     print("=== Rounds are over ===")
-                    #save_participant_dataCSV(app.config[mturk_id +'participant_data'])
-                    response = make_response(redirect(url_for('thank_you.thank_you', mturk_id=mturk_id)))
+
+
+                    if mturk_id in participants_pool:
+                        del participants_pool[mturk_id]
+                    else:
+                        print(f"mturk_id {mturk_id} not found in participants_pool")
+
+                        
+                    response = make_response(redirect(url_for('thank_you.thank_you', points=points)))
                     return response
 
             update_round_trial_points(mturk_id, current_round, current_trial, points)
@@ -254,56 +266,63 @@ def task(mturk_id=None):
             update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=False)
             form.dynamic_text_Feedback.data = ""
             
-            if trialModel > 9:# model trials start in 0
+            """ if trialModel > 9 and ("_NIC_" not in condition):# model trials start in 0, in the no information cues condition it doesnt need to show extra information
                 proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel-1) # analyse the last 10 elements 
                 dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1)
 
-            # Set the value of the dynamic_text field
-            if bestproportion is not None:
-                if 'NUPIBL_' in condition: 
-                    acc_value = get_acc(mturk_id, trialModel - 1, "Participant")
+                # Set the value of the dynamic_text field
+                if bestproportion is not None:
+                    if 'NUPIBL_' in condition: 
+                        acc_value = get_acc(mturk_id, trialModel - 1, "Participant")
+                    else:
+                        acc_value = get_acc(mturk_id, trialModel - 1, "Model")
+                        
+                    if acc_value <= dynamicThreshold:
+                        print(f"\nAccuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
+                        form.dynamic_text_Cue.data = f"<p>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p>"
+                    else:
+                        print(f"\nAcc above threshold {acc_value}")
+                        form.dynamic_text_Cue.data = ""
                 else:
-                    acc_value = get_acc(mturk_id, trialModel - 1, "Model")
-                    
-                if acc_value <= dynamicThreshold:
-                    print(f"\nAccuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
-                    form.dynamic_text_Cue.data = f"<p>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p>"
-                else:
-                    print(f"\nAcc above threshold {acc_value}")
                     form.dynamic_text_Cue.data = ""
             else:
                 form.dynamic_text_Cue.data = ""
 
-            form.question.data = "Please pick one of the buttons below."
+            form.question.data = "Please pick one of the buttons below." """
         elif trialModel == att2T and timeOFAttentionCheck:
             update_attentionCheck(mturk_id, 2, button_clicked)
             update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=False)
             form.dynamic_text_Feedback.data = ""
+
+            if att1C != att1O and button_clicked != att2O:
+                participants_pool[mturk_id].save_all_data_to_files(mturk_id, "excluded")
+                response = make_response(redirect(url_for('attention_failed.attention_check_failed')))
+                return response
            
-            if trialModel > 9:# model trials start in 0
-                    proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel-1) # analyse the last 10 elements 
-                    dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1)
+            
+
+        #if timeOFAttentionCheck:# model trials start in 0
+        if trialModel > 9 and ("_NIC_" not in condition):
+            proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel-1)  # analyse the last 10 elements
+            dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1)
 
             if bestproportion is not None:
-                if 'NUPIBL_' in condition: 
+                if 'NUPIBL_' in condition:
                     acc_value = get_acc(mturk_id, trialModel - 1, "Participant")
                 else:
                     acc_value = get_acc(mturk_id, trialModel - 1, "Model")
-                        
+
                 if acc_value <= dynamicThreshold:
                     print(f"\nAccuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
                     form.dynamic_text_Cue.data = f"<p>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p>"
                 else:
                     print(f"\nAcc above threshold {acc_value}")
                     form.dynamic_text_Cue.data = ""
-            else:
-                form.dynamic_text_Cue.data = ""
+        else:
+            form.dynamic_text_Cue.data = ""
 
-            form.question.data = "Please pick one of the buttons below."
-            if att1C != att1O and button_clicked != att2O:
-                participants_pool[mturk_id].save_all_data_to_files(mturk_id, "excluded")
-                response = make_response(redirect(url_for('attention_failed.attention_failed', mturk_id=mturk_id)))
-                return response
+
+
 
     return render_template('task.html', mturk_id=mturk_id, form=form, currentRound=current_round, currentTrial=current_trial,
                                                 totalRounds=totalRounds, totalTrials=totalTrials, button_names=button_names,
@@ -313,8 +332,9 @@ def task(mturk_id=None):
 
 @thank_you_bp.route('/thank_you')
 def thank_you():
+    points = request.args.get('points')
     # Clear the user_id cookie by setting its expiration time to a past value
-    response = make_response(render_template('thank_you.html'))
+    response = make_response(render_template('thank_you.html', points=points))
     #response.set_cookie('user_id', '', expires=0)
     return response
 
@@ -349,7 +369,7 @@ def generate_new_user_id():
 # Define a function to reset user data and redirect to the home page
 def reset_and_redirect():
     # Clear cookies by setting their expiration date to a past time
-    response = make_response(redirect(url_for('home')))
+    response = make_response(redirect(url_for('home.home')))
     # Add other cookie names as needed
     cookies_to_clear = ['user_id', 'session']
     for cookie_name in cookies_to_clear:
