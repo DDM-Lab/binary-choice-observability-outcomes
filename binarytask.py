@@ -120,7 +120,7 @@ def home(mturk_id=None):
 
 
 @task_bp.route('/task/<mturk_id>', methods=['GET', 'POST'])
-def task(mturk_id):
+def task(mturk_id=None):
     global totalRounds, totalTrials#, button_names, user_id, agent
 
     #mturk_id = request.args.get('mturk_id')  # Get the value of 'mturk_id' parameter from the URL
@@ -175,7 +175,7 @@ def task(mturk_id):
     #    reset_and_redirect()
 
     # request.method == 'GET' or ('Referer' in request.headers and request.headers['Referer'] == request.url)
-    if request.method == 'GET' and user_id is None:
+    if request.method == 'GET' and mturk_id is None:
         print("Getting in the GET")
         return reset_and_redirect()
 
