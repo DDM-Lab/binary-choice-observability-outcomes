@@ -42,7 +42,7 @@ participants_pool ={}
 
 @home_bp.route('/<mturk_id>', methods=['GET', 'POST'])
 @home_bp.route('/home/<mturk_id>', methods=['GET', 'POST'])
-def home(mturk_id):
+def home(mturk_id=None):
     global states
     #mturk_id = request.args.get('mturk_id')  # Get the value of 'mturk_id' parameter from the URL
     # Use mturk_id in your logic
