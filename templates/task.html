@@ -18,6 +18,23 @@
 	<div>
 		<p>Agent name: {{ agent.name }}</p>
         <p>Agent time: {{ agent.time }}</p>
+        <p>Agent options:</p>
+
+        <ul>
+            {% for item in agent.details[-1] %}
+                <li>
+                    Option: {{ item['BT_AB'] }} with Blended Value: {{ item['blended'] }}<br>
+                    <!-- <ul>
+                        {% for activation in item['activations'] %}
+                            <li>Attributes: {{ activation['attributes'][0][1] }}</li>
+                        {% endfor %}
+                    </ul> -->
+                    
+                </li>
+            {% endfor %}
+        </ul>
+
+
         <p>Model ACC: {{ new_ModelACC }}</p>
 	</div>
     
@@ -39,10 +56,10 @@
         
         <div class="row justify-content-center mb-4">
             <div class="col-6 text-center">
-                {{ form.button1(class="btn btn-primary btn-lg w-100", label=button_names[0]) }}
+                {{ form.button1(class="btn btn-primary btn-lg fixed-size", label=button_names[0]) }}
             </div>
             <div class="col-6 text-center">
-                {{ form.button2(class="btn btn-primary btn-lg w-100", label=button_names[1]) }}
+                {{ form.button2(class="btn btn-primary btn-lg fixed-size", label=button_names[1]) }}
             </div>
         </div>
 

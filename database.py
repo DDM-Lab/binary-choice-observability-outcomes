@@ -31,7 +31,7 @@ class UserDetails_Model(db.Model):
     points = db.Column(db.Integer)
 
     # Establish relationships with UserACC and IBLdata_Model
-    user_acc_entries = relationship('UserACC_Model', back_populates='user_detail')
+    user_acc_entries = relationship('UserData_Model', back_populates='user_detail')
     ibl_data_entries = relationship('IBLdata_Model', back_populates='user_detail')
     user_behavior_entries = db.relationship('UserBehavior_Model', back_populates='user_detail')
     dynamic_threshold_entries = db.relationship('DynamicThreshold_Model', back_populates='user_detail')
@@ -60,21 +60,35 @@ class UserDetails_Model(db.Model):
         self.time_att_questions = Time_att
         self.points = Points
 
-class UserACC_Model(db.Model):
-    __tablename__ = 'user_acc'
+class UserData_Model(db.Model):
+    __tablename__ = 'user_data'
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
     trial = db.Column(db.Integer)
+    userChoice = db.Column(db.String(50))
+    statOutcome = db.Column(db.Integer)
+    nonStatOutcome = db.Column(db.Integer)
+    probStat = db.Column(db.Float)
+    probNonStat = db.Column(db.Float)
+    userChoosedMaxChoice = db.Column(db.Integer)
     userAcc = db.Column(db.Float)
+    userAcc_STD = db.Column(db.Float)
 
     # Establish relationship with UserDetails_Model
     user_detail = relationship('UserDetails_Model', back_populates='user_acc_entries')
 
-    def __init__(self, MturkID, userAcc, trial):
+    def __init__(self, MturkID, Trial, UserChoice, StatOutcome, NonStatOutcome, ProbStat, ProbNonStat, UserChoosedMaxChoice, UserAcc, UserAcc_STD):
         self.mturkID = MturkID
-        self.userAcc = userAcc
-        self.trial = trial
+        self.trial = Trial
+        self.userChoice = UserChoice
+        self.statOutcome = StatOutcome
+        self.nonStatOutcome = NonStatOutcome
+        self.probStat = ProbStat
+        self.probNonStat = ProbNonStat
+        self.userChoosedMaxChoice = UserChoosedMaxChoice
+        self.userAcc = UserAcc
+        self.userAcc_STD = UserAcc_STD
 
 class IBLdata_Model(db.Model):
     __tablename__ = 'ibl_data'
@@ -92,7 +106,8 @@ class IBLdata_Model(db.Model):
     modelChoice = db.Column(db.String(50))
     userChoice = db.Column(db.String(50))
     modelWasSyncUser = db.Column(db.Integer)
-    userChoosedMaxChoice = db.Column(db.Integer)
+    #userChoosedMaxChoice = db.Column(db.Integer)
+    modelChoosedMaxChoice = db.Column(db.Integer)
     option = db.Column(db.String(50))
     outcome = db.Column(db.Integer)
     blendedValue = db.Column(db.Float)
@@ -102,7 +117,11 @@ class IBLdata_Model(db.Model):
     retrieval_probability = db.Column(db.Float)
     eV_Safe = db.Column(db.Float)
     eV_Risky = db.Column(db.Float)
-    modelAcc = db.Column(db.Float)
+    modelAcc_Sync = db.Column(db.Float)
+    modelAcc_Sync_STD = db.Column(db.Float)
+    modelAcc_Max = db.Column(db.Float)
+    modelAcc_Max_STD = db.Column(db.Float)
+
 
     # Establish relationship with UserDetails_Model
     user_detail  = db.relationship('UserDetails_Model', back_populates='ibl_data_entries')
@@ -111,10 +130,11 @@ class IBLdata_Model(db.Model):
                  NonStatOutcome, Trial, ModelChoice, UserChoice, ModelWasSyncUser,
                  UserChoosedMaxChoice, Option, Outcome, BlendedValue, base_level_activation,
                  activation_noise, activation, retrieval_probability, EV_Safe, EV_Risky): """
-    def __init__(self, MturkID, StatOutcome,
-                 NonStatOutcome, ProbStat, ProbNonStat, Trial, ModelChoice, UserChoice, ModelWasSyncUser,
-                 UserChoosedMaxChoice, Option, Outcome, BlendedValue, base_level_activation,
-                 activation_noise, activation, retrieval_probability, EV_Safe, EV_Risky, ModelAcc):
+    def __init__(self, MturkID, StatOutcome,NonStatOutcome, ProbStat, ProbNonStat, Trial, 
+                 ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice, Option, 
+                 Outcome, BlendedValue, base_level_activation,activation_noise, activation, 
+                 retrieval_probability, EV_Safe, EV_Risky, ModelAcc_Sync,ModelAcc_Max,
+                 ModelAcc_Sync_STD,ModelAcc_Max_STD):
         self.mturkID = MturkID
         #self.participantID = ParticipantID
         #self.condition = Condition
@@ -127,7 +147,7 @@ class IBLdata_Model(db.Model):
         self.modelChoice = ModelChoice
         self.userChoice = UserChoice
         self.modelWasSyncUser = ModelWasSyncUser
-        self.userChoosedMaxChoice = UserChoosedMaxChoice
+        self.modelChoosedMaxChoice = ModelChoosedMaxChoice
         self.option = Option
         self.outcome = Outcome
         self.blendedValue = BlendedValue
@@ -137,7 +157,10 @@ class IBLdata_Model(db.Model):
         self.retrieval_probability = retrieval_probability
         self.eV_Safe = EV_Safe
         self.eV_Risky = EV_Risky
-        self.modelAcc = ModelAcc
+        self.modelAcc_Sync = ModelAcc_Sync
+        self.modelAcc_Max = ModelAcc_Max
+        self.modelAcc_Sync_STD = ModelAcc_Sync_STD
+        self.modelAcc_Max_STD = ModelAcc_Max_STD
 
 class UserBehavior_Model(db.Model):
     __tablename__ = 'user_behavior'
@@ -163,16 +186,16 @@ class DynamicThreshold_Model(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
     trial = db.Column(db.Integer)
-    acc = db.Column(db.Float)
-    acc_std = db.Column(db.Float)
+    model_acc = db.Column(db.Float)
+    participant_std = db.Column(db.Float)
     threshold = db.Column(db.Float)
 
     # Establish relationship with UserDetails_Model
     user_detail = relationship('UserDetails_Model', back_populates='dynamic_threshold_entries')
 
-    def __init__(self, MturkID, Acc, Acc_Std, trial, threshold):
+    def __init__(self, MturkID, Model_Acc, Participant_Std, Trial, Threshold):
         self.mturkID = MturkID
-        self.acc = Acc
-        self.acc_std = Acc_Std
-        self.trial = trial
-        self.threshold = threshold
+        self.model_acc = Model_Acc
+        self.participant_std = Participant_Std
+        self.trial = Trial
+        self.threshold = Threshold
