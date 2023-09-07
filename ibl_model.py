@@ -131,7 +131,6 @@ class IBL_Model:
 
     def runGeneralModel(self, userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat):
 
-        self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat)
 
         if self.trial < self.TRIALS:
             probStat = round(random.random(), 3)
@@ -169,6 +168,9 @@ class IBL_Model:
                 user_max_rate = 1 if userChoice == 'B' else 0
                 model_max_rate = 1 if choice == 'B' else 0
 
+            self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate)
+
+
             if '_DCD_' in self.condition:
                 self.outcome_risky_high -= 10
             elif '_DCI_' in self.condition:
@@ -192,9 +194,9 @@ class IBL_Model:
             modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
             print(f"Model ACC Sync = {modelACC_Sync}, Model ACC Max = {modelACC_Max}, User ACC = {userACC}")
 
-            if modelACC_Sync is not None:
+            if modelACC_Max is not None:
                 self.saveModelAcc(modelACC_Sync, modelACC_Max, modelSyncSTD, modelMaxSTD)
-                self.updateUserData(user_max_rate, userACC, userSTD)
+                self.updateUserData(userACC, userSTD)
 
                 if '_PDF_' in self.condition:
                     self.saveUserModelThreshold(modelACC_Max, userSTD, 0.6)
@@ -285,7 +287,8 @@ class IBL_Model:
             for trial, model_Sync, model_Max in model_values:
                 if trial not in unique_trial_model:
                     unique_trial_model[trial] = model_Sync
-                    modelWasSyncUser.append(model_Sync)
+                    if "NUPIBL_" not in self.condition:
+                        modelWasSyncUser.append(model_Sync)
                     modelChooseMax.append(model_Max)
             
             # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
@@ -299,9 +302,11 @@ class IBL_Model:
                 #if trial not in unique_trial_user:
                     #unique_trial_user[trial] = user_Max
                 userMaximized.append(user_Max)            
+            if "NUPIBL_" not in self.condition:
+                return np.mean(modelWasSyncUser), np.mean(modelChooseMax), np.mean(userMaximized), np.std(modelWasSyncUser),np.std(modelChooseMax), np.std(userMaximized)
+            else:
+                return None, np.mean(modelChooseMax), np.mean(userMaximized), None ,np.std(modelChooseMax), np.std(userMaximized)
 
-            return np.mean(modelWasSyncUser), np.mean(modelChooseMax), np.mean(userMaximized), np.std(modelWasSyncUser),np.std(modelChooseMax), np.std(userMaximized)
-                
         else:
             return None, None, None, None, None, None
 

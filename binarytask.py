@@ -192,28 +192,8 @@ def task(mturk_id=None):
                 else:## generic IBL model
                     participants_pool[mturk_id].runGeneralModel(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
 
-                """if trialModel > 9 and ("_NIC_" not in condition):# model trials start in 0
-                    proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel-1) # analyse the last 10 elements 
-                    dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1)
-
-                    # Set the value of the dynamic_text field
-                    if bestproportion is not None:
-                        if 'NUPIBL_' in condition: 
-                            acc_value = get_acc(mturk_id, trialModel - 1, "Participant")
-                        else:
-                            acc_value = get_acc(mturk_id, trialModel - 1, "Model")
-                            
-                        if acc_value <= dynamicThreshold:
-                            print(f"\nAccuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
-                            form.dynamic_text_Cue.data = f"<p>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p>"
-                        else:
-                            print(f"\nAcc above threshold {acc_value}")
-                            form.dynamic_text_Cue.data = ""
-                    else:
-                        form.dynamic_text_Cue.data = ""
-                else:
-                        form.dynamic_text_Cue.data = "" """
-
+                
+                
                 #### Mesages to be shown in the next play ####
 
                 if trialModel + 1 == att1T and att1C is None:
@@ -229,6 +209,8 @@ def task(mturk_id=None):
 
 
                 #### END Mesages to be shown in the next play ####
+
+
 
                 current_trial += 1
                 if current_trial > totalTrials:
@@ -254,29 +236,6 @@ def task(mturk_id=None):
                 update_attentionCheck(mturk_id, 1, button_clicked)
                 form.dynamic_text_Feedback.data = ""
                 
-                """ if trialModel > 9 and ("_NIC_" not in condition):# model trials start in 0, in the no information cues condition it doesnt need to show extra information
-                    proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel-1) # analyse the last 10 elements 
-                    dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1)
-
-                    # Set the value of the dynamic_text field
-                    if bestproportion is not None:
-                        if 'NUPIBL_' in condition: 
-                            acc_value = get_acc(mturk_id, trialModel - 1, "Participant")
-                        else:
-                            acc_value = get_acc(mturk_id, trialModel - 1, "Model")
-                            
-                        if acc_value <= dynamicThreshold:
-                            print(f"\nAccuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
-                            form.dynamic_text_Cue.data = f"<p>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p>"
-                        else:
-                            print(f"\nAcc above threshold {acc_value}")
-                            form.dynamic_text_Cue.data = ""
-                    else:
-                        form.dynamic_text_Cue.data = ""
-                else:
-                    form.dynamic_text_Cue.data = ""
-
-                form.question.data = "Please pick one of the buttons below." """
             elif trialModel == att2T and timeOFAttentionCheck:
                 timeOFAttentionCheck=False
                 update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=timeOFAttentionCheck)
@@ -290,10 +249,9 @@ def task(mturk_id=None):
             
                 
 
-
             #if trialModel > 9 and ("_NIC_" not in condition) and ((trialModel + 1 != att1T and att1C is None) or (trialModel + 1 != att2T and att2C is None)):
             if trialModel > 9 and ("_NIC_" not in condition) and timeOFAttentionCheck == False and trialModel !=50:
-                proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel-1, ('DCI' if '_DCI_' in condition else 'DCD'))  # analyse the last 10 elements
+                proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel-1)  # analyse the last 10 elements
                 dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1)
 
                 if bestproportion is not None:
@@ -370,41 +328,37 @@ def reset_and_redirect():
 
 
 
-def getProportionLastOptions(mturk_id, trial_number, directionChange):
+def getProportionLastOptions(mturk_id, trial_number):
 
     start_trial = trial_number - 9
     end_trial = trial_number
-    user_choices = []
+    best_choices = []
     unique_trial = {}
-    lastEV_S = None
-    lastEV_R = None
 
-    # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
-    user_choices_values = db.session.query(IBLdata_Model.trial, IBLdata_Model.userChoice, IBLdata_Model.eV_Safe, IBLdata_Model.eV_Risky).filter(
-        and_(IBLdata_Model.mturkID == mturk_id, IBLdata_Model.trial >= start_trial, IBLdata_Model.trial <= end_trial)).order_by(IBLdata_Model.trial).all()
 
-    for trial, user_choice, ev_s, ev_r in user_choices_values:
+     # Query for UserData_Model instances with trial within the specified range, ordered by trial
+    user_choices_values = db.session.query(UserData_Model.trial, UserData_Model.userChoice, UserData_Model.statOutcome, UserData_Model.nonStatOutcome).filter(
+        and_(UserData_Model.mturkID == mturk_id, UserData_Model.trial >= start_trial, UserData_Model.trial <= end_trial)).order_by(UserData_Model.trial).all()
+
+    for trial, userChoice, statOutcome, nonStatOutcome in user_choices_values:
         if trial not in unique_trial:
-            unique_trial[trial] = user_choice
-            user_choices.append(user_choice)
-            lastEV_S = ev_s
-            lastEV_R = ev_r
+            unique_trial[trial] = userChoice
+            if statOutcome == nonStatOutcome:
+                best_choices.append(userChoice)
+            elif statOutcome > nonStatOutcome:
+                best_choices.append('A')
+            else:
+                best_choices.append('B')
             #print(f"Mturk ID: {mturk_id}, Trial: {trial}, User Choices: {user_choices}")
     
+            userChoiceOutocomesSame = userChoice
+
     count = 0
+    countA = best_choices.count('A')
+    countB = best_choices.count('B')
 
-    if lastEV_S == lastEV_R:
-        """ if round(random.random(), 3) <= 0.5:
-            count = 10 - user_choices.count('A')
-            bestproportion = 'A'
-            notbestproportion='B'
-        else:
-            count = 10 - user_choices.count('B')
-            bestproportion = 'B'
-            notbestproportion='A' """
-    elif lastEV_S > lastEV_R:
-
-        if directionChange == "DCD" and trial_number > 49 and trial_number < 59:
+    """if lastEV_S > lastEV_R:
+         if directionChange == "DCD" and trial_number > 49 and trial_number < 59:
             for trial in range(50, 59):
                 if trial in unique_trial and unique_trial[trial] != 'A':
                     count += 1
@@ -416,17 +370,30 @@ def getProportionLastOptions(mturk_id, trial_number, directionChange):
         bestproportion = 'A'
         notbestproportion='B'
     else:## Risky option is better than Safe option
-        if directionChange == "DCI" and trial_number > 49 and trial_number < 59:
+         if directionChange == "DCI" and trial_number > 49 and trial_number < 59:
             for trial in range(50, 59):
                 if trial in unique_trial and unique_trial[trial] != 'B':
                     count += 1
                 elif trial not in unique_trial:
                     break
         else:
-            count = 10 - user_choices.count('B')
+            count = 10 - user_choices.count('B') 
         
         bestproportion = 'B'
-        notbestproportion='A'
+        notbestproportion='A' """
+    
+    if countA == countB:
+        bestproportion = userChoiceOutocomesSame
+        notbestproportion = 'B' if userChoiceOutocomesSame == 'A' else 'A'
+        count = countA
+    elif countA > countB:
+        bestproportion = 'A'
+        notbestproportion ='B'
+        count = countA
+    else:
+        bestproportion = 'B'
+        notbestproportion ='A'
+        count = countB
 
     return f"{count}/10", bestproportion, notbestproportion
 
@@ -534,22 +501,28 @@ def choose_balanced_condition(available_conditions):
     # Get the counts of distinct conditions
     distinct_conditions_counts = db.session.query(UserDetails_Model.condition, func.count(UserDetails_Model.condition)).group_by(UserDetails_Model.condition).all()
 
-    if not distinct_conditions_counts:
+    # Create a dictionary to store the counts of conditions in the database
+    condition_counts = {condition: count for condition, count in distinct_conditions_counts}
+
+    if not condition_counts:
+        # If there are no conditions in the database, choose randomly from available_conditions
         return random.choice(available_conditions) if available_conditions else None
 
-    # Create a dictionary to store the counts of conditions
-    condition_counts = dict(distinct_conditions_counts)
+    # Check if all possible conditions exist in the database
+    all_conditions_exist = set(available_conditions).issubset(condition_counts.keys())
 
-    # Find the minimum count among conditions including the ones that dont exist in the database yet
-    min_count = min(condition_counts.get(condition, float('inf')) for condition in available_conditions)
+    if not all_conditions_exist:
+        # Choose randomly from the conditions that don't exist in the database
+        conditions_not_in_database = list(set(available_conditions) - condition_counts.keys())
+        return random.choice(conditions_not_in_database)
 
-    # Filter conditions with the minimum count
+    # Calculate the minimum count among conditions in the database
+    min_count = min(condition_counts.values())
+
+    # Find conditions with the minimum count
     balanced_conditions = [condition for condition, count in condition_counts.items() if count == min_count]
 
-    if not balanced_conditions:
-        return random.choice(available_conditions) if available_conditions else None
-
-    # Choose a random condition from the balanced conditions
+    # Choose randomly from the balanced conditions
     chosen_condition = random.choice(balanced_conditions)
 
     return chosen_condition
