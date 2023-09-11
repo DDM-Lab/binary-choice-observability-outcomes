@@ -29,20 +29,34 @@ Run ./run-binarytask.sh to start the experiment. You may want to use nohup and/o
 The experiment will write data for all participant, with all choices made in each rount and trial by the participant and by the IBL model running (with or without user tracing), this information will be stored in our database during the course of the experiment. At the end of the main task the above information will be collected from the database and recorded into independent CSV files under the following folders and files structure:
 
 1.	(folder in /var/www/html/binarytask-data-<magic-number>/)
+
 	a.	Condition_Name (or ExcludedParticipants)
+
 		i.	User_Details
+
 			1.	MturkID_user_details.csv
+  	
 		ii.	User_ACC
+
 			1.	participantID_user_acc.csv
+  	
 		iii.	IBL_Data
+
 			1.	participantID_ibl_data.csv
+  	
 		iv.	User_Behavior
+
 			1.	participantID_user_behavior_data.csv
+  	
 
 In these CSV files:
-participantID column is a unique identifier for each participant composed by 6 characters (letters and/or numbers)
-mturkID column is the MTurk ID supplied in the URL (eg. http:<server>:<portNumber>/<mturkid>)
-The timestamps are when the trial finished, and are typically in the local time of where the server is running.
+
+-participantID column is a unique identifier for each participant composed by 6 characters (letters and/or numbers)
+
+-mturkID column is the MTurk ID supplied in the URL (eg. http:<server>:<portNumber>/<mturkid>)
+
+-The timestamps are when the trial finished, and are typically in the local time of where the server is running.
+
 
 The remainging columns are brieflly explained on our database models.
 
