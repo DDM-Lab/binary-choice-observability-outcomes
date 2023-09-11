@@ -1,8 +1,51 @@
-{% extends "layout.html" %}
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
 
-{% block title %}Task{% endblock %}
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .table-container {
+            text-align: center; /* Center-align the contents within the container */
+        }
+        table {
+            border-collapse: collapse;
+            /* border: 1px solid #ccc; */
+            width: 700px; /* Set the width of the table */
+            table-layout: fixed; /* Ensure fixed table layout */
+        }
+        th, td {
+            /* border: 1px solid #ccc; */
+            padding: 30px;
+            text-align: center;
+        }
+        /* th {
+            background-color: #f0f0f0;
+        } */
+        .italic {
+            font-style: italic;
+        }
+        /* Set fixed heights for each row */
+        tr:nth-child(1) { height: 40px; } /* First row height */
+        tr:nth-child(2) { height: 40px; } /* Second row height */
+        tr:nth-child(3) { height: 70px; } /* Third row height */
+        tr:nth-child(4) { height: 80px; } /* Fourth row height */
 
-{% block content %}
+        .fixed-size {
+            width: 160px; /* Adjust the width to your desired fixed size */
+            height: 60px; /* Adjust the height to your desired fixed size */
+            /* Additional styles for your buttons if needed */
+        }
+    </style>
+</head>
+<body>
     <div class="position-absolute top-0 start-0" style="margin: 100px; font-size: 18px;">
         <span class="fw-bold">Rounds:</span> <span id="rounds-counter">{{ currentRound }}</span>/{{ totalRounds }}
         &nbsp;&nbsp;&nbsp;
@@ -15,100 +58,36 @@
     </div>
 
 
-	<div>
-		<p>Agent name: {{ agent.name }}</p>
-        <p>Agent time: {{ agent.time }}</p>
-        <p>Agent options:</p>
-
-        <ul>
-            {% for item in agent.details[-1] %}
-                <li>
-                    Option: {{ item['BT_AB'] }} with Blended Value: {{ item['blended'] }}<br>
-                    <!-- <ul>
-                        {% for activation in item['activations'] %}
-                            <li>Attributes: {{ activation['attributes'][0][1] }}</li>
-                        {% endfor %}
-                    </ul> -->
-                    
-                </li>
-            {% endfor %}
-        </ul>
-
-
-        <p>Model ACC: {{ new_ModelACC }}</p>
-	</div>
+    <div class="table-container">
     
-    
-    
-    
-    <form method="POST" action="{{ url_for('task.task', mturk_id=mturk_id) }}" class="container mt-5">
-        {{ form.hidden_tag() }}
 
-        <div class="text-center mt-5">
-            <h4>{{form.question.data | safe }}</h4>
-        </div>
-
-        <div class="text-center">
-            <br><br>
-                <i>{{ form.dynamic_text_Cue.data | safe}}</i>
-            <br><br>
-        </div>
-        
-        <div class="row justify-content-center mb-4">
-            <div class="col-6 text-center">
-                {{ form.button1(class="btn btn-primary btn-lg fixed-size", label=button_names[0]) }}
-            </div>
-            <div class="col-6 text-center">
-                {{ form.button2(class="btn btn-primary btn-lg fixed-size", label=button_names[1]) }}
-            </div>
-        </div>
-
-        <div class="text-center">
-            <br><br>
-            <p>{{ form.dynamic_text_Feedback.data | safe}}</p>
-        </div>
-
-       <div class="centered-list text-end" style="max-height: 250px; overflow-y: auto;" id="participant-list">
-            <ul>
-                {% for entry in participant_data %}
-                    <li style="width: 250px;">
-                        Mturk ID: {{ entry[0] }},<br>
-                        User ID: {{ entry[1] }},<br>
-                        IP: {{ entry[2] }},<br>
-                        Condition: {{ entry[3] }},<br>
-                        Round: {{ entry[4] }},<br>
-                        Trial: {{ entry[5] }},<br>
-                        Button Clicked: {{ entry[6] }},<br>
-                        Button Side: {{ entry[7] }}
-                    </li>
-                {% endfor %}
-            </ul>
-        </div>
-    </form>
-
-
-
-    
-    <script>
-        // JavaScript code to update rounds and trials
-/*         var currentRound = {{ currentRound | tojson | safe}};
-        var currentTrial = {{ currentTrial | tojson | safe}};
-        var totalRounds = {{ totalRounds | tojson | safe}};
-        var totalTrials = {{ totalTrials | tojson | safe}};
-        
-        function updateCounters() {
-            document.getElementById("rounds-counter").innerText = currentRound;
-            document.getElementById("trials-counter").innerText = currentTrial;
-        }
-        
-        // You can call this function to update the counters as needed
-        updateCounters(); */
-        
-        // JavaScript code to scroll to the bottom of the list container
-        var participantList = document.getElementById('participant-list');
-        participantList.scrollTop = participantList.scrollHeight;
-        
-    </script>
-
-
-{% endblock %}
+        <form method="POST" action="{{ url_for('task.task', mturk_id=mturk_id) }}" class="container mt-5">
+            {{ form.hidden_tag() }}
+            <table>
+                <tr>
+                    <th colspan="2"><h4>{{form.question.data | safe }}</h4></th>
+                </tr>
+                <tr>
+                    <td colspan="2" class="italic">{{ form.dynamic_text_Cue.data | safe}}</td>
+                </tr>
+                <tr>
+                    <td><div class="button-spacing">
+                            {{ form.button1(class="btn btn-primary btn-lg fixed-size", label=button_names[0]) }}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="button-spacing">
+                            {{ form.button2(class="btn btn-primary btn-lg fixed-size", label=button_names[1]) }}
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">
+                        {{ form.dynamic_text_Feedback.data | safe}}
+                    </td>
+                </tr>
+            </table>
+        </form>
+    </div>
+</body>
+</html>

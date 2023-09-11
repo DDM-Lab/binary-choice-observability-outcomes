@@ -9,13 +9,27 @@
     {% block custom_head %}{% endblock %}
     
    <style>
-        body {
+        /* body {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             min-height: 100vh;
             margin: 0;
+        } */
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .task-container {
+            text-align: center;
+            max-width: 800px; /* Adjust this value as needed */
+            height: 400px;
+            padding: 30px;
+            /* border: 1px solid #ccc; */
         }
         .centered-buttons {
             /*display: flex;*/
@@ -30,6 +44,14 @@
             transform: translateY(-50%);
             text-align: right;
         }
+        .button-container {
+            display: flex;
+            justify-content: center;
+        }
+        /* Add space between the buttons */
+        .button-container button {
+            padding : 0 10px; /* Adjust the margin value to control the spacing */
+        }
         .custom-button {
             width: 250px; /* Set the width as per your requirement */
             height: 60px; /* Set the height as per your requirement */
@@ -40,6 +62,32 @@
             width: 160px; /* Adjust the width to your desired fixed size */
             height: 60px; /* Adjust the height to your desired fixed size */
             /* Additional styles for your buttons if needed */
+        }
+        .extra-info {
+            /* font-size: 14px; */ /* Adjust the text size as needed */
+            min-height: 20px; /* Set a minimum height for the extra-info div */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 40px; /* Add margin to create separation */
+        }
+        .additional-info {
+            min-height: 20px; /* Set a minimum height for the additional-info div */
+            display: flex;
+            flex-direction: column; /* Change flex direction to column */
+            align-items: center;
+            justify-content: center;
+            margin-top: 40px; /* Add margin to create separation */
+        }
+
+        /* Style for paragraphs inside .additional-info */
+        .additional-info p {
+            margin: 5px 0; /* Add vertical margin between paragraphs */
+        }
+
+        .test{
+            /* margin-top: 40px; */
+            margin-bottom: 40px;
         }
     </style>
 </head>

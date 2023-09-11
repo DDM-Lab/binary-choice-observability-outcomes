@@ -154,8 +154,8 @@ def task(mturk_id=None):
         form.button2.label.text = button_names[1]
         
         if trialModel == 0:
-            form.dynamic_text_Feedback.data = ""
-            form.dynamic_text_Cue.data = ""
+            form.dynamic_text_Feedback.data = " "
+            form.dynamic_text_Cue.data = " "
 
         if timeOFAttentionCheck == False:
             form.question.data = "Please pick one of the buttons below."
@@ -182,7 +182,7 @@ def task(mturk_id=None):
                 points +=userOutcome
 
                 if "_FF" in condition:
-                    form.dynamic_text_Feedback.data = f"<p>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p>.\
+                    form.dynamic_text_Feedback.data = f"<p>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p>\
                 <p>The choice you didn't pick was: <b>{notuserChoice}</b> and its outcome was: <b>{notuserOutcome}</b></p>"
                 else:
                     form.dynamic_text_Feedback.data = f"<p>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p>"
@@ -198,14 +198,14 @@ def task(mturk_id=None):
 
                 if trialModel + 1 == att1T and att1C is None:
                     timeOFAttentionCheck=True
-                    update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=timeOFAttentionCheck)
+                    update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
                     form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att1O}</b>.</span>"
-                    form.dynamic_text_Cue.data = ""
+                    form.dynamic_text_Cue.data = " "
                 elif trialModel + 1 == att2T and att2C is None:
                     timeOFAttentionCheck=True
-                    update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=timeOFAttentionCheck)
+                    update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
                     form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att2O}</b>.</span>"
-                    form.dynamic_text_Cue.data = ""
+                    form.dynamic_text_Cue.data = " "
 
 
                 #### END Mesages to be shown in the next play ####
@@ -232,13 +232,13 @@ def task(mturk_id=None):
 
             elif trialModel == att1T and timeOFAttentionCheck:
                 timeOFAttentionCheck=False
-                update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=timeOFAttentionCheck)
+                update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=False)
                 update_attentionCheck(mturk_id, 1, button_clicked)
-                form.dynamic_text_Feedback.data = ""
+                form.dynamic_text_Feedback.data = " "
                 
             elif trialModel == att2T and timeOFAttentionCheck:
                 timeOFAttentionCheck=False
-                update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=timeOFAttentionCheck)
+                update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=False)
                 update_attentionCheck(mturk_id, 2, button_clicked)
                 form.dynamic_text_Feedback.data = ""
 
@@ -250,7 +250,7 @@ def task(mturk_id=None):
                 
 
             #if trialModel > 9 and ("_NIC_" not in condition) and ((trialModel + 1 != att1T and att1C is None) or (trialModel + 1 != att2T and att2C is None)):
-            if trialModel > 9 and ("_NIC_" not in condition) and timeOFAttentionCheck == False and trialModel !=50:
+            if trialModel > 9 and ("_NIC_" not in condition) and timeOFAttentionCheck == False:
                 proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel-1)  # analyse the last 10 elements
                 dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1)
 
@@ -265,9 +265,9 @@ def task(mturk_id=None):
                         form.dynamic_text_Cue.data = f"<p>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p>"
                     else:
                         print(f"Acc above threshold {acc_value}")
-                        form.dynamic_text_Cue.data = ""
+                        form.dynamic_text_Cue.data = " "
             else:
-                form.dynamic_text_Cue.data = ""
+                form.dynamic_text_Cue.data = " "
 
 
 
@@ -403,7 +403,7 @@ def getProportionLastOptions(mturk_id, trial_number):
 
 
 
-def saveDataToFile():
+""" def saveDataToFile():
     
     mturk_id = task_bp.config['mturk_id']
 
@@ -425,7 +425,7 @@ def saveDataToFile():
         df.to_csv(file_path)
     else:
 		# If the file exists, append DataFrame without writing header
-        df.to_csv(file_path, mode='a', header=False)
+        df.to_csv(file_path, mode='a', header=False) """
 
 def saveBehaviorToFile(accUser, behaviorUser):
 
@@ -575,6 +575,16 @@ def get_user_details(mturk_id):
 def get_acc(mturk_id, trial, tracing):
     try:
         acc = IBLdata_Model.query.filter_by(mturkID=mturk_id, trial=trial).first()
+        
+        
+        acc2 = db.session.query(IBLdata_Model.trial, IBLdata_Model.modelAcc_Sync, 
+                                            IBLdata_Model.modelAcc_Max).filter(
+                                                IBLdata_Model.mturkID == mturk_id).distinct().order_by(
+                                                         IBLdata_Model.trial).all()
+
+        for ac in acc2:
+            print(f"trial: {ac.trial}, modelAcc_Sync: {ac.modelAcc_Sync}, modelAcc_Max: {ac.modelAcc_Max}")
+        
         if tracing:
             return acc.modelAcc_Sync
         else:

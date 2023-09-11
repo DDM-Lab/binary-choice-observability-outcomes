@@ -103,7 +103,7 @@ class IBL_Model:
             modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
             print(f"Model ACC Sync = {modelACC_Sync}, Model ACC Max = {modelACC_Max}, User ACC = {userACC}")
 
-            if modelACC_Sync is not None:
+            if modelACC_Max is not None:
                 self.saveModelAcc(modelACC_Sync, modelACC_Max, modelSyncSTD, modelMaxSTD)
                 self.updateUserData(userACC, userSTD)
 
@@ -254,13 +254,13 @@ class IBL_Model:
             db.session.add(new_element)
             db.session.commit()
             inserted_data = new_element  # The data that was inserted
-            success_message = 'Data inserted successfully!'
+            #print('IBL Data inserted successfully!')
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback the transaction in case of an error
             inserted_data = None
-            success_message = f'Error: {str(e)}'
+            print(f'IBL Data Error: {str(e)}')
 
-            #print(success_message)
+        
 
 
     def calculateACC(self):
@@ -325,7 +325,7 @@ class IBL_Model:
                     element.modelAcc_Max_STD = modelMaxSTD
                 
                 db.session.commit()  # Commit the change to the database
-                print("Model ACC updated successfully!")
+                #print("Model ACC updated successfully!")
             except SQLAlchemyError as e:
                 db.session.rollback()  # Rollback the transaction in case of an error
                 print(f"Error updating model ACC: {str(e)}")
@@ -343,7 +343,7 @@ class IBL_Model:
                     element.userAcc_STD = userSTD
                 
                 db.session.commit()  # Commit the change to the database
-                print("User ACC updated successfully!")
+                #print("User ACC updated successfully!")
             except SQLAlchemyError as e:
                 db.session.rollback()  # Rollback the transaction in case of an error
                 print(f"Error updating user ACC: {str(e)}")
@@ -368,13 +368,12 @@ class IBL_Model:
             db.session.add(new_element)
             db.session.commit()
             inserted_data = new_element  # The data that was inserted
-            success_message = 'User Data inserted successfully!'
+            #print('User Data inserted successfully!')
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback the transaction in case of an error
             inserted_data = None
-            success_message = f'Error updating user data per round: {str(e)}'
+            print(f'Error updating user data per round: {str(e)}')
         
-        print(success_message)
 
     def saveUserModelThreshold(self, model_acc, user_acc_std, threshold):
         try:
@@ -388,13 +387,11 @@ class IBL_Model:
             db.session.add(new_element)
             db.session.commit()
             inserted_data = new_element  # The data that was inserted
-            success_message = 'Data inserted successfully!'
+            #print('Data inserted successfully!')
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback the transaction in case of an error
             inserted_data = None
-            success_message = f'Error: {str(e)}'
-
-            #print(success_message)
+            print(f'Error: {str(e)}')
 
     def update_trial_RiskyOutcome_for_mturkID(self):
         # Retrieve the UserDetails_Model instance for the given mturkID
@@ -475,7 +472,7 @@ class IBL_Model:
             db.session.add(new_behavior)
             db.session.commit()
 
-            print("New behavior added successfully!")
+            #print("New behavior added successfully!")
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback the transaction in case of an error
             print(f"Error adding new behavior: {str(e)}")
