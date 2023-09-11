@@ -91,10 +91,10 @@ class IBL_Model:
                 bv = details['blended']
                 for activation in details['activations']:
                     opOut = activation['attributes'][0][1]  # gets utility
-                    bla = activation['base_level_activation']
-                    an = activation['activation_noise']
-                    a = activation['activation']
-                    rp = activation['retrieval_probability']
+                    bla = round(activation['base_level_activation'], 3)
+                    an = round(activation['activation_noise'], 3)
+                    a = round(activation['activation'], 3)
+                    rp = round(activation['retrieval_probability'], 3)
 
                     self.saveIBLdata(None, None, None, None,
                                             choice, userChoice, modelWasSyncUser, model_max_rate, op, opOut, bv,
@@ -182,10 +182,10 @@ class IBL_Model:
                 bv = details['blended']
                 for activation in details['activations']:
                     opOut = activation['attributes'][0][1]  # gets utility
-                    bla = activation['base_level_activation']
-                    an = activation['activation_noise']
-                    a = activation['activation']
-                    rp = activation['retrieval_probability']
+                    bla = round(activation['base_level_activation'], 3)
+                    an = round(activation['activation_noise'], 3)
+                    a = round(activation['activation'], 3)
+                    rp = round(activation['retrieval_probability'], 3)
 
                     self.saveIBLdata(outcomeStat, outcomeNonStat, probStat, probNonStat,
                                             choice, userChoice, None, model_max_rate, op, opOut, bv,
@@ -303,9 +303,9 @@ class IBL_Model:
                     #unique_trial_user[trial] = user_Max
                 userMaximized.append(user_Max)            
             if "NUPIBL_" not in self.condition:
-                return np.mean(modelWasSyncUser), np.mean(modelChooseMax), np.mean(userMaximized), np.std(modelWasSyncUser),np.std(modelChooseMax), np.std(userMaximized)
+                return round(np.mean(modelWasSyncUser), 3), round(np.mean(modelChooseMax), 3), round(np.mean(userMaximized), 3), round(np.std(modelWasSyncUser), 3),round(np.std(modelChooseMax), 3), round(np.std(userMaximized), 3)
             else:
-                return None, np.mean(modelChooseMax), np.mean(userMaximized), None ,np.std(modelChooseMax), np.std(userMaximized)
+                return None, round(np.mean(modelChooseMax), 3), round(np.mean(userMaximized), 3), None ,round(np.std(modelChooseMax), 3), round(np.std(userMaximized), 3)
 
         else:
             return None, None, None, None, None, None

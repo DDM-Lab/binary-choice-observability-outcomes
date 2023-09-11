@@ -61,6 +61,8 @@ def home(mturk_id=None):
                 ipaddress = request.remote_addr
 
                 available_conditions = ['UPIBL_DCI_PDF_IC_FF', 'NUPIBL_DCI_PDF_IC_FF', 'UPIBL_DCI_PDF_IC_FP', 'NUPIBL_DCI_PDF_IC_FP']  # List of available conditions
+                #available_conditions = ['NUPIBL_DCI_PDF_IC_FP']  # List of available conditions
+
                 condition = choose_balanced_condition(available_conditions)
                 if condition is None:
                     print("No suitable condition found.")
@@ -154,8 +156,8 @@ def task(mturk_id=None):
         form.button2.label.text = button_names[1]
         
         if trialModel == 0:
-            form.dynamic_text_Feedback.data = " "
-            form.dynamic_text_Cue.data = " "
+            form.dynamic_text_Feedback.data = f"<p> </p><p> </p>"
+            form.dynamic_text_Cue.data = f"<p> </p>"
 
         if timeOFAttentionCheck == False:
             form.question.data = "Please pick one of the buttons below."
@@ -185,7 +187,7 @@ def task(mturk_id=None):
                     form.dynamic_text_Feedback.data = f"<p>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p>\
                 <p>The choice you didn't pick was: <b>{notuserChoice}</b> and its outcome was: <b>{notuserOutcome}</b></p>"
                 else:
-                    form.dynamic_text_Feedback.data = f"<p>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p>"
+                    form.dynamic_text_Feedback.data = f"<p>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p><p> </p>"
 
                 if "NUPIBL_" not in condition:## IBL model tracing the user
                     participants_pool[mturk_id].runFitModel(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
@@ -200,12 +202,12 @@ def task(mturk_id=None):
                     timeOFAttentionCheck=True
                     update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
                     form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att1O}</b>.</span>"
-                    form.dynamic_text_Cue.data = " "
+                    form.dynamic_text_Cue.data = f"<p> </p>"
                 elif trialModel + 1 == att2T and att2C is None:
                     timeOFAttentionCheck=True
                     update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
                     form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att2O}</b>.</span>"
-                    form.dynamic_text_Cue.data = " "
+                    form.dynamic_text_Cue.data = f"<p> </p>"
 
 
                 #### END Mesages to be shown in the next play ####
@@ -234,13 +236,13 @@ def task(mturk_id=None):
                 timeOFAttentionCheck=False
                 update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=False)
                 update_attentionCheck(mturk_id, 1, button_clicked)
-                form.dynamic_text_Feedback.data = " "
+                form.dynamic_text_Feedback.data = f"<p> </p><p> </p>"
                 
             elif trialModel == att2T and timeOFAttentionCheck:
                 timeOFAttentionCheck=False
                 update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=False)
                 update_attentionCheck(mturk_id, 2, button_clicked)
-                form.dynamic_text_Feedback.data = ""
+                form.dynamic_text_Feedback.data = f"<p> </p><p> </p>"
 
                 if att1C != att1O and button_clicked != att2O:
                     participants_pool[mturk_id].save_all_data_to_files("excluded")
@@ -265,9 +267,10 @@ def task(mturk_id=None):
                         form.dynamic_text_Cue.data = f"<p>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p>"
                     else:
                         print(f"Acc above threshold {acc_value}")
-                        form.dynamic_text_Cue.data = " "
+                        form.dynamic_text_Cue.data = f"<p> </p>"
             else:
-                form.dynamic_text_Cue.data = " "
+                form.dynamic_text_Cue.data = f"<p> </p>"
+
 
 
 

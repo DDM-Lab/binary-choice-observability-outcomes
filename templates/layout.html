@@ -9,14 +9,6 @@
     {% block custom_head %}{% endblock %}
     
    <style>
-        /* body {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-        } */
         body {
             display: flex;
             justify-content: center;
@@ -24,71 +16,40 @@
             height: 100vh;
             margin: 0;
         }
-        .task-container {
-            text-align: center;
-            max-width: 800px; /* Adjust this value as needed */
-            height: 400px;
-            padding: 30px;
-            /* border: 1px solid #ccc; */
-        }
-        .centered-buttons {
-            /*display: flex;*/
-            justify-content: center;
-            gap: 20px;
-            margin-bottom: 20px;
-        }
-        .centered-list {
-            position: absolute;
-            top: 50%;
-            right: 10%;
-            transform: translateY(-50%);
-            text-align: right;
-        }
-        .button-container {
-            display: flex;
-            justify-content: center;
-        }
-        /* Add space between the buttons */
-        .button-container button {
-            padding : 0 10px; /* Adjust the margin value to control the spacing */
-        }
-        .custom-button {
-            width: 250px; /* Set the width as per your requirement */
-            height: 60px; /* Set the height as per your requirement */
-            /* Other custom styles for .custom-button here */
-            
+        .italic {
+            font-style: italic;
         }
         .fixed-size {
             width: 160px; /* Adjust the width to your desired fixed size */
             height: 60px; /* Adjust the height to your desired fixed size */
             /* Additional styles for your buttons if needed */
         }
-        .extra-info {
-            /* font-size: 14px; */ /* Adjust the text size as needed */
-            min-height: 20px; /* Set a minimum height for the extra-info div */
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 40px; /* Add margin to create separation */
+        table {
+            /*border-collapse: collapse;*/
+            border-collapse: separate; /* Use 'separate' to enable border spacing */
+            border-spacing: 0 20px; /* Adjust the spacing values as needed */
+            /*border: 1px solid #ccc;*/
+            width: 800px; /* Set the width of the table */
+            table-layout: fixed; /* Ensure fixed table layout */
         }
-        .additional-info {
-            min-height: 20px; /* Set a minimum height for the additional-info div */
-            display: flex;
-            flex-direction: column; /* Change flex direction to column */
-            align-items: center;
-            justify-content: center;
-            margin-top: 40px; /* Add margin to create separation */
+        th, td {
+            /*border: 1px solid #ccc;*/
+            padding: 10px;
+            text-align: center;
         }
 
-        /* Style for paragraphs inside .additional-info */
-        .additional-info p {
-            margin: 5px 0; /* Add vertical margin between paragraphs */
+        td p {
+            margin-top: 0; /* Reset margin for <p> elements within <td> */
+            margin-bottom: 0; /* Reset margin for <p> elements within <td> */
+           /* padding: 0; /* Reset padding for <p> elements within <td> */
         }
 
-        .test{
-            /* margin-top: 40px; */
-            margin-bottom: 40px;
-        }
+        /* Set fixed heights for each row */
+        tr:nth-child(1) { height: 40px; } /* First row height */
+        tr:nth-child(2) { height: 40px; } /* Second row height */
+        tr:nth-child(3) { height: 70px; } /* Third row height */
+        tr:nth-child(4) { height: 80px; } /* Fourth row height */
+
     </style>
 </head>
 <body>
