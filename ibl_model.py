@@ -303,9 +303,9 @@ class IBL_Model:
                     #unique_trial_user[trial] = user_Max
                 userMaximized.append(user_Max)            
             if "NUPIBL_" not in self.condition:
-                return np.mean(modelWasSyncUser), np.mean(modelChooseMax), np.mean(userMaximized), np.std(modelWasSyncUser),np.std(modelChooseMax), np.std(userMaximized)
+                return round(np.mean(modelWasSyncUser), 3), round(np.mean(modelChooseMax), 3), round(np.mean(userMaximized), 3), round(np.std(modelWasSyncUser), 3),round(np.std(modelChooseMax), 3), round(np.std(userMaximized), 3)
             else:
-                return None, np.mean(modelChooseMax), np.mean(userMaximized), None ,np.std(modelChooseMax), np.std(userMaximized)
+                return None, round(np.mean(modelChooseMax), 3), round(np.mean(userMaximized), 3), None ,round(np.std(modelChooseMax), 3), round(np.std(userMaximized), 3)
 
         else:
             return None, None, None, None, None, None
