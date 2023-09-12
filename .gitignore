@@ -1,14 +1,10 @@
 # Ignore the folder where the user files are going to be saved
 GameFiles/
-
-__pycache__/
-__pycache__/forms.cpython-310.pyc
-
+__pycache__/*
 flask_session/
-
 instance/
-
 GameData/
-
 .venv/
+venv/
+
 
