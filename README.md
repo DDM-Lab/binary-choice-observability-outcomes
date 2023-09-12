@@ -1,7 +1,7 @@
 # Binary Task with Observability of Change
 
 This is an online experiment from Carnegie Mellon University, where a player, typically recruited from Amazon Mechanical Turk, makes 100 decisions from two possible risky options, for 5 rounds each with 20 trials.
-This experiment is written in Python using Flask. There are multiple conditions in this experiment, with the following manipulations: a) User Personalization, IBL model with and without user tracing; b) Personalization Dynamics, fix and dynamic threshold based on IBL model accuracy; c) Direction of Change, based on increasing and decreasing outcomes; d) Information Cues, with or without; and e) Feedback, full and partial. Note that one condition has one of the manipulations referenced above, for example, the IBL model with tracing, fix threshold, increasing change, with information cues, and full feedback.
+This experiment is written in Python using Flask. There are multiple conditions in this experiment, with the following manipulations: a) User Personalization, IBL model with and without user tracing; b) Personalization Dynamics, fix and dynamic threshold based on IBL model accuracy; c) Direction of Change, based on increasing and decreasing outcomes; d) Information Cues, with or without; and e) Feedback, full and partial. Note that one condition has one of the manipulations referenced above, for example, the IBL model with tracing, fixed threshold, increasing change, with information cues, and full feedback.
 
 The application is accessed through port `<portNumber>` or a web server, by pointing a modern web browser at a URL of the form `http:<server>:<portNumber>/<mturkid>` or `http:<server>:<portNumber>/home/<mturkid>` for each condition.
 
@@ -26,7 +26,9 @@ Run `./run-binarytask.sh` to start the experiment. You may want to use `nohup` a
 
 ## Data files
 
-The experiment will write data for all participants, with all choices made in each round and trial by the participant and by the IBL model running (with or without user tracing). This information will be stored in our database during the course of the experiment. At the end of the main task, the above information will be collected from the database and recorded into independent CSV files under the following folders and file structure:
+The experiment will write data with all choices made in each round and trial by the participant and by the IBL model running (with or without user tracing).
+This information will be stored in our database during the course of the experiment. 
+At the end of the main task, the above information will be collected from the database and recorded into independent CSV files under the following folders and file structure:
 
 - (folder in `/var/www/html/binarytask-data-<magic-number>/`)
     - Condition_Name (or ExcludedParticipants)
@@ -44,19 +46,20 @@ The experiment will write data for all participants, with all choices made in ea
 In these CSV files:
 
 - `participantID` column is a unique identifier for each participant composed of 6 characters (letters and/or numbers)
-
 - `mturkID` column is the MTurk ID supplied in the URL (eg. `http:<server>:<portNumber>/<mturkid>`)
-
 - The timestamps are when the trial finished, and are typically in the local time of where the server is running.
-
 
 The remaining columns are briefly explained in our database models.
 
 ## Database
-To record all our participants, models decisions, and manipulations we are using a `Flask-SQLAlchemy` database.
-Our data is saved across 5 tables as described below.
+To record all our participants, models decisions, and manipulations, we are using a `Flask-SQLAlchemy` database.
+Our data is saved across five models as described below.
 
-### User Details Table
+**UserDetails_Model**
+
+In this table, we save all the generic variables used during our main task.
+
+Each participant will have only one row of data in this table.
 
 | Column Name              | Data Type          | Description                               |
 |--------------------------|--------------------|-------------------------------------------|
@@ -80,14 +83,12 @@ Our data is saved across 5 tables as described below.
 | time_att_questions       | Boolean            | Is Attention Check Question (True/False)	|
 | points                   | db.Integer         | Total Points Accumulated                  |
 
-**Relationships:**
 
-- `user_acc_entries`: Relationship with `UserData_Model`
-- `ibl_data_entries`: Relationship with `IBLdata_Model`
-- `user_behavior_entries`: Relationship with `UserBehavior_Model`
-- `dynamic_threshold_entries`: Relationship with `DynamicThreshold_Model`
+**UserData_Model**
 
-### UserData_Model Table
+In this table, we record all the information related to the user.
+
+Each participant will have one row of data per trial.
 
 | Column Name              | Data Type          | Description                           |
 |--------------------------|--------------------|---------------------------------------|
@@ -104,11 +105,13 @@ Our data is saved across 5 tables as described below.
 |userAcc				   |db.Float			|User Accuracy based on Maximum Choice							|
 |userAcc_STD			   |db.Float			|User Accuracy Standard Deviation		|
 
-**Relationships:**
 
-- `user_detail`: Relationship with `UserDetails_Model`
 
-IBLdata_Model Table
+**IBLdata_Model**
+
+In this table, we record all the information related to the IBL model being used (with or without tracing).
+
+Each participant will have multiple rows of data for each trial since the IBL model will assess all the blended values for each available option, and we record all of those measures in independent rows.
 
 | Column Name           | Data Type         | Description                           |
 |-----------------------|-------------------|---------------------------------------|
@@ -131,17 +134,20 @@ IBLdata_Model Table
 |activation_noise		|db.Float			|Activation Noise						|
 |activation				|db.Float			|Activation								|
 |retrieval_probability	|db.Float			|Retrieval Probability					|
-|eV_Safe				|db.Float			|Expected Value Stationary Option					|
-|eV_Risky				|db.Float			|Expected Value Non-Stationary Option				|
+|eV_Stat				|db.Float			|Expected Value Stationary Option					|
+|eV_NonStat				|db.Float			|Expected Value Non-Stationary Option				|
 |modelAcc_Sync			|db.Float			|Model Accuracy base on Model Synchronized with User			|
 |modelAcc_Sync_STD		|db.Float			|Model Accuracy STD (Synchronized)		|
 |modelAcc_Max			|db.Float			|Model Accuracy based on Model chosen Maximum option				|
 |modelAcc_Max_STD		|db.Float			|Model Accuracy STD (Maximum)			|
 
-**Relationships:**
 
--`user_detail`: Relationship with `UserDetails_Model`
-UserBehavior_Model Table
+**UserBehavior_Model**
+
+In this table, we record the information related to the user behavior before and after the change of best option.
+
+Each participant will have only one row of data in this table.
+
 
 | Column Name       | Data Type         | Description                   |
 |-------------------|-------------------|-------------------------------|
@@ -152,10 +158,12 @@ UserBehavior_Model Table
 |max_after			|db.Float			|Maximun rate Value After Mid point		|
 |type_behavior		|db.String(50)		|Type of User Behavior				|
 
-**Relationships:**
+**DynamicThreshold_Model**
 
--`user_detail`: Relationship with `UserDetails_Model`
-DynamicThreshold_Model Table
+In this table, we record the information related to the threshold to be used during the intervention.
+
+Each participant will have multiple rows of data in this table since the `threshold` measure is done with data from moving windows of 10 trials each.
+
 | Column Name       | Data Type         | Description                       |
 |-------------------|-------------------|-----------------------------------|
 | datetime          | db.DateTime       | Date and time                     |
@@ -168,9 +176,11 @@ DynamicThreshold_Model Table
 
 **Relationships:**
 
--`user_detail`: Relationship with `UserDetails_Model`
-
-
-
-
+- `mturkID`:
+  - `UserData_Model` (1:N): Stores user data associated with the MTurk ID.
+  - `IBLdata_Model` (1:N): Contains data related to the IBL model for the user MTurk ID.
+  - `UserBehavior_Model` (1:1): Records the user behavior data for the MTurk ID.
+  - `DynamicThreshold_Model` (1:N): Manages dynamic threshold data for the MTurk ID.
+ 
+    
 ## A tour of the code
