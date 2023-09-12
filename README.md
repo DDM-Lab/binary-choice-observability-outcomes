@@ -11,7 +11,7 @@ Ensure Python version 3.8 or later is installed on the server.
 
 Create an empty directory `/var/www/html/binarytask-data-<magic-number>/` where `<magic-number>` is a randomly created sequence of digits of sufficient length to make it difficult to guess. Keep this number secret. The CSV data files generated when running the experiment will be stored here.
 
-Clone `XXXXXXXXXXXXXXXXXXXXXX` into a suitable location on the server.
+Clone <https://github.com/DDM-Lab/binary-choice-observability-outcomes> into a suitable location on the server.
 
 Use `cd` to make the directory into which the repo has been cloned current.
 
