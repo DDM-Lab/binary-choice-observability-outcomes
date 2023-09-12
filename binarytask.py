@@ -430,7 +430,7 @@ def getProportionLastOptions(mturk_id, trial_number):
 		# If the file exists, append DataFrame without writing header
         df.to_csv(file_path, mode='a', header=False) """
 
-def saveBehaviorToFile(accUser, behaviorUser):
+""" def saveBehaviorToFile(accUser, behaviorUser):
 
     mturk_id = task_bp.config['mturk_id']
 
@@ -456,7 +456,7 @@ def saveBehaviorToFile(accUser, behaviorUser):
     else:
 		# If the file exists, append DataFrame without writing header
         df.to_csv(file_path, mode='a', header=False, index=False)
-
+ """
 
 
 

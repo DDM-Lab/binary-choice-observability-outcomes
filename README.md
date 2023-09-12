@@ -3,7 +3,7 @@
 This is an online experiment from Carnegie Mellon University, where a player, typically recruited from Amazon Mechanical Turk, makes 100 decisions from two possible risky options, for 5 rounds each with 20 trials.
 This experiment is written in Python using Flask. There are multiple conditions in this experiment, with the following manipulations: a) User Personalization, IBL model with and without user tracing; b) Personalization Dynamics, fix and dynamic threshold based on IBL model accuracy; c) Direction of Change, based on increasing and decreasing outcomes; d) Information Cues, with or without; and e) Feedback, full and partial. Note that one condition has one of the manipulations referenced above, for example, the IBL model with tracing, fixed threshold, increasing change, with information cues, and full feedback.
 
-The application is accessed through port `5885` or a web server, by pointing a modern web browser at a URL of the form `http:<server>:5885/<mturkid>` or `http:<server>:5885/home/<mturkid>` for each condition.
+The application is accessed through port `5885` or a web server, by pointing a modern web browser at a URL of the form `http:<server>:5885/<mturkid>` or `http:<server>:5885/home/<mturkid>` for any condition.
 
 ## Installation
 
