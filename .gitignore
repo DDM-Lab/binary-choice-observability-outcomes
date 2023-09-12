@@ -8,3 +8,5 @@ flask_session/
 instance/
 
 GameData/
+
+.venv/

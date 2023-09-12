@@ -155,16 +155,16 @@ class IBL_Model:
                 self.agent.respond(outcomeNonStat)
 
 			# Check Expected Value for each option and see if participant choosed the one with higer value or not
-            ev_Safe = (500*0.5) + (0*0.5)
-            ev_Risky = (self.outcome_risky_high*0.5) + (0*0.5)
+            ev_Stat = (500*0.5) + (0*0.5)
+            ev_NonStat = (self.outcome_risky_high*0.5) + (0*0.5)
 
-            if ev_Safe == ev_Risky:  # Safe and Risky had the higher expected value
+            if ev_Stat == ev_NonStat:  # Safe and Risky had the higher expected value
                 user_max_rate = 1  # regardless of the user choice is always maximizing
                 model_max_rate = 1
-            elif ev_Safe > ev_Risky: # Safe was the higher expected value
+            elif ev_Stat > ev_NonStat: # Safe was the higher expected value
                 user_max_rate = 1 if userChoice == 'A' else 0
                 model_max_rate = 1 if choice == 'A' else 0
-            elif ev_Risky > ev_Safe:  # Risky was the higher expected value
+            elif ev_NonStat > ev_Stat:  # Risky was the higher expected value
                 user_max_rate = 1 if userChoice == 'B' else 0
                 model_max_rate = 1 if choice == 'B' else 0
 
@@ -189,7 +189,7 @@ class IBL_Model:
 
                     self.saveIBLdata(outcomeStat, outcomeNonStat, probStat, probNonStat,
                                             choice, userChoice, None, model_max_rate, op, opOut, bv,
-                                            bla, an, a, rp, ev_Safe, ev_Risky)
+                                            bla, an, a, rp, ev_Stat, ev_NonStat)
 
             modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
             print(f"Model ACC Sync = {modelACC_Sync}, Model ACC Max = {modelACC_Max}, User ACC = {userACC}")
@@ -223,7 +223,7 @@ class IBL_Model:
     def saveIBLdata(self, StatOutcome, NonStatOutcome, ProbStat,ProbNonStat,
                     ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice,
                     Option, Outcome, BlendedValue, base_level_activation, activation_noise,
-                    activation, retrieval_probability, EV_Safe, EV_Risky):
+                    activation, retrieval_probability, EV_Stat, EV_NonStat):
         try:
             new_element = IBLdata_Model(
                 MturkID=self.mturkID,
@@ -243,8 +243,8 @@ class IBL_Model:
                 activation_noise=activation_noise,
                 activation=activation,
                 retrieval_probability=retrieval_probability,
-                EV_Safe=EV_Safe,
-                EV_Risky=EV_Risky, 
+                EV_Stat=EV_Stat,
+                EV_NonStat=EV_NonStat, 
                 ModelAcc_Sync=None,
                 ModelAcc_Max=None,
                 ModelAcc_Sync_STD=None,
@@ -501,7 +501,7 @@ class IBL_Model:
             join(UserDetails_Model, DynamicThreshold_Model.mturkID == UserDetails_Model.mturkID).\
             filter(DynamicThreshold_Model.mturkID == self.mturkID).all()
 
-            parent_folder = "GameData"
+            parent_folder = "/var/www/html/binarytask-data-115059342522"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":

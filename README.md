@@ -3,7 +3,7 @@
 This is an online experiment from Carnegie Mellon University, where a player, typically recruited from Amazon Mechanical Turk, makes 100 decisions from two possible risky options, for 5 rounds each with 20 trials.
 This experiment is written in Python using Flask. There are multiple conditions in this experiment, with the following manipulations: a) User Personalization, IBL model with and without user tracing; b) Personalization Dynamics, fix and dynamic threshold based on IBL model accuracy; c) Direction of Change, based on increasing and decreasing outcomes; d) Information Cues, with or without; and e) Feedback, full and partial. Note that one condition has one of the manipulations referenced above, for example, the IBL model with tracing, fixed threshold, increasing change, with information cues, and full feedback.
 
-The application is accessed through port `<portNumber>` or a web server, by pointing a modern web browser at a URL of the form `http:<server>:<portNumber>/<mturkid>` or `http:<server>:<portNumber>/home/<mturkid>` for each condition.
+The application is accessed through port `5885` or a web server, by pointing a modern web browser at a URL of the form `http:<server>:5885/<mturkid>` or `http:<server>:5885/home/<mturkid>` for each condition.
 
 ## Installation
 
@@ -46,7 +46,7 @@ At the end of the main task, the above information will be collected from the da
 In these CSV files:
 
 - `participantID` column is a unique identifier for each participant composed of 6 characters (letters and/or numbers)
-- `mturkID` column is the MTurk ID supplied in the URL (eg. `http:<server>:<portNumber>/<mturkid>`)
+- `mturkID` column is the MTurk ID supplied in the URL (eg. `http:<server>:5885/<mturkid>`)
 - The timestamps are when the trial finished, and are typically in the local time of where the server is running.
 
 The remaining columns are briefly explained in our database models.

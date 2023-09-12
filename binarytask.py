@@ -10,7 +10,7 @@ import csv
 import os
 import random
 import uuid
-import pandas as pd
+#import pandas as pd
 
 from app import db
 
@@ -60,8 +60,8 @@ def home(mturk_id=None):
                 user_id = generate_new_user_id()
                 ipaddress = request.remote_addr
 
-                available_conditions = ['UPIBL_DCI_PDF_IC_FF', 'NUPIBL_DCI_PDF_IC_FF', 'UPIBL_DCI_PDF_IC_FP', 'NUPIBL_DCI_PDF_IC_FP']  # List of available conditions
-                #available_conditions = ['NUPIBL_DCI_PDF_IC_FP']  # List of available conditions
+                #available_conditions = ['UPIBL_DCI_PDF_IC_FF', 'NUPIBL_DCI_PDF_IC_FF', 'UPIBL_DCI_PDF_IC_FP', 'NUPIBL_DCI_PDF_IC_FP']  # List of available conditions
+                available_conditions = ['UPIBL_DCI_PDF_IC_FF']  # List of available conditions
 
                 condition = choose_balanced_condition(available_conditions)
                 if condition is None:

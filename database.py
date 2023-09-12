@@ -2,6 +2,7 @@
 from sqlalchemy import Boolean
 from sqlalchemy.orm import relationship
 from app import db
+import datetime
 
 class UserDetails_Model(db.Model):
     __tablename__ = 'user_details'
@@ -63,6 +64,7 @@ class UserDetails_Model(db.Model):
 class UserData_Model(db.Model):
     __tablename__ = 'user_data'
 
+    datetime = db.Column(db.DateTime)
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
     trial = db.Column(db.Integer)
@@ -79,6 +81,7 @@ class UserData_Model(db.Model):
     user_detail = relationship('UserDetails_Model', back_populates='user_acc_entries')
 
     def __init__(self, MturkID, Trial, UserChoice, StatOutcome, NonStatOutcome, ProbStat, ProbNonStat, UserChoosedMaxChoice, UserAcc, UserAcc_STD):
+        self.datetime = datetime.datetime.now()
         self.mturkID = MturkID
         self.trial = Trial
         self.userChoice = UserChoice
@@ -93,11 +96,9 @@ class UserData_Model(db.Model):
 class IBLdata_Model(db.Model):
     __tablename__ = 'ibl_data'
 
+    datetime = db.Column(db.DateTime)
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
-    #participantID = db.Column(db.String(50))
-    #condition = db.Column(db.String(50))
-    #nonStationaryPosition = db.Column(db.String(50))
     statOutcome = db.Column(db.Integer)
     nonStatOutcome = db.Column(db.Integer)
     probStat = db.Column(db.Float)
@@ -106,7 +107,6 @@ class IBLdata_Model(db.Model):
     modelChoice = db.Column(db.String(50))
     userChoice = db.Column(db.String(50))
     modelWasSyncUser = db.Column(db.Integer)
-    #userChoosedMaxChoice = db.Column(db.Integer)
     modelChoosedMaxChoice = db.Column(db.Integer)
     option = db.Column(db.String(50))
     outcome = db.Column(db.Integer)
@@ -115,8 +115,8 @@ class IBLdata_Model(db.Model):
     activation_noise = db.Column(db.Float)
     activation = db.Column(db.Float)
     retrieval_probability = db.Column(db.Float)
-    eV_Safe = db.Column(db.Float)
-    eV_Risky = db.Column(db.Float)
+    eV_Stat = db.Column(db.Float)
+    eV_NonStat = db.Column(db.Float)
     modelAcc_Sync = db.Column(db.Float)
     modelAcc_Sync_STD = db.Column(db.Float)
     modelAcc_Max = db.Column(db.Float)
@@ -133,12 +133,10 @@ class IBLdata_Model(db.Model):
     def __init__(self, MturkID, StatOutcome,NonStatOutcome, ProbStat, ProbNonStat, Trial, 
                  ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice, Option, 
                  Outcome, BlendedValue, base_level_activation,activation_noise, activation, 
-                 retrieval_probability, EV_Safe, EV_Risky, ModelAcc_Sync,ModelAcc_Max,
+                 retrieval_probability, EV_Stat, EV_NonStat, ModelAcc_Sync,ModelAcc_Max,
                  ModelAcc_Sync_STD,ModelAcc_Max_STD):
+        self.datetime = datetime.datetime.now()
         self.mturkID = MturkID
-        #self.participantID = ParticipantID
-        #self.condition = Condition
-        #self.nonStationaryPosition = NonStationaryPosition
         self.statOutcome = StatOutcome
         self.nonStatOutcome = NonStatOutcome
         self.probStat = ProbStat
@@ -155,8 +153,8 @@ class IBLdata_Model(db.Model):
         self.activation_noise = activation_noise
         self.activation = activation
         self.retrieval_probability = retrieval_probability
-        self.eV_Safe = EV_Safe
-        self.eV_Risky = EV_Risky
+        self.eV_Stat = EV_Stat
+        self.eV_NonStat = EV_NonStat
         self.modelAcc_Sync = ModelAcc_Sync
         self.modelAcc_Max = ModelAcc_Max
         self.modelAcc_Sync_STD = ModelAcc_Sync_STD
@@ -165,6 +163,7 @@ class IBLdata_Model(db.Model):
 class UserBehavior_Model(db.Model):
     __tablename__ = 'user_behavior'
 
+    datetime = db.Column(db.DateTime)
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
     max_before = db.Column(db.Float)
@@ -175,6 +174,7 @@ class UserBehavior_Model(db.Model):
     user_detail = db.relationship('UserDetails_Model', back_populates='user_behavior_entries')
 
     def __init__(self, mturkID, max_before, max_after, type_behavior):
+        self.datetime = datetime.datetime.now()
         self.mturkID = mturkID
         self.max_before = max_before
         self.max_after = max_after
@@ -183,6 +183,7 @@ class UserBehavior_Model(db.Model):
 class DynamicThreshold_Model(db.Model):
     __tablename__ = 'dynamic_threshold'
 
+    datetime = db.Column(db.DateTime)
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
     trial = db.Column(db.Integer)
@@ -194,6 +195,7 @@ class DynamicThreshold_Model(db.Model):
     user_detail = relationship('UserDetails_Model', back_populates='dynamic_threshold_entries')
 
     def __init__(self, MturkID, Model_Acc, Participant_Std, Trial, Threshold):
+        self.datetime = datetime.datetime.now()
         self.mturkID = MturkID
         self.model_acc = Model_Acc
         self.participant_std = Participant_Std
