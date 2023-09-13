@@ -88,7 +88,7 @@ class IBL_Model:
 
             for details in seeDetailsLastElement:
                 op = details[f'BT_AB']
-                bv = details['blended']
+                bv = round(details['blended'], 3)
                 for activation in details['activations']:
                     opOut = activation['attributes'][0][1]  # gets utility
                     bla = round(activation['base_level_activation'], 3)
@@ -179,7 +179,7 @@ class IBL_Model:
 			
             for details in seeDetailsLastElement:
                 op = details[f'BT_AB']
-                bv = details['blended']
+                bv =  round(details['blended'], 3)
                 for activation in details['activations']:
                     opOut = activation['attributes'][0][1]  # gets utility
                     bla = round(activation['base_level_activation'], 3)
