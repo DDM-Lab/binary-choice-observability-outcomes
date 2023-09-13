@@ -2,7 +2,7 @@
 from sqlalchemy import Boolean
 from sqlalchemy.orm import relationship
 from app import db
-import datetime
+from datetime import datetime
 
 class UserDetails_Model(db.Model):
     __tablename__ = 'user_details'
@@ -81,7 +81,7 @@ class UserData_Model(db.Model):
     user_detail = relationship('UserDetails_Model', back_populates='user_acc_entries')
 
     def __init__(self, MturkID, Trial, UserChoice, StatOutcome, NonStatOutcome, ProbStat, ProbNonStat, UserChoosedMaxChoice, UserAcc, UserAcc_STD):
-        self.datetime = datetime.datetime.now()
+        self.datetime = datetime.now()
         self.mturkID = MturkID
         self.trial = Trial
         self.userChoice = UserChoice
@@ -135,7 +135,7 @@ class IBLdata_Model(db.Model):
                  Outcome, BlendedValue, base_level_activation,activation_noise, activation, 
                  retrieval_probability, EV_Stat, EV_NonStat, ModelAcc_Sync,ModelAcc_Max,
                  ModelAcc_Sync_STD,ModelAcc_Max_STD):
-        self.datetime = datetime.datetime.now()
+        self.datetime = datetime.now()
         self.mturkID = MturkID
         self.statOutcome = StatOutcome
         self.nonStatOutcome = NonStatOutcome
@@ -174,7 +174,7 @@ class UserBehavior_Model(db.Model):
     user_detail = db.relationship('UserDetails_Model', back_populates='user_behavior_entries')
 
     def __init__(self, mturkID, max_before, max_after, type_behavior):
-        self.datetime = datetime.datetime.now()
+        self.datetime = datetime.now()
         self.mturkID = mturkID
         self.max_before = max_before
         self.max_after = max_after
@@ -195,7 +195,7 @@ class DynamicThreshold_Model(db.Model):
     user_detail = relationship('UserDetails_Model', back_populates='dynamic_threshold_entries')
 
     def __init__(self, MturkID, Model_Acc, Participant_Std, Trial, Threshold):
-        self.datetime = datetime.datetime.now()
+        self.datetime = datetime.now()
         self.mturkID = MturkID
         self.model_acc = Model_Acc
         self.participant_std = Participant_Std

@@ -501,7 +501,8 @@ class IBL_Model:
             join(UserDetails_Model, DynamicThreshold_Model.mturkID == UserDetails_Model.mturkID).\
             filter(DynamicThreshold_Model.mturkID == self.mturkID).all()
 
-            parent_folder = "/var/www/html/binarytask-data-115059342522"
+            #parent_folder = "/var/www/html/binarytask-data-115059342522"
+            parent_folder = "GameData"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":
@@ -522,9 +523,14 @@ class IBL_Model:
                 writer = csv.writer(fileUser)
                 model_fields = inspect(UserDetails_Model).columns.keys()
                 writer.writerow(model_fields)  # Write headers
+                datetime_field_name = 'datetime'
                 for data_entry in user_details:
                     participantID = data_entry.participantID
-                    row = [getattr(data_entry, field) for field in model_fields]
+                    #row = [getattr(data_entry, field) for field in model_fields]
+                    row = [getattr(data_entry, field).strftime('%Y-%m-%d %H:%M:%S')
+                                    if field == datetime_field_name
+                                    else getattr(data_entry, field)
+                                    for field in model_fields]
                     writer.writerow(row)
             
             self.writeOnFile(f"{parent_folder_condition}/User_Data/{participantID}_user_data.csv", 
@@ -547,8 +553,13 @@ class IBL_Model:
                     writer = csv.writer(file)
                     model_fields = [column.key for column in table if column.key not in ['mturkID', 'id']]
                     writer.writerow(['participantID', 'condition'] + model_fields)  # Write headers
+                    datetime_field_name = 'datetime'
                     for data_entry, condition, participantID in data:
-                        row = [participantID, condition] + [getattr(data_entry, field) for field in model_fields]
+                        #row = [participantID, condition] + [getattr(data_entry, field) for field in model_fields]
+                        row = [participantID, condition] + [getattr(data_entry, field).strftime('%Y-%m-%d %H:%M:%S')
+                                    if field == datetime_field_name
+                                    else getattr(data_entry, field)
+                                    for field in model_fields]
                         writer.writerow(row)
         except Exception as e:
             print(f"Error saving data: {e}")
