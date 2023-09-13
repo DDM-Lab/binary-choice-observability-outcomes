@@ -185,17 +185,22 @@ Each participant will have multiple rows of data in this table since the `thresh
     
 ## A tour of the code
 
-There are six [Python](https://www.python.org/) files, app.py, binarytask.py, database.py, forms.py, ibl_model.py and run.py that implement a web server using Flask. 
-Aditionaly, there are also seven [HTML](https://developer.mozilla.org/en-US/docs/Web/HTML) template files located in the `templates` sub-directory.
+There are six [Python](https://www.python.org/) files, app.py, binarytask.py, database.py, forms.py, ibl_model.py, and run.py that implement a web server using Flask. 
+Additionally, there are also seven [HTML](https://developer.mozilla.org/en-US/docs/Web/HTML) template files located in the `templates` sub-directory.
 
-The HTML templates files include web pages that show to the user, at the begining general information regarding the task, `index.html`, the repeated page while running the experiment, `task.html`, and when they finish the task, they are redirected to Qualtrics to fill in the post-experiment questionnaire, `thank_you.html`.
-Additionaly users can face three extra particular situations while interacting in our experiment. One, when they are "testing" a link that does not include the `mturkID`, `no_mturk.html`.
-Another one, when they are trying to repeat the experiment using an existing `mturkID ` from the database, `user_exists.html`.
+The HTML templates files include web pages that show to the user, at the beginning general information regarding the task, `index.html`, the repeated page while running the experiment, `task.html`, and when they finish the task, they are redirected to [Qualtrics](https://www.qualtrics.com/) to fill in the post-experiment questionnaire, `thank_you.html`.
+
+Additionally, users can face three extra particular situations while interacting in our experiment. One, when they are "testing" a link that does not include the `mturkID`, `no_mturk.html`.
+Another one is when they are trying to repeat the experiment using an existing `mturkID ` from the database, `user_exists.html`.
 Lastly, when they failed the two attention checks present at random times during the 100 trials of the experiment, `attention_check_failed.html`.
-All our templates use a generic layout, `layout.html` that contains dynamic information about title of each page, body and CSS styles.
 
-The Python files, `app.py` and `run.py` is where the creation of a Flask application happens, creation of the database and its online lunching.
+All our templates use a generic layout, `layout.html` that contains dynamic information about the title of each page, body, and CSS styles.
+
+The Python files, `app.py` and `run.py` are where the creation of a Flask application happens, the creation of the database, and its online launching.
 The `database.py` file contains our database models structure and a function on each to insert a new element into the corresponding table.
-The core of our application happens in the `binarytask.py` file, where our routes are described, where we generate a unique `participantID`, assigned the `condition` the participant will interact with and where we keep a `IBL agent `object for each participant to keep track of the model progress through the experiement. It is worth noticing that this `IBL agent` is from the type `IBL_Model` declared in the `ibl_model.py` file. 
-In this portion of the code, `ibl_model.py`, we have the functions responsible to create and run the IBL model when using the behavior trace of a user,`runFitModel()`, and when the model is running with its generic values, `runGeneralModel()`. Additionaly we have several other functions responsible for calculations of model and user accuracy, the type of behavior the user had during the task, save and update data into our tables, and lastly record into CSV files all the information from the database.
+
+The core of our application happens in the `binarytask.py` file, where our routes are described, where we generate a unique `participantID`, assign the `condition` the participant will interact with, and where we keep an `IBL agent `object for each participant to keep track of the model progress through the experiment. It is worth noticing that this `IBL agent` is from the type `IBL_Model` declared in the `ibl_model.py` file. 
+
+In this portion of the code, `ibl_model.py`, we have the functions responsible to create and run the IBL model when using the behavior trace of a user,`runFitModel()`, and when the model is running with its generic values, `runGeneralModel()`. Additionally, we have several other functions responsible for calculations of model and user accuracy, the type of behavior the user had during the task, saving and updating data into our tables, and lastly recording into CSV files all the information from the database.
+
 Our last file, the `form.py` is used to manipulate the information used on our task. We have different users seeing the two buttons labels in different positions, `button1` with label `A` and `button2` with label `B` or the reverse, `button1` with label `B` and `button2` with label `A`. Plus, all the feedback we present as well as the questions (pick a button or attention check) text are manipulated with this file.
