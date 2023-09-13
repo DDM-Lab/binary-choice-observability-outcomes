@@ -184,3 +184,12 @@ Each participant will have multiple rows of data in this table since the `thresh
  
     
 ## A tour of the code
+
+There are six [Python](https://www.python.org/) files, app.py, binarytask.py, database.py, forms.py, ibl_model.py and run.py that implement a web server using Flask. 
+Aditionaly, there are also seven [HTML](https://developer.mozilla.org/en-US/docs/Web/HTML) template files located in the `templates` sub-directory.
+
+The HTML templates files include web pages that show to the user, at the begining general information regarding the task, `index.html`, the repeated page while running the experiment, `task.html`, and when they finish the task, they are redirected to Qualtrics to fill in the post-experiment questionnaire, `thank_you.html`.
+Additionaly users can face three extra particular situations while interacting in our experiment. One, when they are "testing" a link that does not include the `mturkID`, `no_mturk.html`.
+Another one, when they are trying to repeat the experiment using an existing `mturkID ` from the database, `user_exists.html`.
+Lastly, when they failed the two attention checks present at random times during the 100 trials of the experiment, `attention_check_failed.html`.
+All our templates use a generic layout, `layout.html` that contains dynamic information about title of each page, body and CSS styles.
