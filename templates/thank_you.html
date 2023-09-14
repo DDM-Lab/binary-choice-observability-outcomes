@@ -3,12 +3,15 @@
 {% block title %}Thank You{% endblock %}
 
 {% block content %}
-    <div class="container mt-5">
-        <h2>Thank You for Your Participation!</h2>
+    <div class="container mt-5 text-center">
+        <h2>Thank You for completing this part of the task.</h2>
         
-        <h4>You have gained <b>{{ points }}</b> points in this block of the task.</h4>
         <br>
-        <p>We appreciate your time and effort in completing the rounds and trials.</p>
-        <!-- You can add more content or styling as desired -->
+        <h3>You have gained <b>{{ points }}</b> points in this block.</h3>
+
+        <br><br>
+        <h4><p style="text-align: justify;">In order for you to get your completion code you need to first answer to a small questionnaire.</p></h4>
+        <br>
+        <h3><p style="text-align: center">Please go to <b><a href="https://your-qualtrics-url.com?worker_id={{mturk_id}}">Questionnaire.</a></b></p></h3>
     </div>
 {% endblock %}

@@ -227,7 +227,7 @@ def task(mturk_id=None):
                             print(f"mturk_id {mturk_id} not found in participants_pool")
 
                         update_round_trial_points(mturk_id, current_round, current_trial, points)
-                        response = make_response(redirect(url_for('thank_you.thank_you', points=points)))
+                        response = make_response(redirect(url_for('thank_you.thank_you', mturk_id=mturk_id, points=points)))
                         return response
 
                 update_round_trial_points(mturk_id, current_round, current_trial, points)
@@ -246,7 +246,13 @@ def task(mturk_id=None):
 
                 if att1C != att1O and button_clicked != att2O:
                     participants_pool[mturk_id].save_all_data_to_files("excluded")
-                    response = make_response(redirect(url_for('attention_failed.attention_check_failed')))
+
+                    if mturk_id in participants_pool:
+                        del participants_pool[mturk_id]
+                    else:
+                        print(f"mturk_id {mturk_id} not found in participants_pool excluded")
+
+                    response = make_response(redirect(url_for('attention_failed.attention_check_failed', mturk_id=mturk_id)))
                     return response
             
                 
@@ -283,19 +289,24 @@ def task(mturk_id=None):
         return render_template('no_mturk.html')
 
 
-@thank_you_bp.route('/thank_you')
-def thank_you():
+@thank_you_bp.route('/thank_you/<mturk_id>', methods=['GET'])
+def thank_you(mturk_id=None):
     points = request.args.get('points')
+
     # Clear the user_id cookie by setting its expiration time to a past value
-    response = make_response(render_template('thank_you.html', points=points))
+    response = make_response(render_template('thank_you.html', points=points, mturk_id=mturk_id))
     #response.set_cookie('user_id', '', expires=0)
     return response
 
-@attention_failed_bp.route('/attention_failed')
-def attention_check_failed():
-    response = make_response(render_template('attention_check_failed.html'))
-    #response.set_cookie('user_id', '', expires=0)
-    return response
+@attention_failed_bp.route('/attention_failed/<mturk_id>')
+def attention_check_failed(mturk_id=None):
+
+    external_url = f"https://your-qualtrics-url.com?worker_id={mturk_id}"
+    return redirect(external_url)
+
+
+    #response = make_response(render_template('attention_check_failed.html'))
+    #return response
   
 
 

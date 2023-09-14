@@ -501,8 +501,8 @@ class IBL_Model:
             join(UserDetails_Model, DynamicThreshold_Model.mturkID == UserDetails_Model.mturkID).\
             filter(DynamicThreshold_Model.mturkID == self.mturkID).all()
 
-            #parent_folder = "/var/www/html/binarytask-data-115059342522"
-            parent_folder = "GameData"
+            parent_folder = "/var/www/html/binarytask-data-115059342522"
+            #parent_folder = "GameData"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":
