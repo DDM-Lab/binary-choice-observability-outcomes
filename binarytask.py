@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, make_response, session
-from forms import ButtonFormHome, ButtonFormTask
+from forms import ButtonFormHome, ButtonFormTask, DropdownForm
 from sqlalchemy import and_, func, inspect
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm.exc import NoResultFound
@@ -14,6 +14,7 @@ import uuid
 
 from app import db
 
+testing_bp = Blueprint('testing', __name__)
 home_bp = Blueprint('home', __name__)
 task_bp = Blueprint('task', __name__)
 attention_failed_bp = Blueprint('attention_failed', __name__)
@@ -34,13 +35,27 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 participants_pool ={}
 
 
+@testing_bp.route('/testing/<mturk_id>', methods=['GET', 'POST'])
+def testing(mturk_id=None):
+
+    form = DropdownForm(mturk_id=mturk_id)
+
+    if request.method == 'GET':
+        available_conditions = [('UPIBL_DCI_PDF_IC_FF','UPIBL_DCI_PDF_IC_FF'), ('NUPIBL_DCI_PDF_IC_FF', 'NUPIBL_DCI_PDF_IC_FF'), ('UPIBL_DCI_PDF_IC_FP', 'UPIBL_DCI_PDF_IC_FP'), ('NUPIBL_DCI_PDF_IC_FP', 'NUPIBL_DCI_PDF_IC_FP')]  # List of available conditions
+        form.choice.choices = available_conditions
+        response = render_template('testing.html', mturk_id=mturk_id, form=form)
+    else:
+        choice = form.choice.data
+        session[mturk_id] = choice
+        response = make_response(redirect(url_for('home.home', mturk_id=mturk_id)))
+
+    return response
+
 @home_bp.route('/', defaults={'mturk_id': None}, methods=['GET', 'POST'])
 @home_bp.route('/<mturk_id>', methods=['GET', 'POST'])
 @home_bp.route('/home/<mturk_id>', methods=['GET', 'POST'])
 def home(mturk_id=None):
-    global states
-    #mturk_id = request.args.get('mturk_id')  # Get the value of 'mturk_id' parameter from the URL
-    # Use mturk_id in your logic
+
     if mturk_id:
         try:
             existing_user = UserDetails_Model.query.filter_by(mturkID=mturk_id).one()
@@ -57,19 +72,13 @@ def home(mturk_id=None):
             print(f"\nmturk_id: {session[mturk_id]}")
             
             if request.method == 'POST':
+
+                condition = request.form.get('condition')
+
                 user_id = generate_new_user_id()
                 ipaddress = request.remote_addr
 
-                #available_conditions = ['UPIBL_DCI_PDF_IC_FF', 'NUPIBL_DCI_PDF_IC_FF', 'UPIBL_DCI_PDF_IC_FP', 'NUPIBL_DCI_PDF_IC_FP']  # List of available conditions
-                available_conditions = ['UPIBL_DCI_PDF_IC_FF']  # List of available conditions
-
-                condition = choose_balanced_condition(available_conditions)
-                if condition is None:
-                    print("No suitable condition found.")
-                else:
-                    print(f"Chosen condition: {condition}")
-
-
+            
                 currentRound = 1
                 currentTrial = 1
 
@@ -103,18 +112,45 @@ def home(mturk_id=None):
                 response.set_cookie('user_id', expires=expiration_time, httponly=True)
 
                 return response
+            else:
+                available_conditions = ['UPIBL_DCI_PDF_IC_FF', 'NUPIBL_DCI_PDF_IC_FF', 'UPIBL_DCI_PDF_IC_FP', 'NUPIBL_DCI_PDF_IC_FP']  # List of available conditions
+
+                
+                
+                
+
+                
+                #condition = choose_balanced_condition(available_conditions)
+                condition = session.get(mturk_id, None)
+
+
+
+
+
+
+                '''if condition is None:
+                    print("No suitable condition found.")
+                else:
+                    print(f"Chosen condition: {condition}")'''
+                
+
     else:
         return render_template('no_mturk.html')
     
-    return render_template('index.html', mturk_id=mturk_id, form=form)
+    return render_template('index.html', mturk_id=mturk_id, form=form, condition=condition)
 
 @task_bp.route('/task/', defaults={'mturk_id': None}, methods=['GET', 'POST'])
 @task_bp.route('/task/<mturk_id>', methods=['GET', 'POST'])
 def task(mturk_id=None):
     global totalRounds, totalTrials#, button_names, user_id, agent
 
+    
+
     if mturk_id:
-        # request.method == 'GET' or ('Referer' in request.headers and request.headers['Referer'] == request.url)
+        
+        general_ACC=None
+        personalized_ACC = None
+
         if request.method == 'GET' and mturk_id is None:
             print("Getting in the GET")
             return reset_and_redirect()
@@ -184,17 +220,17 @@ def task(mturk_id=None):
                 points +=userOutcome
 
                 if "_FF" in condition:
-                    form.dynamic_text_Feedback.data = f"<p>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p>\
-                <p>The choice you didn't pick was: <b>{notuserChoice}</b> and its outcome was: <b>{notuserOutcome}</b></p>"
+                    form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 120px; text-align: justify;'>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p>\
+                <p style='text-indent: 120px; text-align: justify;'>The choice you didn't pick was: <b>{notuserChoice}</b> and its outcome was: <b>{notuserOutcome}</b></p></div>"
                 else:
-                    form.dynamic_text_Feedback.data = f"<p>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p><p> </p>"
+                    form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 120px; text-align: justify;'>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p><p> </p></div>"
 
                 if "NUPIBL_" not in condition:## IBL model tracing the user
                     participants_pool[mturk_id].runFitModel(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
                 else:## generic IBL model
                     participants_pool[mturk_id].runGeneralModel(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
 
-                
+
                 
                 #### Mesages to be shown in the next play ####
 
@@ -265,12 +301,14 @@ def task(mturk_id=None):
                 if bestproportion is not None:
                     if 'NUPIBL_' in condition:## get the model accuracy for maximization of choices
                         acc_value = get_acc(mturk_id, trialModel - 1, tracing=False)
+                        general_ACC=acc_value
                     else:## get the model accuracy for syncronizing with the user choices
                         acc_value = get_acc(mturk_id, trialModel - 1, tracing=True)
+                        personalized_ACC = acc_value
 
                     if acc_value <= dynamicThreshold:
                         print(f"Accuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
-                        form.dynamic_text_Cue.data = f"<p>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p>"
+                        form.dynamic_text_Cue.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Relative Benefits:</b></p><p style='text-indent: 120px; text-align: justify;'>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p></div>"
                     else:
                         print(f"Acc above threshold {acc_value}")
                         form.dynamic_text_Cue.data = f"<p> </p>"
@@ -284,7 +322,7 @@ def task(mturk_id=None):
         return render_template('task.html', mturk_id=mturk_id, form=form, currentRound=current_round, currentTrial=current_trial,
                                                     totalRounds=totalRounds, totalTrials=totalTrials, button_names=button_names,
                                                     user_id=user_id, participant_data=participant_data,
-                                                    condition=condition, agent=participants_pool[mturk_id].agent, new_ModelACC=acc_value, points=points)
+                                                    condition=condition, agent=participants_pool[mturk_id].agent, general_ModelACC=general_ACC, personalized_ModelACC=personalized_ACC, points=points)
     else:
         return render_template('no_mturk.html')
 

@@ -1,5 +1,5 @@
 from flask_wtf import FlaskForm
-from wtforms import SubmitField, StringField
+from wtforms import SubmitField, StringField, SelectField
 
 class ButtonFormTask(FlaskForm):
     button1 = SubmitField('Button 1')
@@ -10,3 +10,7 @@ class ButtonFormTask(FlaskForm):
     
 class ButtonFormHome(FlaskForm):
     start_task = SubmitField('Start Task')  # Custom submit button for starting the task
+
+class DropdownForm(FlaskForm):
+    choice = SelectField('Choose a Condition to test', choices=[])
+    start_task = SubmitField('Begin')  # Custom submit button for starting the task

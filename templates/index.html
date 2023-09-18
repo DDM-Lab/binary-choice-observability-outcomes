@@ -7,14 +7,21 @@
         <h2>Welcome to the Task</h2> <br>
         
 
-        <p style="text-align: justify;">In this study you will be making multiple choices between two different options marked as two buttons, <b>A</b> and <b>B</b>.
-        After you select one of the buttons you will receive information about the choice you made and the outcome that you obtained from your choice. 
-        Note that the outcome of each choice can be a value in the range of <b>0 to 1000</b> points.</p>
-        <!-- You can also see the outcome that you would have obtained had you chosen the other option.
-        <u><i>In addition, you can receive extra information about the options based on your performance.</i></u></p> -->
+        <p style="text-align: justify;">
+            In this study you will be making multiple choices between two different options marked as two buttons, <b>A</b> and <b>B</b>.
+            After you select one of the buttons you will receive information about the choice you made and the outcome that you obtained from your choice. 
+            
+            {% if '_FF' in condition %}
+                You can also see the outcome that you would have obtained had you chosen the other option.
+            {% endif %}
+            
+            Note that the outcome of each choice can be a value in the range of <b>0 to 1000</b> points.
+            
+            {% if '_IC_' in condition %}
+                <i>Additionally, you will receive extra information regarding the relative benefit about the options based on your performance.</i>
+            {% endif %}
+        </p>
 
-        <p style="text-align: justify;"><i>Only a subset of participants might also see the outcome that they would have obtained had they chosen the other option. 
-        Additionally, a portion of participants might as well receive extra information about the options based on their performance</i>.</p>
 
         <p style="text-align: justify;">The outcomes from your choices will be accumulated in your total number of points.
         You will be paid <b>1 cent</b> for every <b>100 points</b> you earn.
@@ -32,6 +39,7 @@
 
         <form method="POST" action="{{ url_for('home.home', mturk_id=mturk_id) }}">
             {{ form.hidden_tag() }}
+            <input type="hidden" name="condition" value="{{ condition }}">
             <div class="row justify-content-center mb-4">
                 <div class="col-12 text-center">
                     {{ form.start_task(class="btn btn-primary centered-buttons custom-button btn-lg font-weight-bold", label="Start Task") }}

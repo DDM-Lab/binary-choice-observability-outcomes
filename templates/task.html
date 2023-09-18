@@ -15,6 +15,10 @@
         <span class="fw-bold">Points:</span> <span id="points-counter">{{ points }}</span>
     </div>
 
+    <div style="margin: 100px; font-size: 18px;">
+        <span class="fw-bold">ACC model Sync:</span> {{ personalized_ModelACC }} <span class="fw-bold">ACC model Max:</span> {{ general_ModelACC }}
+    </div>
+
     <form method="POST" action="{{ url_for('task.task', mturk_id=mturk_id) }}" class="container mt-5">
         {{ form.hidden_tag() }}
         <table>
@@ -22,11 +26,10 @@
                 <th colspan="2"><h4>{{form.question.data | safe }}</h4></th>
             </tr>
             <tr>
-                <td colspan="2" class="italic">{{ form.dynamic_text_Cue.data | safe}}</td>
             </tr>
             <tr>
                 <td><div class="button-spacing">
-                        {{ form.button1(class="btn btn-primary btn-lg fixed-size", label=button_names[0]) }}
+                        {{ form.button1(class="btn btn-primary btn-lg fixed-size", label=button_names[0], onclick="delayButtonClick(this)") }}
                     </div>
                 </td>
                 <td>
@@ -40,8 +43,21 @@
                     {{ form.dynamic_text_Feedback.data | safe}}
                 </td>
             </tr>
+            <tr>
+                <td colspan="2" class="italic">{{ form.dynamic_text_Cue.data | safe}}</td>
+            </tr>
         </table>
     </form>
+
+    <script>
+        // Function to disable and then re-enable the button after a delay
+        function delayButtonClick(button) {
+            button.disabled = true; // Disable the button
+            setTimeout(function () {
+                button.disabled = false; // Re-enable the button after 1000 milliseconds (1 second)
+            }, 1000);
+        }
+    </script>
 
 
 {% endblock %}

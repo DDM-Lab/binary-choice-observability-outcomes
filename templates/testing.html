@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+
+{% block title %}Testing{% endblock %}
+
+{% block content %}
+    <div class="container mt-5 text-center">
+        
+        <h1>Choose a condition to Test</h1>
+
+        <br><br>
+
+        <form method="POST" action="{{ url_for('testing.testing', mturk_id=mturk_id) }}">
+            {{ form.hidden_tag() }}
+
+            <div class="form-group">
+                <!-- {{ form.choice.label }} -->
+                <br><br>
+                {{ form.choice(class="input-group  input-group-lg form-control-lg") }}
+            </div>
+            <br><br>
+            <div class="row justify-content-center mb-4">
+                <div class="col-12 text-center">
+                    {{ form.start_task(class="btn btn-primary centered-buttons custom-button btn-lg font-weight-bold", label="Begin") }}
+                </div>
+            </div>
+        </form>
+    </div>
+{% endblock %}
