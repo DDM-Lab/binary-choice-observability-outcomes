@@ -15,26 +15,29 @@
         <span class="fw-bold">Points:</span> <span id="points-counter">{{ points }}</span>
     </div>
 
-    <div style="margin: 100px; font-size: 18px;">
+    <div style="font-size: 18px;" class="text-center">
         <span class="fw-bold">ACC model Sync:</span> {{ personalized_ModelACC }} <span class="fw-bold">ACC model Max:</span> {{ general_ModelACC }}
     </div>
 
-    <form method="POST" action="{{ url_for('task.task', mturk_id=mturk_id) }}" class="container mt-5">
+     <form method="POST" action="{{ url_for('task.task', mturk_id=mturk_id) }}" id="myForm" class="container mt-3"> 
+
         {{ form.hidden_tag() }}
         <table>
             <tr>
                 <th colspan="2"><h4>{{form.question.data | safe }}</h4></th>
             </tr>
             <tr>
+                <th colspan="2"></th>
             </tr>
             <tr>
                 <td><div class="button-spacing">
-                        {{ form.button1(class="btn btn-primary btn-lg fixed-size", label=button_names[0], onclick="delayButtonClick(this)") }}
+                        {{ form.button1(class="btn btn-primary btn-lg fixed-size", label=button_names[0]) }}
                     </div>
                 </td>
                 <td>
                     <div class="button-spacing">
-                        {{ form.button2(class="btn btn-primary btn-lg fixed-size", label=button_names[1]) }}
+                        {{ form.button2(class="btn btn-primary btn-lg fixed-size") }}
+                        <!-- class="btn btn-primary btn-lg fixed-size", label=button_names[1] -->
                     </div>
                 </td>
             </tr>
@@ -50,14 +53,42 @@
     </form>
 
     <script>
-        // Function to disable and then re-enable the button after a delay
-        function delayButtonClick(button) {
-            button.disabled = true; // Disable the button
-            setTimeout(function () {
-                button.disabled = false; // Re-enable the button after 1000 milliseconds (1 second)
-            }, 1000);
-        }
-    </script>
 
+        document.getElementById("button1").addEventListener("click", function () {
+            button1.disabled = true;
+            button2.disabled = true;
+
+            console.log(button1.disabled)
+            console.log('button1.disabled')
+            setTimeout(function () {
+                button1.disabled = false; // Enable the button after the delay
+                button2.disabled = false;
+                console.log(button2.disabled)
+                console.log('button1.enabled')
+                document.getElementById("clicked_button").value = "{{ form.button1.label.text }}";
+                document.getElementById("myForm").submit();
+
+            }, 1500);
+        });
+        
+
+        document.getElementById("button2").addEventListener("click", function () {
+            button1.disabled = true;
+            button2.disabled = true;
+
+            console.log(button2.disabled)
+            console.log('button2.disabled')
+            setTimeout(function () {
+                button1.disabled = false; // Enable the button after the delay
+                button2.disabled = false;
+                console.log(button2.disabled)
+                console.log('button2.enabled')
+                document.getElementById("clicked_button").value = "{{ form.button2.label.text }}";
+                document.getElementById("myForm").submit();
+
+            }, 1500);
+        });
+
+    </script>
 
 {% endblock %}

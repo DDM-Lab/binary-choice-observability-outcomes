@@ -27,13 +27,13 @@
         table {
             /*border-collapse: collapse;*/
             border-collapse: separate; /* Use 'separate' to enable border spacing */
-            border-spacing: 0 20px; /* Adjust the spacing values as needed */
-            /*border: 1px solid #ccc;*/
+            border-spacing: 0 10px; /* Adjust the spacing values as needed */
+            border: 1px solid #ccc;
             width: 800px; /* Set the width of the table */
             table-layout: fixed; /* Ensure fixed table layout */
         }
         th, td {
-            /*border: 1px solid #ccc;*/
+            border: 1px solid #ccc;
             padding: 10px;
             text-align: center;
         }
@@ -45,14 +45,20 @@
         }
 
         /* Set fixed heights for each row */
-        tr:nth-child(1) { height: 40px; } /* First row height */
-        tr:nth-child(2) { height: 20px; } /* Second row height */
+        tr:nth-child(1) { height: 30px; } /* First row height */
+        tr:nth-child(2) { height: 5px; } /* Second row height */
         tr:nth-child(3) { height: 70px; } /* Third row height */
         tr:nth-child(4) { height: 80px; } /* Fourth row height */
         tr:nth-child(2) { height: 40px; } /* Second row height */
 
         .text-box {
             border: 1px solid #000; /* Border style (1px solid black in this example) */
+            padding: 10px; /* Padding inside the box */
+            width: 100%; /* Match the width of the <td> */
+        }
+
+        .text-box-empty {
+            /*border: 1px solid #000;  Border style (1px solid black in this example) */
             padding: 10px; /* Padding inside the box */
             width: 100%; /* Match the width of the <td> */
         }

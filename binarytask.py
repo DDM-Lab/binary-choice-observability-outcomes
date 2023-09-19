@@ -46,7 +46,7 @@ def testing(mturk_id=None):
         response = render_template('testing.html', mturk_id=mturk_id, form=form)
     else:
         choice = form.choice.data
-        session[mturk_id] = choice
+        session[f"{mturk_id}_condition"] = choice
         response = make_response(redirect(url_for('home.home', mturk_id=mturk_id)))
 
     return response
@@ -74,6 +74,7 @@ def home(mturk_id=None):
             if request.method == 'POST':
 
                 condition = request.form.get('condition')
+                session.pop(f"{mturk_id}_condition", None)
 
                 user_id = generate_new_user_id()
                 ipaddress = request.remote_addr
@@ -121,7 +122,7 @@ def home(mturk_id=None):
 
                 
                 #condition = choose_balanced_condition(available_conditions)
-                condition = session.get(mturk_id, None)
+                condition = session.get(f"{mturk_id}_condition", None)
 
 
 
@@ -192,14 +193,18 @@ def task(mturk_id=None):
         form.button2.label.text = button_names[1]
         
         if trialModel == 0:
-            form.dynamic_text_Feedback.data = f"<p> </p><p> </p>"
-            form.dynamic_text_Cue.data = f"<p> </p>"
+            if '_FF' in condition:
+                form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
+            else:
+                form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p></div>"
+
+            form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p></div>"
 
         if timeOFAttentionCheck == False:
             form.question.data = "Please pick one of the buttons below."
         
         if request.method == 'POST' and form.validate_on_submit():
-            button_clicked = button_names[0] if form.button1.data else button_names[1]
+            button_clicked = button_names[0] if button_names[0] == form.clicked_button.data else button_names[1]
             button_side = 'Left' if button_clicked == button_names[0] else 'Right'
 
             form.question.data = "Please pick one of the buttons below."
@@ -220,10 +225,10 @@ def task(mturk_id=None):
                 points +=userOutcome
 
                 if "_FF" in condition:
-                    form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 120px; text-align: justify;'>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p>\
-                <p style='text-indent: 120px; text-align: justify;'>The choice you didn't pick was: <b>{notuserChoice}</b> and its outcome was: <b>{notuserOutcome}</b></p></div>"
+                    form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p>\
+                <p style='text-indent: 140px; text-align: justify;'>The choice you didn't pick was: <b>{notuserChoice}</b> and its outcome was: <b>{notuserOutcome}</b></p></div>"
                 else:
-                    form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 120px; text-align: justify;'>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p><p> </p></div>"
+                    form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p><p> </p></div>"
 
                 if "NUPIBL_" not in condition:## IBL model tracing the user
                     participants_pool[mturk_id].runFitModel(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
@@ -238,12 +243,12 @@ def task(mturk_id=None):
                     timeOFAttentionCheck=True
                     update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
                     form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att1O}</b>.</span>"
-                    form.dynamic_text_Cue.data = f"<p> </p>"
+                    form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p></div>"
                 elif trialModel + 1 == att2T and att2C is None:
                     timeOFAttentionCheck=True
                     update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
                     form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att2O}</b>.</span>"
-                    form.dynamic_text_Cue.data = f"<p> </p>"
+                    form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p></div>"
 
 
                 #### END Mesages to be shown in the next play ####
@@ -272,13 +277,13 @@ def task(mturk_id=None):
                 timeOFAttentionCheck=False
                 update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=False)
                 update_attentionCheck(mturk_id, 1, button_clicked)
-                form.dynamic_text_Feedback.data = f"<p> </p><p> </p>"
+                form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
                 
             elif trialModel == att2T and timeOFAttentionCheck:
                 timeOFAttentionCheck=False
                 update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=False)
                 update_attentionCheck(mturk_id, 2, button_clicked)
-                form.dynamic_text_Feedback.data = f"<p> </p><p> </p>"
+                form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
 
                 if att1C != att1O and button_clicked != att2O:
                     participants_pool[mturk_id].save_all_data_to_files("excluded")
@@ -292,28 +297,30 @@ def task(mturk_id=None):
                     return response
             
                 
-
+            print(f"Trial of the Model = {trialModel}")
             #if trialModel > 9 and ("_NIC_" not in condition) and ((trialModel + 1 != att1T and att1C is None) or (trialModel + 1 != att2T and att2C is None)):
-            if trialModel > 9 and ("_NIC_" not in condition) and timeOFAttentionCheck == False:
-                proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel-1)  # analyse the last 10 elements
-                dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1)
+            if trialModel >= 9 and ("_NIC_" not in condition) and timeOFAttentionCheck == False:
+                proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel)  # analyse the last 10 elements
+                dynamicThreshold = getUserModelThreshold(mturk_id, trialModel)
+
+                personalized_ACC, general_ACC = get_acc(mturk_id, trialModel)
 
                 if bestproportion is not None:
                     if 'NUPIBL_' in condition:## get the model accuracy for maximization of choices
-                        acc_value = get_acc(mturk_id, trialModel - 1, tracing=False)
+                        acc_value = general_ACC
                         general_ACC=acc_value
                     else:## get the model accuracy for syncronizing with the user choices
-                        acc_value = get_acc(mturk_id, trialModel - 1, tracing=True)
+                        acc_value = personalized_ACC
                         personalized_ACC = acc_value
 
                     if acc_value <= dynamicThreshold:
-                        print(f"Accuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
-                        form.dynamic_text_Cue.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Relative Benefits:</b></p><p style='text-indent: 120px; text-align: justify;'>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p></div>"
+                        print(f"Accuracy for {mturk_id}, Trial {trialModel}: {acc_value}")
+                        form.dynamic_text_Cue.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Relative Benefits:</b></p><p style='text-indent: 140px; text-align: justify;'>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p></div>"
                     else:
                         print(f"Acc above threshold {acc_value}")
-                        form.dynamic_text_Cue.data = f"<p> </p>"
+                        form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p></div>"
             else:
-                form.dynamic_text_Cue.data = f"<p> </p>"
+                form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p></div>"
 
 
 
@@ -333,13 +340,18 @@ def thank_you(mturk_id=None):
 
     # Clear the user_id cookie by setting its expiration time to a past value
     response = make_response(render_template('thank_you.html', points=points, mturk_id=mturk_id))
-    #response.set_cookie('user_id', '', expires=0)
+
+    session.pop(mturk_id, None)
+
     return response
 
 @attention_failed_bp.route('/attention_failed/<mturk_id>')
 def attention_check_failed(mturk_id=None):
 
     external_url = f"https://your-qualtrics-url.com?worker_id={mturk_id}"
+
+    session.pop(mturk_id, None)
+    
     return redirect(external_url)
 
 
@@ -624,7 +636,7 @@ def get_user_details(mturk_id):
         return None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None
 
 
-def get_acc(mturk_id, trial, tracing):
+def get_acc(mturk_id, trial):
     try:
         acc = IBLdata_Model.query.filter_by(mturkID=mturk_id, trial=trial).first()
         
@@ -637,10 +649,8 @@ def get_acc(mturk_id, trial, tracing):
         for ac in acc2:
             print(f"trial: {ac.trial}, modelAcc_Sync: {ac.modelAcc_Sync}, modelAcc_Max: {ac.modelAcc_Max}")
         
-        if tracing:
-            return acc.modelAcc_Sync
-        else:
-            return acc.modelAcc_Max
+        return acc.modelAcc_Sync, acc.modelAcc_Max
+        
     except Exception as e:
         print(f"Error retrieving modelAcc: {e}")
         return None

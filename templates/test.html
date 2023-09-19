@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+   <head>
+      <meta charset="UTF-8">
+      <title>wtforms-fetch-example</title>
+   </head>
+   <body>
+        <p> TESTING </p>
+      <form id="example-form" action="{{ url_for('index') }}" method="post">
+         {{ form.hidden_tag() }}
+
+         <input type="hidden" name="clicked_button" id="clicked_button" value="">
+
+
+         {{ form.button1() }}
+         {{ form.button2() }}
+         <br>
+         <p>Dynamic Text Feedback: <span id="dynamic-feedback">{{ form.dynamic_text_Feedback.data }}</span></p>
+
+
+      </form>
+    <script>
+
+        document.getElementById("button2").addEventListener("click", function () {
+            button1.disabled = true;
+            button2.disabled = true;
+
+            console.log(button2.disabled)
+            console.log('button2.disabled')
+            setTimeout(function () {
+                button1.disabled = false; // Enable the button after the delay
+                button2.disabled = false;
+                console.log(button2.disabled)
+                console.log('button2.enabled')
+                document.getElementById("clicked_button").value = "{{ form.button2.label.text }}";
+                document.getElementById("example-form").submit();
+
+            }, 1500);
+        });
+
+    </script>
+   </body>
+</html>
