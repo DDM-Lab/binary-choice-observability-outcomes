@@ -18,7 +18,7 @@
     <div style="font-size: 18px;" class="text-center">
         <span class="fw-bold">ACC model Sync:</span> {{ personalized_ModelACC }} <span class="fw-bold">ACC model Max:</span> {{ general_ModelACC }}
         <br>
-        <span class="fw-bold">BL A:</span> {{ blA }} <span class="fw-bold">BL B:</span> {{ blB }} <span class="fw-bold">Model Choice:</span> {{ modelC }}
+        <span class="fw-bold">BV A:</span> {{ blA }} <span class="fw-bold">BV B:</span> {{ blB }} <span class="fw-bold">Model Choice:</span> {{ modelC }}
     </div>
 
      <form method="POST" action="{{ url_for('task.task', mturk_id=mturk_id) }}" id="myForm" class="container mt-3"> 
@@ -35,7 +35,7 @@
             </tr>
             <tr>
                 <td><div class="button-spacing">
-                        {{ form.button1(class="btn btn-primary btn-lg fixed-size", label=button_names[0]) }}
+                        {{ form.button1(class="btn btn-primary btn-lg fixed-size") }}
                     </div>
                 </td>
                 <td>
@@ -90,7 +90,7 @@
                 document.getElementById("clicked_button").value = "{{ form.button2.label.text }}";
                 document.getElementById("myForm").submit();
 
-            }, 500);
+            }, 1500);
         });
 
     </script>
