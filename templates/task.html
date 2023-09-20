@@ -17,11 +17,15 @@
 
     <div style="font-size: 18px;" class="text-center">
         <span class="fw-bold">ACC model Sync:</span> {{ personalized_ModelACC }} <span class="fw-bold">ACC model Max:</span> {{ general_ModelACC }}
+        <br>
+        <span class="fw-bold">BL A:</span> {{ blA }} <span class="fw-bold">BL B:</span> {{ blB }} <span class="fw-bold">Model Choice:</span> {{ modelC }}
     </div>
 
      <form method="POST" action="{{ url_for('task.task', mturk_id=mturk_id) }}" id="myForm" class="container mt-3"> 
-
         {{ form.hidden_tag() }}
+
+        <input type="hidden" name="clicked_button" id="clicked_button" value="">
+
         <table>
             <tr>
                 <th colspan="2"><h4>{{form.question.data | safe }}</h4></th>
@@ -86,7 +90,7 @@
                 document.getElementById("clicked_button").value = "{{ form.button2.label.text }}";
                 document.getElementById("myForm").submit();
 
-            }, 1500);
+            }, 500);
         });
 
     </script>

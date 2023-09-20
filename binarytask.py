@@ -193,6 +193,7 @@ def task(mturk_id=None):
         form.button2.label.text = button_names[1]
         
         if trialModel == 0:
+            button_clicked = None
             if '_FF' in condition:
                 form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
             else:
@@ -300,10 +301,16 @@ def task(mturk_id=None):
             print(f"Trial of the Model = {trialModel}")
             #if trialModel > 9 and ("_NIC_" not in condition) and ((trialModel + 1 != att1T and att1C is None) or (trialModel + 1 != att2T and att2C is None)):
             if trialModel >= 9 and ("_NIC_" not in condition) and timeOFAttentionCheck == False:
-                proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel)  # analyse the last 10 elements
-                dynamicThreshold = getUserModelThreshold(mturk_id, trialModel)
 
-                personalized_ACC, general_ACC = get_acc(mturk_id, trialModel)
+                if (trialModel == att1T and att1C is None) or (trialModel == att2T and att2C is None):
+                    proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel-1)  # analyse the last 10 elements
+                    dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1)
+                    personalized_ACC, general_ACC = get_acc(mturk_id, trialModel-1)
+                else:
+                    proportion, bestproportion, notbestproportion = getProportionLastOptions(mturk_id, trialModel)  # analyse the last 10 elements
+                    dynamicThreshold = getUserModelThreshold(mturk_id, trialModel)
+                    personalized_ACC, general_ACC = get_acc(mturk_id, trialModel)
+
 
                 if bestproportion is not None:
                     if 'NUPIBL_' in condition:## get the model accuracy for maximization of choices
@@ -314,7 +321,11 @@ def task(mturk_id=None):
                         personalized_ACC = acc_value
 
                     if acc_value <= dynamicThreshold:
-                        print(f"Accuracy for {mturk_id}, Trial {trialModel}: {acc_value}")
+                        if (trialModel == att1T and att1C is None) or (trialModel == att2T and att2C is None):
+                            print(f"Accuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
+                        else:
+                            print(f"Accuracy for {mturk_id}, Trial {trialModel}: {acc_value}")
+                        
                         form.dynamic_text_Cue.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Relative Benefits:</b></p><p style='text-indent: 140px; text-align: justify;'>Option <b>{bestproportion}</b> was better than option <b>{notbestproportion}</b> {proportion} times in the last trials.</p></div>"
                     else:
                         print(f"Acc above threshold {acc_value}")
@@ -323,13 +334,17 @@ def task(mturk_id=None):
                 form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p></div>"
 
 
-
-
+        if (trialModel == att1T and att1C is None and timeOFAttentionCheck==False) or (trialModel == att2T and att2C is None and timeOFAttentionCheck==False) or button_clicked is None:
+            blendedV_A= None
+            blendedV_B= None
+            model_C = None
+        else:
+            blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
 
         return render_template('task.html', mturk_id=mturk_id, form=form, currentRound=current_round, currentTrial=current_trial,
                                                     totalRounds=totalRounds, totalTrials=totalTrials, button_names=button_names,
                                                     user_id=user_id, participant_data=participant_data,
-                                                    condition=condition, agent=participants_pool[mturk_id].agent, general_ModelACC=general_ACC, personalized_ModelACC=personalized_ACC, points=points)
+                                                    condition=condition, agent=participants_pool[mturk_id].agent, general_ModelACC=general_ACC, personalized_ModelACC=personalized_ACC, points=points, blA=blendedV_A, blB=blendedV_B, modelC=model_C)
     else:
         return render_template('no_mturk.html')
 
@@ -389,7 +404,6 @@ def reset_and_redirect():
     for cookie_name in cookies_to_clear:
         response.set_cookie(cookie_name, '', expires=0)
     return response
-
 
 
 def getProportionLastOptions(mturk_id, trial_number):
@@ -460,66 +474,6 @@ def getProportionLastOptions(mturk_id, trial_number):
         count = countB
 
     return f"{count}/10", bestproportion, notbestproportion
-
-
-        
-
-
-
-
-""" def saveDataToFile():
-    
-    mturk_id = task_bp.config['mturk_id']
-
-    file_path = os.path.join(task_bp.config['file_location'], task_bp.config[mturk_id +'condition'])
-    if not os.path.exists(file_path):
-        os.makedirs(file_path)
-        
-    file_path = os.path.join(file_path, f"{task_bp.config[mturk_id +'condition']}.csv")
-
-	# Split the header and data rows
-    header = task_bp.config[mturk_id +'data'][0].split(';')
-    rows = [row.split(';') for row in task_bp.config[mturk_id +'data'][1:]]
-
-	# Create a DataFrame from the rows with the header
-    df = pd.DataFrame(rows, columns=header)
-    
-    if not os.path.exists(file_path):
-		# If the file doesn't exist, write DataFrame with header
-        df.to_csv(file_path)
-    else:
-		# If the file exists, append DataFrame without writing header
-        df.to_csv(file_path, mode='a', header=False) """
-
-""" def saveBehaviorToFile(accUser, behaviorUser):
-
-    mturk_id = task_bp.config['mturk_id']
-
-    acc_headers = [f"Acc_{i}" for i in range(10, task_bp.config['TRIALS']+1)]
-
-    data_dict = {
-		"MturkID": task_bp.config['mturk_id'],
-		"ParticipantID": task_bp.config[mturk_id +'user_id'],
-		"Condition": task_bp.config[mturk_id +'condition'],
-		**{acc_header: acc for acc_header, acc in zip(acc_headers, accUser)},
-		"UserMaxRate_beforeHalf": behaviorUser[0],
-		"UserMaxRate_afterHalf": behaviorUser[1],
-		"UserTypeBehavior": behaviorUser[2]
-	}
-
-    print(data_dict)
-
-    df = pd.DataFrame(data_dict, index=[0])
-    file_path = os.path.join(task_bp.config[mturk_id +'file_location'], task_bp.config[mturk_id +'condition'], f"_usersAccMaxRateBehavior.csv")
-    if not os.path.exists(file_path):
-		# If the file doesn't exist, write DataFrame with header
-        df.to_csv(file_path, index=False)
-    else:
-		# If the file exists, append DataFrame without writing header
-        df.to_csv(file_path, mode='a', header=False, index=False)
- """
-
-
 
 
 def add_new_user_details(datetime_value, mturk_id, participant_id, ip_address, condition, button_names, 
@@ -656,6 +610,56 @@ def get_acc(mturk_id, trial):
         return None
     
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def getModelDetails(mturk_id, trial):
+    try:
+        blA=0
+        blB=0
+        choice=""
+        
+        modelDatas1 = IBLdata_Model.query.filter_by(mturkID=mturk_id).all()
+        
+        modelDatas = IBLdata_Model.query.filter_by(mturkID=mturk_id, trial=trial).all()
+        
+        modelData = db.session.query(IBLdata_Model.trial, IBLdata_Model.modelChoice, 
+                                            IBLdata_Model.option, IBLdata_Model.blendedValue).filter(
+                                                IBLdata_Model.mturkID == mturk_id, IBLdata_Model.trial == trial).distinct().order_by(
+                                                         IBLdata_Model.option).all()
+
+        for t,c,o,b in modelData:
+            if o=="A":
+                blA = b
+            else:
+                blB = b
+            choice = c
+        
+        print(f"trial: {t}, model choice: {choice}, blended value A: {blA}, blended value B: {blB}")
+        
+        return blA, blB, choice
+            
+    except Exception as e:
+        print(f"Error retrieving modelAcc: {e}")
+        return None
+    
 def getUserModelThreshold(mturk_id, trial):
     try:
         thresold_value = DynamicThreshold_Model.query.filter_by(mturkID=mturk_id, trial=trial).first()
