@@ -5,8 +5,8 @@
 {% block content %}
 
     <div class="position-absolute top-0 start-0" style="margin: 100px; font-size: 18px;">
-        <span class="fw-bold">Rounds:</span> <span id="rounds-counter">{{ currentRound }}</span>/{{ totalRounds }}
-        &nbsp;&nbsp;&nbsp;
+        <!-- <span class="fw-bold">Rounds:</span> <span id="rounds-counter">{{ currentRound }}</span>/{{ totalRounds }}
+        &nbsp;&nbsp;&nbsp; -->
         <span class="fw-bold">Trials:</span> <span id="trials-counter">{{ currentTrial }}</span>/{{ totalTrials }}
     </div>
 
@@ -62,13 +62,13 @@
             button1.disabled = true;
             button2.disabled = true;
 
-            console.log(button1.disabled)
-            console.log('button1.disabled')
+            //console.log(button1.disabled)
+            //console.log('button1.disabled')
             setTimeout(function () {
                 button1.disabled = false; // Enable the button after the delay
                 button2.disabled = false;
-                console.log(button2.disabled)
-                console.log('button1.enabled')
+                //console.log(button2.disabled)
+                //console.log('button1.enabled')
                 document.getElementById("clicked_button").value = "{{ form.button1.label.text }}";
                 document.getElementById("myForm").submit();
 
@@ -80,18 +80,28 @@
             button1.disabled = true;
             button2.disabled = true;
 
-            console.log(button2.disabled)
-            console.log('button2.disabled')
+            //console.log(button2.disabled)
+            //console.log('button2.disabled')
             setTimeout(function () {
                 button1.disabled = false; // Enable the button after the delay
                 button2.disabled = false;
-                console.log(button2.disabled)
-                console.log('button2.enabled')
+                //console.log(button2.disabled)
+                //console.log('button2.enabled')
                 document.getElementById("clicked_button").value = "{{ form.button2.label.text }}";
                 document.getElementById("myForm").submit();
 
             }, 1500);
         });
+
+        var message1 = "ACC model Sync: {{ personalized_ModelACC }} ACC model Max: {{ general_ModelACC }}";
+        var message2 = "BV A: {{ blA }} BV B: {{ blB }} Model Choice: {{ modelC }}";
+        
+        // Log the message to the browser console
+        console.log(message1);
+        console.log(message2);
+
+        console.log("modelWasSyncUser = {{message3}}");
+        console.log("modelChooseMax = {{message4}}");
 
     </script>
 

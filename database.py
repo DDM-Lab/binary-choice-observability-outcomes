@@ -18,8 +18,6 @@ class UserDetails_Model(db.Model):
     outcome_risky_high = db.Column(db.Integer)
 
     trialModel = db.Column(db.Integer)
-    currentRound = db.Column(db.Integer)
-    currentTrial = db.Column(db.Integer)
 
     att1_trial = db.Column(db.Integer)
     att1_option = db.Column(db.String(50))
@@ -37,29 +35,27 @@ class UserDetails_Model(db.Model):
     user_behavior_entries = db.relationship('UserBehavior_Model', back_populates='user_detail')
     dynamic_threshold_entries = db.relationship('DynamicThreshold_Model', back_populates='user_detail')
 
-    def __init__(self, Datetime, MturkID, ParticipantID, IpAddress, Condition, Button_names, NonStationaryPosition, 
-                 Outcome_risky_high, TrialModel,CurrentRound,CurrentTrial, Att1_trial, Att1_option, Att1_choice, 
-                 Att2_trial, Att2_option, Att2_choice, Time_att, Points):
-        self.datetime = Datetime
-        self.mturkID = MturkID
-        self.participantID = ParticipantID
-        self.ipAddress = IpAddress
-        self.condition = Condition
-        self.button_names = Button_names
-        self.nonStationaryPosition = NonStationaryPosition
-        self.outcome_risky_high = Outcome_risky_high
-        self.trialModel = TrialModel
-        self.currentRound = CurrentRound
-        self.currentTrial = CurrentTrial
 
-        self.att1_trial = Att1_trial
-        self.att1_option = Att1_option
-        self.att1_choice = Att1_choice
-        self.att2_trial = Att2_trial
-        self.att2_option = Att2_option
-        self.att2_choice = Att2_choice
-        self.time_att_questions = Time_att
-        self.points = Points
+    def __init__(self, MturkID, ParticipantID, IpAddress, Condition, Button_names, NonStationaryPosition, 
+                    Outcome_risky_high, TrialModel, Att1_trial, Att1_option, Att1_choice, 
+                    Att2_trial, Att2_option, Att2_choice, Time_att, Points):
+            self.datetime = datetime.now()
+            self.mturkID = MturkID
+            self.participantID = ParticipantID
+            self.ipAddress = IpAddress
+            self.condition = Condition
+            self.button_names = Button_names
+            self.nonStationaryPosition = NonStationaryPosition
+            self.outcome_risky_high = Outcome_risky_high
+            self.trialModel = TrialModel
+            self.att1_trial = Att1_trial
+            self.att1_option = Att1_option
+            self.att1_choice = Att1_choice
+            self.att2_trial = Att2_trial
+            self.att2_option = Att2_option
+            self.att2_choice = Att2_choice
+            self.time_att_questions = Time_att
+            self.points = Points
 
 class UserData_Model(db.Model):
     __tablename__ = 'user_data'
@@ -76,11 +72,14 @@ class UserData_Model(db.Model):
     userChoosedMaxChoice = db.Column(db.Integer)
     userAcc = db.Column(db.Float)
     userAcc_STD = db.Column(db.Float)
+    experienceEV_A = db.Column(db.Float)
+    experienceEV_B = db.Column(db.Float)
+
 
     # Establish relationship with UserDetails_Model
     user_detail = relationship('UserDetails_Model', back_populates='user_acc_entries')
 
-    def __init__(self, MturkID, Trial, UserChoice, StatOutcome, NonStatOutcome, ProbStat, ProbNonStat, UserChoosedMaxChoice, UserAcc, UserAcc_STD):
+    def __init__(self, MturkID, Trial, UserChoice, StatOutcome, NonStatOutcome, ProbStat, ProbNonStat, UserChoosedMaxChoice, UserAcc, UserAcc_STD, EEV_A, EEV_B):
         self.datetime = datetime.now()
         self.mturkID = MturkID
         self.trial = Trial
@@ -92,6 +91,8 @@ class UserData_Model(db.Model):
         self.userChoosedMaxChoice = UserChoosedMaxChoice
         self.userAcc = UserAcc
         self.userAcc_STD = UserAcc_STD
+        self.experienceEV_A = EEV_A
+        self.experienceEV_B = EEV_B
 
 class IBLdata_Model(db.Model):
     __tablename__ = 'ibl_data'

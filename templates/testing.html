@@ -9,6 +9,17 @@
 
         <br><br>
 
+        <h3>Conditions available and manipulations:</h3>
+        
+        <ul>
+            <li>IBL tracing & Increasing outcome & Partial Feedback & Intervention & Fix thresold</li>
+            <li>IBL general & Increasing outcome & Partial Feedback & Intervention & Fix thresold</li>
+            <li>No IBL model & Increasing outcome & Partial Feedback & No Intervention & No thresold</li>
+            <li>IBL tracing & Decreasing outcome & Partial Feedback & Intervention & Fix thresold</li>
+            <li>IBL general & Decreasing outcome & Partial Feedback & Intervention & Fix thresold</li>
+            <li>No IBL model & Decreasing outcome & Partial Feedback & No Intervention & No thresold</li>
+        </ul>
+
         <form method="POST" action="{{ url_for('testing.testing', mturk_id=mturk_id) }}">
             {{ form.hidden_tag() }}
 
