@@ -43,10 +43,10 @@ def testing(mturk_id=None):
 
     if request.method == 'GET':
         available_conditions = [('UPIBL_DCI_PDF_IC_FP','IBL tracing Inc Partial Feedback'), 
-                                ('NUPIBL_DCI_PDF_IC_FP', 'IBL general Inc Partial Feedback'), 
+                                #('NUPIBL_DCI_PDF_IC_FP', 'IBL general Inc Partial Feedback'), 
                                 ('NUP_DCI_PDF_NIC_FP', 'NO IBL Inc Partial Feedback'),
                                 ('UPIBL_DCD_PDF_IC_FP', 'IBL tracing Dec Partial Feedback'), 
-                                ('NUPIBL_DCD_PDF_IC_FP', 'IBL general Dec Partial Feedback'),
+                                #('NUPIBL_DCD_PDF_IC_FP', 'IBL general Dec Partial Feedback'),
                                 ('NUP_DCD_PDF_NIC_FP', 'NO IBL Dec Partial Feedback')]  # List of available conditions
         form.choice.choices = available_conditions
         response = render_template('testing.html', mturk_id=mturk_id, form=form)
@@ -123,10 +123,10 @@ def home(mturk_id=None):
                 return response
             else:
                 available_conditions = ['UPIBL_DCI_PDF_IC_FP', 
-                                        'NUPIBL_DCI_PDF_IC_FP', 
+                                        #'NUPIBL_DCI_PDF_IC_FP', 
                                         'NUP_DCI_PDF_NIC_FP', 
                                         'UPIBL_DCD_PDF_IC_FP', 
-                                        'NUPIBL_DCD_PDF_IC_FP',
+                                        #'NUPIBL_DCD_PDF_IC_FP',
                                         'NUP_DCD_PDF_NIC_FP']  # List of available conditions
 
                 
@@ -158,6 +158,7 @@ def task(mturk_id=None):
         personalized_ACC = "-"
         message1 = "-"
         message2  = "-"
+        message3  = "-"
         blendedV_A= "-"
         blendedV_B= "-"
         model_C = "-"
@@ -211,8 +212,8 @@ def task(mturk_id=None):
                 probStat = round(random.random(), 3)
                 probNonStat = round(random.random(), 3)
 
-                outcomeStat = 0 if probStat <= 0.5 else 500
-                outcomeNonStat = 0 if probNonStat <= 0.5 else dynamicOutcome
+                outcomeStat = 1 if probStat <= 0.5 else 500
+                outcomeNonStat = 1 if probNonStat <= 0.5 else dynamicOutcome
 
                 userOutcome = outcomeStat if button_clicked == 'A' else outcomeNonStat
                 notuserChoice = 'B' if button_clicked == 'A' else 'A'
