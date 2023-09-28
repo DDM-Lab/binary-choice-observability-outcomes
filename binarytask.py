@@ -370,7 +370,7 @@ def task(mturk_id=None):
         return render_template('task.html', mturk_id=mturk_id, form=form, currentTrial=current_trial,
                                     totalTrials=totalTrials, condition=condition,
                                     general_ModelACC=general_ACC, personalized_ModelACC=personalized_ACC, 
-                                    points=points, blA=blendedV_A, blB=blendedV_B, modelC=model_C, message3=message1, message4=message2)
+                                    points=points, blA=blendedV_A, blB=blendedV_B, modelC=model_C, message3=message1, message4=message2, message5 = message3)
         """ return render_template('task.html', mturk_id=mturk_id, form=form, currentRound=current_round, currentTrial=current_trial,
                                                     totalRounds=totalRounds, totalTrials=totalTrials, button_names=button_names,
                                                     user_id=user_id, participant_data=participant_data,
@@ -437,9 +437,11 @@ def getEEV_Values(mturk_id, trial):
     except Exception as e:
         print(f"Error retrieving user details: {e}")
         #return None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None
-        return None, None, None, None, None, None, None, None, None, None, None, None, None
+        return None, None
 
-    return eev_a, eev_b
+    return f"eev_a={eev_a}, eev_b = {eev_b}"
+
+
 def generate_user_id():
     user_id = str(uuid.uuid4())
     user_id = user_id.replace('-', '')  # Remove dashes from UUID
