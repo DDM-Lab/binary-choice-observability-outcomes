@@ -117,7 +117,7 @@ class IBL_Model:
                 if '_PDF_' in self.condition:
                     self.saveUserModelThreshold(modelACC_Sync, userSTD, 0.6)
                 else:
-                    self.saveUserModelThreshold(modelACC_Sync, userSTD, (0.6 + userSTD))
+                    self.saveUserModelThreshold(modelACC_Sync, userSTD, round(0.6 + userSTD,3))
 
             self.trial += 1
             self.update_trial_RiskyOutcome_for_mturkID()
@@ -222,7 +222,7 @@ class IBL_Model:
                 if '_PDF_' in self.condition:
                     self.saveUserModelThreshold(modelACC_Max, userSTD, 0.6)
                 else:
-                    self.saveUserModelThreshold(modelACC_Max, userSTD, (0.6 + userSTD))
+                    self.saveUserModelThreshold(modelACC_Max, userSTD, round(0.6 + userSTD,3))
 
             self.trial += 1
             self.update_trial_RiskyOutcome_for_mturkID()
@@ -277,7 +277,7 @@ class IBL_Model:
                 """if '_PDF_' in self.condition:
                     self.saveUserModelThreshold(modelACC_Max, userSTD, 0.6)
                 else:
-                    self.saveUserModelThreshold(modelACC_Max, userSTD, (0.6 + userSTD))
+                    self.saveUserModelThreshold(modelACC_Max, userSTD, round(0.6 + userSTD,3))
  """
             self.trial += 1
             self.update_trial_RiskyOutcome_for_mturkID()
@@ -296,21 +296,14 @@ class IBL_Model:
 
         if self.trial < 11:
             start_trial = 1
-
-            ev_a = [value for key, value in self.experiencedEV_A.items() if start_trial <= key <= end_trial]
-            ev_b = [value for key, value in self.experiencedEV_B.items() if start_trial <= key <= end_trial]
-
-            eevA = round(np.sum(ev_a)/(self.trial+1), 3) if len(self.experiencedEV_A) > 0 else 0
-            eevB = round(np.sum(ev_b)/(self.trial+1), 3) if len(self.experiencedEV_B) > 0 else 0
-
         else:
             start_trial = self.trial - 9
 
-            ev_a = [value for key, value in self.experiencedEV_A.items() if start_trial <= key <= end_trial]
-            ev_b = [value for key, value in self.experiencedEV_B.items() if start_trial <= key <= end_trial]
+        ev_a = [value for key, value in self.experiencedEV_A.items() if start_trial <= key <= end_trial]
+        ev_b = [value for key, value in self.experiencedEV_B.items() if start_trial <= key <= end_trial]
 
-            eevA = round(np.sum(ev_a)/10, 3) if len(self.experiencedEV_A) > 0 else 0
-            eevB = round(np.sum(ev_b)/10, 3) if len(self.experiencedEV_B) > 0 else 0
+        eevA = round(round(np.mean(ev_a), 3)) if len(ev_a) > 0 else None
+        eevB = round(round(np.mean(ev_b), 3)) if len(ev_b) > 0 else None
 
         print(f"EEV_A = {ev_a}")
         print(f"EEV_B = {ev_b}")
@@ -620,7 +613,7 @@ class IBL_Model:
 
 
             parent_folder = "/var/www/html/binarytask-data-115059342522"
-            parent_folder = "GameData"
+            #parent_folder = "GameData"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":

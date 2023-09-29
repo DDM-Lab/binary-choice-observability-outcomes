@@ -42,12 +42,12 @@ def testing(mturk_id=None):
     form = DropdownForm(mturk_id=mturk_id)
 
     if request.method == 'GET':
-        available_conditions = [('UPIBL_DCI_PDF_IC_FP','IBL tracing Inc Partial Feedback'), 
+        available_conditions = [('UPIBL_DCI_NPD_IC_FP','IBL tracing Inc Partial Feedback'), 
                                 #('NUPIBL_DCI_PDF_IC_FP', 'IBL general Inc Partial Feedback'), 
-                                ('NUP_DCI_PDF_NIC_FP', 'NO IBL Inc Partial Feedback'),
-                                ('UPIBL_DCD_PDF_IC_FP', 'IBL tracing Dec Partial Feedback'), 
+                                ('NUP_DCI_NPD_NIC_FP', 'NO IBL Inc Partial Feedback'),
+                                ('UPIBL_DCD_NPD_IC_FP', 'IBL tracing Dec Partial Feedback'), 
                                 #('NUPIBL_DCD_PDF_IC_FP', 'IBL general Dec Partial Feedback'),
-                                ('NUP_DCD_PDF_NIC_FP', 'NO IBL Dec Partial Feedback')]  # List of available conditions
+                                ('NUP_DCD_NPD_NIC_FP', 'NO IBL Dec Partial Feedback')]  # List of available conditions
         form.choice.choices = available_conditions
         response = render_template('testing.html', mturk_id=mturk_id, form=form)
     else:
@@ -122,12 +122,12 @@ def home(mturk_id=None):
 
                 return response
             else:
-                available_conditions = ['UPIBL_DCI_PDF_IC_FP', 
+                available_conditions = ['UPIBL_DCI_NPD_IC_FP', 
                                         #'NUPIBL_DCI_PDF_IC_FP', 
-                                        'NUP_DCI_PDF_NIC_FP', 
-                                        'UPIBL_DCD_PDF_IC_FP', 
+                                        'NUP_DCI_NPD_NIC_FP', 
+                                        'UPIBL_DCD_NPD_IC_FP', 
                                         #'NUPIBL_DCD_PDF_IC_FP',
-                                        'NUP_DCD_PDF_NIC_FP']  # List of available conditions
+                                        'NUP_DCD_NPD_NIC_FP']  # List of available conditions
 
                 
                 #condition = choose_balanced_condition(available_conditions)
@@ -329,9 +329,9 @@ def task(mturk_id=None):
 
                 print(f"EEVA = {eevA}, and EEVB = {eevB}")
 
-                if trialModel > 10 and timeOFAttentionCheck == False:
+                if trialModel >= 10 and timeOFAttentionCheck == False:
 
-                    if eevA is not None:
+                    if eevA is not None or eevB is not None:
                         if 'NUPIBL_' in condition:## get the model accuracy for maximization of choices
                             acc_value = general_ACC
                             #general_ACC=acc_value
@@ -339,16 +339,27 @@ def task(mturk_id=None):
                             acc_value = personalized_ACC
                             #personalized_ACC = acc_value
 
-                        if acc_value <= dynamicThreshold:
+                        if acc_value <= dynamicThreshold or '_NPD_' in condition:
                             if (trialModel == att1T and att1C is None) or (trialModel == att2T and att2C is None):
                                 print(f"Accuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
                             else:
                                 print(f"Accuracy for {mturk_id}, Trial {trialModel}: {acc_value}")
-                            
+
+                            if eevA is None:
+                                textEEVA = "has never been selected in the past 10 trials."
+                            else:
+                                textEEVA = f"in the past 10 trials has given you an average of {eevA} points."
+                                
+                            if eevB is None:
+                                textEEVB = "has never been selected in the past 10 trials."
+                            else:
+                                textEEVB = f"has given you an average of {eevB} points."
+
                             form.dynamic_text_Cue.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'>\
                             <b>Relative Benefits:</b></p><p style='text-indent: 140px; text-align: justify;'>\
-                            Option <b>A</b> in the past 10 trials has given you an average of {eevA} points.</p>\
-                            <p style='text-indent: 140px; text-align: justify;'>While option <b>B</b> has given you and average of {eevB} points.</p></div>"
+                            Option <b>A</b> {textEEVA}</p>\
+                            <p style='text-indent: 140px; text-align: justify;'>While option <b>B</b> {textEEVB}</p></div>"
+
                         else:
                             print(f"Acc above threshold {acc_value}")
                             form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
