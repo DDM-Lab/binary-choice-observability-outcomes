@@ -212,8 +212,8 @@ def task(mturk_id=None):
                 probStat = round(random.random(), 3)
                 probNonStat = round(random.random(), 3)
 
-                outcomeStat = 1 if probStat <= 0.5 else 500
-                outcomeNonStat = 1 if probNonStat <= 0.5 else dynamicOutcome
+                outcomeStat = 0 if probStat <= 0.5 else 500
+                outcomeNonStat = 0 if probNonStat <= 0.5 else dynamicOutcome
 
                 userOutcome = outcomeStat if button_clicked == 'A' else outcomeNonStat
                 notuserChoice = 'B' if button_clicked == 'A' else 'A'

@@ -30,8 +30,8 @@ class IBL_Model:
 
         self.agent.details = True
         self.agent.reset()
-        self.agent.populate('A', 1200)
-        self.agent.populate('B', 1200)
+        self.agent.populate('A', 1100)
+        self.agent.populate('B', 1100)
         self.TRIALS = totalTrials
 
         self.experiencedEV_A = {}
@@ -52,13 +52,23 @@ class IBL_Model:
 
 		# to mimic the behavior of the buttons with the options
 		# sometimes risky being on the rigth button sometimes risky being on the left
-		# A is Safe and B is Risky
+		# A is Risky Stationary and B is Risky Non-Stationary
             if self.nonStationaryPos == "Right":
+                if self.trial == 1:
+                    for i in range(2):
+                        choice = self.agent.choose(['A', 'B'])
+                        self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
+                        self.saveIBLBlendingValues(choice, userChoice, None, None,None, None)
                 choice = self.agent.choose(['A', 'B'])
             else:  # B is in the left side
+                if self.trial == 1:
+                    for i in range(2):
+                        choice = self.agent.choose(['B', 'A'])
+                        self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
+                        self.saveIBLBlendingValues(choice, userChoice, None, None,None, None)
                 choice = self.agent.choose(['B', 'A'])
 
-            seeDetailsLastElement = self.agent.details[-1]
+            #seeDetailsLastElement = self.agent.details[-1]
 
             if choice != userChoice:
                 modelWasSyncUser = 0
@@ -68,16 +78,16 @@ class IBL_Model:
                 self.agent.respond(outcome)
 
 			# Check Expected Value for each option and see if participant choosed the one with higer value or not
-            ev_Safe = (500*0.5) + (0*0.5)
-            ev_Risky = (self.outcome_risky_high*0.5) + (0*0.5)
+            ev_Static = (500*0.5) + (0*0.5)
+            ev_NonStatic = (self.outcome_risky_high*0.5) + (0*0.5)
 
-            if ev_Safe == ev_Risky:  # Safe and Risky had the higher expected value
+            if ev_Static == ev_NonStatic:  # Safe and Risky had the higher expected value
                 user_max_rate = 1  # regardless of the user choice is always maximizing
                 model_max_rate = 1
-            elif ev_Safe > ev_Risky: # Safe was the higher expected value
+            elif ev_Static > ev_NonStatic: # Safe was the higher expected value
                 user_max_rate = 1 if userChoice == 'A' else 0
                 model_max_rate = 1 if choice == 'A' else 0
-            elif ev_Risky > ev_Safe:  # Risky was the higher expected value
+            elif ev_NonStatic > ev_Static:  # Risky was the higher expected value
                 user_max_rate = 1 if userChoice == 'B' else 0
                 model_max_rate = 1 if choice == 'B' else 0
 
@@ -93,19 +103,17 @@ class IBL_Model:
             elif '_DCI_' in self.condition:
                 self.outcome_risky_high += 10
 
-            for details in seeDetailsLastElement:
-                op = details[f'BT_AB']
-                bv = round(details['blended'], 3)
-                for activation in details['activations']:
-                    opOut = activation['attributes'][0][1]  # gets utility
-                    bla = round(activation['base_level_activation'], 3)
-                    an = round(activation['activation_noise'], 3)
-                    a = round(activation['activation'], 3)
-                    rp = round(activation['retrieval_probability'], 3)
 
-                    self.saveIBLdata(None, None, None, None,
-                                            choice, userChoice, modelWasSyncUser, model_max_rate, op, opOut, bv,
-                                            bla, an, a, rp, ev_Safe, ev_Risky)
+
+
+
+
+            self.saveIBLBlendingValues(choice, userChoice, modelWasSyncUser, model_max_rate, ev_Static, ev_NonStatic)
+
+
+
+
+
 
             modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
             #print(f"Trial = {self.trial}, Model ACC Sync = {modelACC_Sync}, Model ACC Max = {modelACC_Max}, User ACC = {userACC}")
@@ -131,11 +139,6 @@ class IBL_Model:
 
 
 
-
-
-
-
-
     def runGeneralModel(self, userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat):
 
 
@@ -154,13 +157,24 @@ class IBL_Model:
 
 			# to mimic the behavior of the buttons with the options
 			# sometimes risky being on the rigth button sometimes risky being on the left
-			# A is Safe and B is Risky
+			# A is Risky Stationary and B is Risky Non-Stationary
+           
             if self.nonStationaryPos == "Right":
+                if self.trial == 1:
+                    for i in range(2):
+                        choice = self.agent.choose(['A', 'B'])
+                        self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
+                        self.saveIBLBlendingValues(choice, userChoice, None, None,None, None)
                 choice = self.agent.choose(['A', 'B'])
-            else:  # B
+            else:  # B is in the left side
+                if self.trial == 1:
+                    for i in range(2):
+                        choice = self.agent.choose(['B', 'A'])
+                        self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
+                        self.saveIBLBlendingValues(choice, userChoice, None, None,None, None)
                 choice = self.agent.choose(['B', 'A'])
 
-            seeDetailsLastElement = self.agent.details[-1]
+            #seeDetailsLastElement = self.agent.details[-1]
 
             if choice == 'A':
                 self.agent.respond(outcomeStat)
@@ -198,7 +212,7 @@ class IBL_Model:
                 self.outcome_risky_high += 10
 
 			
-            for details in seeDetailsLastElement:
+            """ for details in seeDetailsLastElement:
                 op = details[f'BT_AB']
                 bv =  round(details['blended'], 3)
                 for activation in details['activations']:
@@ -210,7 +224,9 @@ class IBL_Model:
 
                     self.saveIBLdata(outcomeStat, outcomeNonStat, probStat, probNonStat,
                                             choice, userChoice, modelWasSyncUser, model_max_rate, op, opOut, bv,
-                                            bla, an, a, rp, ev_Stat, ev_NonStat)
+                                            bla, an, a, rp, ev_Stat, ev_NonStat) """
+            self.saveIBLBlendingValues(choice, userChoice, modelWasSyncUser, model_max_rate,ev_Stat, ev_NonStat)
+
 
             modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
             #print(f"Trial = {self.trial}, Model ACC Sync = {modelACC_Sync}, Model ACC Max = {modelACC_Max}, User ACC = {userACC}")
@@ -288,7 +304,24 @@ class IBL_Model:
                 self.saveBehavior( user_Behavior)
                 self.save_all_data_to_files("")
 
+                
 
+    def saveIBLBlendingValues(self, choice, userChoice, modelWasSyncUser, model_max_rate, ev_Static, ev_NonStatic):
+
+        for details in self.agent.details[-1]:
+                op = details[f'BT_AB']
+                bv = round(details['blended'], 3)
+                for activation in details['activations']:
+                    opOut = activation['attributes'][0][1]  # gets utility
+                    bla = round(activation['base_level_activation'], 3)
+                    an = round(activation['activation_noise'], 3)
+                    a = round(activation['activation'], 3)
+                    rp = round(activation['retrieval_probability'], 3)
+
+                    self.saveIBLdata(None, None, None, None,
+                                            choice, userChoice, modelWasSyncUser, model_max_rate, op, opOut, bv,
+                                            bla, an, a, rp, ev_Static, ev_NonStatic)
+                    
 
     def getExperienceExpectedValue(self):
 
@@ -613,7 +646,7 @@ class IBL_Model:
 
 
             parent_folder = "/var/www/html/binarytask-data-115059342522"
-            #parent_folder = "GameData"
+            parent_folder = "GameData"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":
