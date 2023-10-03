@@ -23,6 +23,8 @@ Run `pip install -r requirements.txt` to install the required Python packages in
 
 Run `./run-binarytask.sh` to start the experiment. You may want to use `nohup` and/or use `&` to run this in the background.
 
+NOTE: In the case of testing and/or the addition of new fields to the database, the database needs to be deleted or renamed so that current data is not lost. This step needs to be performed before starting the experiment. The database is located in the root of the project in a folder named "instance", this way when running the experiment, if the database doesn't exist it will be created.
+
 
 ## Data files
 
@@ -52,7 +54,7 @@ In these CSV files:
 The remaining columns are briefly explained in our database models.
 
 ## Database
-To record all our participants, models decisions, and manipulations, we are using a `Flask-SQLAlchemy` database.
+To record all our participants, model's decisions, and manipulations, we are using an `SQLite` database created using `Flask-SQLAlchemy`.
 Our data is saved across five models as described below.
 
 **UserDetails_Model**
@@ -104,6 +106,8 @@ Each participant will have one row of data per trial.
 |userChoosedMaxChoice	   |db.Integer			|User Chose Maximum Choice				|
 |userAcc				   |db.Float			|User Accuracy based on Maximum Choice							|
 |userAcc_STD			   |db.Float			|User Accuracy Standard Deviation		|
+|experienceEV_A			   |db.Float			|User Experienced Outcome for Static Option		|
+|experienceEV_B			   |db.Float			|User Experienced Outcome for Non-Static Option		|
 
 
 
