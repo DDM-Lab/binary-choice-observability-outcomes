@@ -414,7 +414,7 @@ class IBL_Model:
 
         if len(model_values) > 0:
             for trial, model_Sync, model_Max in model_values:
-                if trial not in unique_trial_model:
+                if trial not in unique_trial_model and model_Sync != None:
                     unique_trial_model[trial] = model_Sync
                     #if "NUPIBL_" not in self.condition:
                     modelWasSyncUser.append(model_Sync)
@@ -646,7 +646,7 @@ class IBL_Model:
 
 
             parent_folder = "/var/www/html/binarytask-data-115059342522"
-            parent_folder = "GameData"
+            #parent_folder = "GameData"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":
