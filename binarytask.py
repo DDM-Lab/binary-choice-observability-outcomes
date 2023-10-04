@@ -156,6 +156,7 @@ def task(mturk_id=None):
         
         general_ACC = "-"
         personalized_ACC = "-"
+        message0 = "-"
         message1 = "-"
         message2  = "-"
         message3  = "-"
@@ -166,10 +167,41 @@ def task(mturk_id=None):
         if request.method == 'GET' and mturk_id is None:
             print("Getting in the GET")
             return reset_and_redirect()
-        #mturk_id = request.args.get('mturk_id')  # Get the value of 'mturk_id' parameter from the URL
+        
 
         #user_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck, points = get_user_details(mturk_id)
         user_id, condition, button_names, dynamicOutcome, trialModel, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck, points = get_user_details(mturk_id)
+
+
+
+        if request.method == 'GET' and mturk_id is not None:
+            if "NUP_" in condition:# we are in the condition where no IBL model is run
+                participants_pool[mturk_id].runNO_Model(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
+            elif "NUPIBL_" not in condition:## IBL model tracing the user
+
+                probStat = round(random.random(), 3)
+                probNonStat = round(random.random(), 3)
+
+                outcomeStat = 0 if probStat <= 0.5 else 500
+                outcomeNonStat = 0 if probNonStat <= 0.5 else dynamicOutcome
+                participants_pool[mturk_id].runFitModel('-', outcomeStat, outcomeNonStat, probStat, probNonStat)
+
+
+                message0 = f"Outcome A = {outcomeStat} and Oucome B = {outcomeNonStat} \n {getExperiencedBlendedValuesIBL(mturk_id)}"
+                blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
+            else:
+                ## "NUPIBL_" in condition: generic IBL model
+                probStat = round(random.random(), 3)
+                probNonStat = round(random.random(), 3)
+
+                outcomeStat = 0 if probStat <= 0.5 else 500
+                outcomeNonStat = 0 if probNonStat <= 0.5 else dynamicOutcome
+
+                participants_pool[mturk_id].runGeneralModel("-", outcomeStat, outcomeNonStat, probStat, probNonStat)
+                
+                
+                message0 = f"Outcome A = {outcomeStat} and Oucome B = {outcomeNonStat} \n {getExperiencedBlendedValuesIBL(mturk_id)}"
+                blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
 
         if user_id is not None:
 
@@ -382,7 +414,7 @@ def task(mturk_id=None):
         return render_template('task.html', mturk_id=mturk_id, form=form, currentTrial=current_trial,
                                     totalTrials=totalTrials, condition=condition,
                                     general_ModelACC=general_ACC, personalized_ModelACC=personalized_ACC, 
-                                    points=points, blA=blendedV_A, blB=blendedV_B, modelC=model_C, message3=message1, message4=message2, message5 = message3)
+                                    points=points, blA=blendedV_A, blB=blendedV_B, modelC=model_C, message0=message0, message3=message1, message4=message2, message5 = message3)
         """ return render_template('task.html', mturk_id=mturk_id, form=form, currentRound=current_round, currentTrial=current_trial,
                                                     totalRounds=totalRounds, totalTrials=totalTrials, button_names=button_names,
                                                     user_id=user_id, participant_data=participant_data,
@@ -419,6 +451,35 @@ def attention_check_failed(mturk_id=None):
 
 
 ################################
+
+
+
+
+def getExperiencedBlendedValuesIBL(mturk_id):
+    try:
+        
+        opt_A = "Option A: "
+        opt_B = "Option B: "
+        
+        ibldata = db.session.query(IBLdata_Model.trial, IBLdata_Model.option, 
+                                            IBLdata_Model.outcome, IBLdata_Model.blendedValue).filter(
+                                                IBLdata_Model.mturkID == mturk_id).distinct().order_by(
+                                                         IBLdata_Model.trial).all()
+
+        for ac in ibldata:
+            if ac.option == 'A':
+                opt_A = f"{opt_A}outcome {ac.outcome} has BV = {ac.blendedValue},\n "
+            elif ac.option == 'B':
+                opt_B = f"{opt_B}outcome {ac.outcome} has BV = {ac.blendedValue},\n "
+
+        return f"{opt_A} {opt_B}"
+        
+    except Exception as e:
+        print(f"Error retrieving modelAcc: {e}")
+        return None, None
+
+
+
 def getEEV_Values(mturk_id, trial):
     eev_a = []
     eev_b = []
@@ -627,7 +688,7 @@ def get_acc(mturk_id, trial):
         
     except Exception as e:
         print(f"Error retrieving modelAcc: {e}")
-        return None
+        return None, None
     
 
 

@@ -36,218 +36,219 @@ class IBL_Model:
 
         self.experiencedEV_A = {}
         self.experiencedEV_B = {}
+        self.experienceOptions = True
     
 
     def runFitModel(self, userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat):
 
-        
-        
-        if self.trial <= self.TRIALS:
-            if userChoice == 'A':
-                outcome = userOutcomeStat
-                self.experiencedEV_A[self.trial] = userOutcomeStat
-            else:
-                outcome = userOutcomeNonStat
-                self.experiencedEV_B[self.trial] = userOutcomeNonStat
+        if self.experienceOptions:
 
-		# to mimic the behavior of the buttons with the options
-		# sometimes risky being on the rigth button sometimes risky being on the left
-		# A is Risky Stationary and B is Risky Non-Stationary
+
             if self.nonStationaryPos == "Right":
-                if self.trial == 1:
-                    for i in range(2):
-                        choice = self.agent.choose(['A', 'B'])
-                        self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
-                        self.saveIBLBlendingValues(choice, userChoice, None, None,None, None)
-                choice = self.agent.choose(['A', 'B'])
+                for i in range(2):
+                    choice = self.agent.choose(['A', 'B'])
+                    self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
+                    self.saveIBLBlendingValues(choice, userChoice, None, None,None, None, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat)
             else:  # B is in the left side
-                if self.trial == 1:
-                    for i in range(2):
-                        choice = self.agent.choose(['B', 'A'])
-                        self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
-                        self.saveIBLBlendingValues(choice, userChoice, None, None,None, None)
-                choice = self.agent.choose(['B', 'A'])
-
-            #seeDetailsLastElement = self.agent.details[-1]
-
-            if choice != userChoice:
-                modelWasSyncUser = 0
-                self.agent.respond(outcome, userChoice)
-            else:
-                modelWasSyncUser = 1
-                self.agent.respond(outcome)
-
-			# Check Expected Value for each option and see if participant choosed the one with higer value or not
-            ev_Static = (500*0.5) + (0*0.5)
-            ev_NonStatic = (self.outcome_risky_high*0.5) + (0*0.5)
-
-            if ev_Static == ev_NonStatic:  # Safe and Risky had the higher expected value
-                user_max_rate = 1  # regardless of the user choice is always maximizing
-                model_max_rate = 1
-            elif ev_Static > ev_NonStatic: # Safe was the higher expected value
-                user_max_rate = 1 if userChoice == 'A' else 0
-                model_max_rate = 1 if choice == 'A' else 0
-            elif ev_NonStatic > ev_Static:  # Risky was the higher expected value
-                user_max_rate = 1 if userChoice == 'B' else 0
-                model_max_rate = 1 if choice == 'B' else 0
-
-            # calculate the experienced expected value of each option in the last 10 trials
-            eev_a, eev_b = self.getExperienceExpectedValue()
-
-            self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate, eev_a, eev_b)
+                for i in range(2):
+                    choice = self.agent.choose(['B', 'A'])
+                    self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
+                    self.saveIBLBlendingValues(choice, userChoice, None, None,None, None, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat)
 
 
+            self.experienceOptions = False
 
-            if '_DCD_' in self.condition:
-                self.outcome_risky_high -= 10
-            elif '_DCI_' in self.condition:
-                self.outcome_risky_high += 10
-
-
-
-
-
-
-            self.saveIBLBlendingValues(choice, userChoice, modelWasSyncUser, model_max_rate, ev_Static, ev_NonStatic)
-
-
-
-
-
-
-            modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
-            #print(f"Trial = {self.trial}, Model ACC Sync = {modelACC_Sync}, Model ACC Max = {modelACC_Max}, User ACC = {userACC}")
-
-            if modelACC_Max is not None:
-                self.saveModelAcc(modelACC_Sync, modelACC_Max, modelSyncSTD, modelMaxSTD)
-                self.updateUserData(userACC, userSTD)
-
-                if '_PDF_' in self.condition:
-                    self.saveUserModelThreshold(modelACC_Sync, userSTD, 0.6)
+        else:
+        
+            if self.trial <= self.TRIALS:
+                if userChoice == 'A':
+                    outcome = userOutcomeStat
+                    self.experiencedEV_A[self.trial] = userOutcomeStat
                 else:
-                    self.saveUserModelThreshold(modelACC_Sync, userSTD, round(0.6 + userSTD,3))
+                    outcome = userOutcomeNonStat
+                    self.experiencedEV_B[self.trial] = userOutcomeNonStat
 
-            self.trial += 1
-            self.update_trial_RiskyOutcome_for_mturkID()
+            # to mimic the behavior of the buttons with the options
+            # sometimes risky being on the rigth button sometimes risky being on the left
+            # A is Risky Stationary and B is Risky Non-Stationary
+                if self.nonStationaryPos == "Right":
+                    choice = self.agent.choose(['A', 'B'])
+                else:  # B is in the left side
+                    choice = self.agent.choose(['B', 'A'])
 
-            if self.trial > self.TRIALS:
-                user_max_choice = self.getUserMaxChoices()
-                user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
-                self.saveBehavior( user_Behavior)
-                self.save_all_data_to_files("")
+                #seeDetailsLastElement = self.agent.details[-1]
+
+                if choice != userChoice:
+                    modelWasSyncUser = 0
+                    self.agent.respond(outcome, userChoice)
+                else:
+                    modelWasSyncUser = 1
+                    self.agent.respond(outcome)
+
+                # Check Expected Value for each option and see if participant choosed the one with higer value or not
+                ev_Static = (500*0.5) + (0*0.5)
+                ev_NonStatic = (self.outcome_risky_high*0.5) + (0*0.5)
+
+                if ev_Static == ev_NonStatic:  # Safe and Risky had the higher expected value
+                    user_max_rate = 1  # regardless of the user choice is always maximizing
+                    model_max_rate = 1
+                elif ev_Static > ev_NonStatic: # Safe was the higher expected value
+                    user_max_rate = 1 if userChoice == 'A' else 0
+                    model_max_rate = 1 if choice == 'A' else 0
+                elif ev_NonStatic > ev_Static:  # Risky was the higher expected value
+                    user_max_rate = 1 if userChoice == 'B' else 0
+                    model_max_rate = 1 if choice == 'B' else 0
+
+                # calculate the experienced expected value of each option in the last 10 trials
+                eev_a, eev_b = self.getExperienceExpectedValue()
+
+                self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate, eev_a, eev_b)
+
+
+
+                if '_DCD_' in self.condition:
+                    self.outcome_risky_high -= 10
+                elif '_DCI_' in self.condition:
+                    self.outcome_risky_high += 10
+
+
+
+
+
+
+                self.saveIBLBlendingValues(choice, userChoice, modelWasSyncUser, model_max_rate, ev_Static, ev_NonStatic, None, None, None, None)
+
+
+
+
+
+
+                modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
+                #print(f"Trial = {self.trial}, Model ACC Sync = {modelACC_Sync}, Model ACC Max = {modelACC_Max}, User ACC = {userACC}")
+
+                if modelACC_Max is not None:
+                    self.saveModelAcc(modelACC_Sync, modelACC_Max, modelSyncSTD, modelMaxSTD)
+                    self.updateUserData(userACC, userSTD)
+
+                    if '_PDF_' in self.condition:
+                        self.saveUserModelThreshold(modelACC_Sync, userSTD, 0.6)
+                    else:
+                        self.saveUserModelThreshold(modelACC_Sync, userSTD, round(0.6 + userSTD,3))
+
+                self.trial += 1
+                self.update_trial_RiskyOutcome_for_mturkID()
+
+                if self.trial > self.TRIALS:
+                    user_max_choice = self.getUserMaxChoices()
+                    user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
+                    self.saveBehavior( user_Behavior)
+                    self.save_all_data_to_files("")
 
 
 
 
     def runGeneralModel(self, userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat):
 
+        if self.experienceOptions:
 
-        if self.trial <= self.TRIALS:
 
-            if userChoice == 'A':
-                self.experiencedEV_A[self.trial] = userOutcomeStat
-            else:
-                self.experiencedEV_B[self.trial] = userOutcomeNonStat
-
-            probStat = round(random.random(), 3)
-            probNonStat = round(random.random(), 3)
-
-            outcomeStat = 0 if probStat <= 0.5 else 500
-            outcomeNonStat = 0 if probNonStat <= 0.5 else self.outcome_risky_high
-
-			# to mimic the behavior of the buttons with the options
-			# sometimes risky being on the rigth button sometimes risky being on the left
-			# A is Risky Stationary and B is Risky Non-Stationary
-           
             if self.nonStationaryPos == "Right":
-                if self.trial == 1:
-                    for i in range(2):
-                        choice = self.agent.choose(['A', 'B'])
-                        self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
-                        self.saveIBLBlendingValues(choice, userChoice, None, None,None, None)
-                choice = self.agent.choose(['A', 'B'])
+                for i in range(2):
+                    choice = self.agent.choose(['A', 'B'])
+                    self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
+                    self.saveIBLBlendingValues(choice, userChoice, None, None,None, None, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat)
             else:  # B is in the left side
-                if self.trial == 1:
-                    for i in range(2):
-                        choice = self.agent.choose(['B', 'A'])
-                        self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
-                        self.saveIBLBlendingValues(choice, userChoice, None, None,None, None)
-                choice = self.agent.choose(['B', 'A'])
-
-            #seeDetailsLastElement = self.agent.details[-1]
-
-            if choice == 'A':
-                self.agent.respond(outcomeStat)
-            else:
-                self.agent.respond(outcomeNonStat)
-
-            if choice != userChoice:
-                modelWasSyncUser = 0
-            else:
-                modelWasSyncUser = 1
-
-			# Check Expected Value for each option and see if participant choosed the one with higer value or not
-            ev_Stat = (500*0.5) + (0*0.5)
-            ev_NonStat = (self.outcome_risky_high*0.5) + (0*0.5)
-
-            if ev_Stat == ev_NonStat:  # Safe and Risky had the higher expected value
-                user_max_rate = 1  # regardless of the user choice is always maximizing
-                model_max_rate = 1
-            elif ev_Stat > ev_NonStat: # Safe was the higher expected value
-                user_max_rate = 1 if userChoice == 'A' else 0
-                model_max_rate = 1 if choice == 'A' else 0
-            elif ev_NonStat > ev_Stat:  # Risky was the higher expected value
-                user_max_rate = 1 if userChoice == 'B' else 0
-                model_max_rate = 1 if choice == 'B' else 0
-
-            #self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate,None, None)
-            
-            # calculate the experienced expected value of each option in the last 10 trials
-            eev_a, eev_b = self.getExperienceExpectedValue()
-            self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate, eev_a, eev_b)
-
-            if '_DCD_' in self.condition:
-                self.outcome_risky_high -= 10
-            elif '_DCI_' in self.condition:
-                self.outcome_risky_high += 10
-
-			
-            """ for details in seeDetailsLastElement:
-                op = details[f'BT_AB']
-                bv =  round(details['blended'], 3)
-                for activation in details['activations']:
-                    opOut = activation['attributes'][0][1]  # gets utility
-                    bla = round(activation['base_level_activation'], 3)
-                    an = round(activation['activation_noise'], 3)
-                    a = round(activation['activation'], 3)
-                    rp = round(activation['retrieval_probability'], 3)
-
-                    self.saveIBLdata(outcomeStat, outcomeNonStat, probStat, probNonStat,
-                                            choice, userChoice, modelWasSyncUser, model_max_rate, op, opOut, bv,
-                                            bla, an, a, rp, ev_Stat, ev_NonStat) """
-            self.saveIBLBlendingValues(choice, userChoice, modelWasSyncUser, model_max_rate,ev_Stat, ev_NonStat)
+                for i in range(2):
+                    choice = self.agent.choose(['B', 'A'])
+                    self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
+                    self.saveIBLBlendingValues(choice, userChoice, None, None,None, None, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat)
 
 
-            modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
-            #print(f"Trial = {self.trial}, Model ACC Sync = {modelACC_Sync}, Model ACC Max = {modelACC_Max}, User ACC = {userACC}")
+            self.experienceOptions = False
 
-            if modelACC_Max is not None:
-                self.saveModelAcc(modelACC_Sync, modelACC_Max, modelSyncSTD, modelMaxSTD)
-                self.updateUserData(userACC, userSTD)
+        else:
+            if self.trial <= self.TRIALS:
 
-                if '_PDF_' in self.condition:
-                    self.saveUserModelThreshold(modelACC_Max, userSTD, 0.6)
+                if userChoice == 'A':
+                    self.experiencedEV_A[self.trial] = userOutcomeStat
                 else:
-                    self.saveUserModelThreshold(modelACC_Max, userSTD, round(0.6 + userSTD,3))
+                    self.experiencedEV_B[self.trial] = userOutcomeNonStat
 
-            self.trial += 1
-            self.update_trial_RiskyOutcome_for_mturkID()
+                probStat = round(random.random(), 3)
+                probNonStat = round(random.random(), 3)
 
-            if self.trial > self.TRIALS:
-                user_max_choice = self.getUserMaxChoices()
-                user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
-                self.saveBehavior( user_Behavior)
-                self.save_all_data_to_files("")
+                outcomeStat = 0 if probStat <= 0.5 else 500
+                outcomeNonStat = 0 if probNonStat <= 0.5 else self.outcome_risky_high
+
+                # to mimic the behavior of the buttons with the options
+                # sometimes risky being on the rigth button sometimes risky being on the left
+                # A is Risky Stationary and B is Risky Non-Stationary
+            
+                if self.nonStationaryPos == "Right":
+                    choice = self.agent.choose(['A', 'B'])
+                else:  # B is in the left side
+                    choice = self.agent.choose(['B', 'A'])
+
+                #seeDetailsLastElement = self.agent.details[-1]
+
+                if choice == 'A':
+                    self.agent.respond(outcomeStat)
+                else:
+                    self.agent.respond(outcomeNonStat)
+
+                if choice != userChoice:
+                    modelWasSyncUser = 0
+                else:
+                    modelWasSyncUser = 1
+
+                # Check Expected Value for each option and see if participant choosed the one with higer value or not
+                ev_Stat = (500*0.5) + (0*0.5)
+                ev_NonStat = (self.outcome_risky_high*0.5) + (0*0.5)
+
+                if ev_Stat == ev_NonStat:  # Safe and Risky had the higher expected value
+                    user_max_rate = 1  # regardless of the user choice is always maximizing
+                    model_max_rate = 1
+                elif ev_Stat > ev_NonStat: # Safe was the higher expected value
+                    user_max_rate = 1 if userChoice == 'A' else 0
+                    model_max_rate = 1 if choice == 'A' else 0
+                elif ev_NonStat > ev_Stat:  # Risky was the higher expected value
+                    user_max_rate = 1 if userChoice == 'B' else 0
+                    model_max_rate = 1 if choice == 'B' else 0
+
+                #self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate,None, None)
+                
+                # calculate the experienced expected value of each option in the last 10 trials
+                eev_a, eev_b = self.getExperienceExpectedValue()
+                self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate, eev_a, eev_b)
+
+                if '_DCD_' in self.condition:
+                    self.outcome_risky_high -= 10
+                elif '_DCI_' in self.condition:
+                    self.outcome_risky_high += 10
+
+                self.saveIBLBlendingValues(choice, userChoice, modelWasSyncUser, model_max_rate,ev_Stat, ev_NonStat,outcomeStat,outcomeNonStat,probStat,probNonStat)
+
+
+                modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
+                #print(f"Trial = {self.trial}, Model ACC Sync = {modelACC_Sync}, Model ACC Max = {modelACC_Max}, User ACC = {userACC}")
+
+                if modelACC_Max is not None:
+                    self.saveModelAcc(modelACC_Sync, modelACC_Max, modelSyncSTD, modelMaxSTD)
+                    self.updateUserData(userACC, userSTD)
+
+                    if '_PDF_' in self.condition:
+                        self.saveUserModelThreshold(modelACC_Max, userSTD, 0.6)
+                    else:
+                        self.saveUserModelThreshold(modelACC_Max, userSTD, round(0.6 + userSTD,3))
+
+                self.trial += 1
+                self.update_trial_RiskyOutcome_for_mturkID()
+
+                if self.trial > self.TRIALS:
+                    user_max_choice = self.getUserMaxChoices()
+                    user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
+                    self.saveBehavior( user_Behavior)
+                    self.save_all_data_to_files("")
 
     
 
@@ -306,7 +307,7 @@ class IBL_Model:
 
                 
 
-    def saveIBLBlendingValues(self, choice, userChoice, modelWasSyncUser, model_max_rate, ev_Static, ev_NonStatic):
+    def saveIBLBlendingValues(self, choice, userChoice, modelWasSyncUser, model_max_rate, ev_Static, ev_NonStatic, statOutcome, nonStatOutcome, probStat, probNonStat):
 
         for details in self.agent.details[-1]:
                 op = details[f'BT_AB']
@@ -318,7 +319,7 @@ class IBL_Model:
                     a = round(activation['activation'], 3)
                     rp = round(activation['retrieval_probability'], 3)
 
-                    self.saveIBLdata(None, None, None, None,
+                    self.saveIBLdata(statOutcome,nonStatOutcome,probStat, probNonStat,
                                             choice, userChoice, modelWasSyncUser, model_max_rate, op, opOut, bv,
                                             bla, an, a, rp, ev_Static, ev_NonStatic)
                     
