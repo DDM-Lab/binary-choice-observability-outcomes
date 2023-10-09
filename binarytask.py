@@ -242,6 +242,10 @@ def task(mturk_id=None):
                 notuserOutcome = outcomeNonStat if button_clicked == 'A' else outcomeStat
 
                 points +=userOutcome
+                #### we need to update the points before calling the Model, 
+                # so that on the last decision we have the current points value already store in the database 
+                # since is on the last call of the model that all the data is recorded into files
+                update_points(mturk_id, points)
 
                 if "_FF" in condition:
                     form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p>\
@@ -291,12 +295,12 @@ def task(mturk_id=None):
                         print(f"mturk_id {mturk_id} not found in participants_pool")
 
                     #update_round_trial_points(mturk_id, current_round, current_trial, points)
-                    update_points(mturk_id, points)
+                    #update_points(mturk_id, points)
                     response = make_response(redirect(url_for('thank_you.thank_you', mturk_id=mturk_id, points=points)))
                     return response
 
                 #update_round_trial_points(mturk_id, current_round, current_trial, points)
-                update_points(mturk_id, points)
+                #update_points(mturk_id, points)
 
             elif trialModel == att1T and timeOFAttentionCheck:
                 timeOFAttentionCheck=False
