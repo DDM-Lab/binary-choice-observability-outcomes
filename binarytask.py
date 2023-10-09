@@ -174,32 +174,22 @@ def task(mturk_id=None):
 
 
 
-        if request.method == 'GET' and mturk_id is not None:
+        if request.method == 'GET' and user_id is not None:
+
+            probStat = round(random.random(), 3)
+            probNonStat = round(random.random(), 3)
+
+            outcomeStat = 0 if probStat <= 0.5 else 500
+            outcomeNonStat = 0 if probNonStat <= 0.5 else dynamicOutcome
+            
             if "NUP_" in condition:# we are in the condition where no IBL model is run
-                participants_pool[mturk_id].runNO_Model(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
-            elif "NUPIBL_" not in condition:## IBL model tracing the user
-
-                probStat = round(random.random(), 3)
-                probNonStat = round(random.random(), 3)
-
-                outcomeStat = 0 if probStat <= 0.5 else 500
-                outcomeNonStat = 0 if probNonStat <= 0.5 else dynamicOutcome
-                participants_pool[mturk_id].runFitModel('-', outcomeStat, outcomeNonStat, probStat, probNonStat)
-
-
-                message0 = f"Outcome A = {outcomeStat} and Oucome B = {outcomeNonStat} \n {getExperiencedBlendedValuesIBL(mturk_id)}"
-                blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
+                participants_pool[mturk_id].runNO_Model('-', outcomeStat, outcomeNonStat, probStat, probNonStat)
             else:
-                ## "NUPIBL_" in condition: generic IBL model
-                probStat = round(random.random(), 3)
-                probNonStat = round(random.random(), 3)
-
-                outcomeStat = 0 if probStat <= 0.5 else 500
-                outcomeNonStat = 0 if probNonStat <= 0.5 else dynamicOutcome
-
-                participants_pool[mturk_id].runGeneralModel("-", outcomeStat, outcomeNonStat, probStat, probNonStat)
-                
-                
+                if "NUPIBL_" not in condition:## IBL model tracing the user
+                    participants_pool[mturk_id].runFitModel('-', outcomeStat, outcomeNonStat, probStat, probNonStat)
+                else:
+                    ## "NUPIBL_" in condition: generic IBL model
+                    participants_pool[mturk_id].runGeneralModel("-", outcomeStat, outcomeNonStat, probStat, probNonStat)
                 message0 = f"Outcome A = {outcomeStat} and Oucome B = {outcomeNonStat} \n {getExperiencedBlendedValuesIBL(mturk_id)}"
                 blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
 
@@ -293,9 +283,6 @@ def task(mturk_id=None):
 
                 current_trial += 1
                 if current_trial > totalTrials:
-                    #current_trial = 1
-                    #current_round += 1
-                    #if current_round > totalRounds:
                     print("=== Trials are over ===")
 
                     if mturk_id in participants_pool:

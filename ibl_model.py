@@ -255,55 +255,55 @@ class IBL_Model:
 
     def runNO_Model(self, userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat):
 
+        if userChoice != "-":
+            if self.trial <= self.TRIALS:
 
-        if self.trial <= self.TRIALS:
-
-            if userChoice == 'A':
-                self.experiencedEV_A[self.trial] = userOutcomeStat
-            else:
-                self.experiencedEV_B[self.trial] = userOutcomeNonStat
-
-			# Check Expected Value for each option and see if participant choosed the one with higer value or not
-            ev_Stat = (500*0.5) + (0*0.5)
-            ev_NonStat = (self.outcome_risky_high*0.5) + (0*0.5)
-
-            if ev_Stat == ev_NonStat:  # Safe and Risky had the higher expected value
-                user_max_rate = 1  # regardless of the user choice is always maximizing
-            elif ev_Stat > ev_NonStat: # Safe was the higher expected value
-                user_max_rate = 1 if userChoice == 'A' else 0
-            elif ev_NonStat > ev_Stat:  # Risky was the higher expected value
-                user_max_rate = 1 if userChoice == 'B' else 0
-            
-            
-            # calculate the experienced expected value of each option in the last 10 trials
-            eev_a, eev_b = self.getExperienceExpectedValue()
-            self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate, eev_a, eev_b)
-
-
-            if '_DCD_' in self.condition:
-                self.outcome_risky_high -= 10
-            elif '_DCI_' in self.condition:
-                self.outcome_risky_high += 10
-
-            modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
-            #print(f"Trial = {self.trial}, Model ACC Sync = {modelACC_Sync}, Model ACC Max = {modelACC_Max}, User ACC = {userACC}")
-
-            if modelACC_Max is not None:
-                self.updateUserData(userACC, userSTD)
-
-                """if '_PDF_' in self.condition:
-                    self.saveUserModelThreshold(modelACC_Max, userSTD, 0.6)
+                if userChoice == 'A':
+                    self.experiencedEV_A[self.trial] = userOutcomeStat
                 else:
-                    self.saveUserModelThreshold(modelACC_Max, userSTD, round(0.6 + userSTD,3))
- """
-            self.trial += 1
-            self.update_trial_RiskyOutcome_for_mturkID()
+                    self.experiencedEV_B[self.trial] = userOutcomeNonStat
 
-            if self.trial > self.TRIALS:
-                user_max_choice = self.getUserMaxChoices()
-                user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
-                self.saveBehavior( user_Behavior)
-                self.save_all_data_to_files("")
+                # Check Expected Value for each option and see if participant choosed the one with higer value or not
+                ev_Stat = (500*0.5) + (0*0.5)
+                ev_NonStat = (self.outcome_risky_high*0.5) + (0*0.5)
+
+                if ev_Stat == ev_NonStat:  # Safe and Risky had the higher expected value
+                    user_max_rate = 1  # regardless of the user choice is always maximizing
+                elif ev_Stat > ev_NonStat: # Safe was the higher expected value
+                    user_max_rate = 1 if userChoice == 'A' else 0
+                elif ev_NonStat > ev_Stat:  # Risky was the higher expected value
+                    user_max_rate = 1 if userChoice == 'B' else 0
+                
+                
+                # calculate the experienced expected value of each option in the last 10 trials
+                eev_a, eev_b = self.getExperienceExpectedValue()
+                self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate, eev_a, eev_b)
+
+
+                if '_DCD_' in self.condition:
+                    self.outcome_risky_high -= 10
+                elif '_DCI_' in self.condition:
+                    self.outcome_risky_high += 10
+
+                modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
+                #print(f"Trial = {self.trial}, Model ACC Sync = {modelACC_Sync}, Model ACC Max = {modelACC_Max}, User ACC = {userACC}")
+
+                if modelACC_Max is not None:
+                    self.updateUserData(userACC, userSTD)
+
+                    """if '_PDF_' in self.condition:
+                        self.saveUserModelThreshold(modelACC_Max, userSTD, 0.6)
+                    else:
+                        self.saveUserModelThreshold(modelACC_Max, userSTD, round(0.6 + userSTD,3))
+    """
+                self.trial += 1
+                self.update_trial_RiskyOutcome_for_mturkID()
+
+                if self.trial > self.TRIALS:
+                    user_max_choice = self.getUserMaxChoices()
+                    user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
+                    self.saveBehavior( user_Behavior)
+                    self.save_all_data_to_files("")
 
                 
 
