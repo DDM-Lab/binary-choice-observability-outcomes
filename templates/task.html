@@ -19,6 +19,8 @@
         <span class="fw-bold">ACC model Sync:</span> {{ personalized_ModelACC }} <span class="fw-bold">ACC model Max:</span> {{ general_ModelACC }}
         <br>
         <span class="fw-bold">BV A:</span> {{ blA }} <span class="fw-bold">BV B:</span> {{ blB }} <span class="fw-bold">Model Choice:</span> {{ modelC }}
+        <br>
+        <span>{{message6}}</span>
     </div>
 
      <form method="POST" action="{{ url_for('task.task', mturk_id=mturk_id) }}" id="myForm" class="container mt-3"> 
@@ -108,8 +110,8 @@
         console.log(message1);
         console.log(message2);
 
-        console.log("modelWasSyncUser = {{message3}}");
-        console.log("modelChooseMax = {{message4}}");
+        console.log("last choice from model Was Sync User current choice = {{message3}}");
+        console.log("modelChooseMax based on current choice = {{message4}}");
         console.log(" {{message5}}");
 
     </script>

@@ -192,6 +192,8 @@ def task(mturk_id=None):
                     participants_pool[mturk_id].runGeneralModel("-", outcomeStat, outcomeNonStat, probStat, probNonStat)
                 message0 = f"Outcome A = {outcomeStat} and Oucome B = {outcomeNonStat} \n {getExperiencedBlendedValuesIBL(mturk_id)}"
                 blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
+                message5 = f"Next BV A: {participants_pool[mturk_id].BV_A_next}, and Next BV B: {participants_pool[mturk_id].BV_B_next}"
+                
 
         if user_id is not None:
 
@@ -349,6 +351,8 @@ def task(mturk_id=None):
                     message1, message2 = getACC_values(mturk_id, trialModel)
                     message3 = getEEV_Values(mturk_id, trialModel)
                     blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
+                
+                message5 = f"Next BV A: {participants_pool[mturk_id].BV_A_next}, and Next BV B: {participants_pool[mturk_id].BV_B_next}"
 
                 print(f"EEVA = {eevA}, and EEVB = {eevB}")
 
@@ -405,7 +409,7 @@ def task(mturk_id=None):
         return render_template('task.html', mturk_id=mturk_id, form=form, currentTrial=current_trial,
                                     totalTrials=totalTrials, condition=condition,
                                     general_ModelACC=general_ACC, personalized_ModelACC=personalized_ACC, 
-                                    points=points, blA=blendedV_A, blB=blendedV_B, modelC=model_C, message0=message0, message3=message1, message4=message2, message5 = message3)
+                                    points=points, blA=blendedV_A, blB=blendedV_B, modelC=model_C, message0=message0, message3=message1, message4=message2, message5 = message3, message6=message5)
         """ return render_template('task.html', mturk_id=mturk_id, form=form, currentRound=current_round, currentTrial=current_trial,
                                                     totalRounds=totalRounds, totalTrials=totalTrials, button_names=button_names,
                                                     user_id=user_id, participant_data=participant_data,
@@ -706,7 +710,7 @@ def getACC_values(mturk_id, trial):
                                                         IBLdata_Model.trial).all()
 
         for trial, model_Sync, model_Max in model_values:
-            if trial not in unique_trial_model:
+            if trial not in unique_trial_model and model_Sync != None and model_Max != None:
                 unique_trial_model[trial] = model_Sync
                 #if "NUPIBL_" not in self.condition:
                 modelWasSyncUser.append(model_Sync)
@@ -728,11 +732,7 @@ def getModelDetails(mturk_id, trial):
     try:
         blA=0
         blB=0
-        choice=""
-        
-        modelDatas1 = IBLdata_Model.query.filter_by(mturkID=mturk_id).all()
-        
-        modelDatas = IBLdata_Model.query.filter_by(mturkID=mturk_id, trial=trial).all()
+        choice=""        
         
         modelData = db.session.query(IBLdata_Model.trial, IBLdata_Model.modelChoice, 
                                             IBLdata_Model.option, IBLdata_Model.blendedValue).filter(

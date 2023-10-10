@@ -37,29 +37,46 @@ class IBL_Model:
         self.experiencedEV_A = {}
         self.experiencedEV_B = {}
         self.experienceOptions = True
+        self.lastChoice = "-"
+        self.choice = None
+        self.BV_A_next = None
+        self.BV_B_next = None
     
 
     def runFitModel(self, userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat):
 
-        if self.experienceOptions:
+        self.agent.trace = True
 
+        if self.experienceOptions:
 
             if self.nonStationaryPos == "Right":
                 for i in range(2):
-                    choice = self.agent.choose(['A', 'B'])
-                    self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
-                    self.saveIBLBlendingValues(choice, userChoice, None, None,None, None, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat)
+                    self.choice, d = self.agent.choose(['A', 'B'], True)
+                    self.agent.respond(userOutcomeStat) if self.choice =='A' else self.agent.respond(userOutcomeNonStat)
+                    self.saveIBLBlendingValues(self.choice, userChoice, None, None,None, None, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, self.lastChoice)
+                    self.lastChoice = self.choice
+                self.choice, d = self.agent.choose(['A', 'B'], True)
+                self.updateBlendedValues()
             else:  # B is in the left side
                 for i in range(2):
-                    choice = self.agent.choose(['B', 'A'])
-                    self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
-                    self.saveIBLBlendingValues(choice, userChoice, None, None,None, None, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat)
-
-
+                    self.choice, d = self.agent.choose(['B', 'A'], True)
+                    self.agent.respond(userOutcomeStat) if self.choice =='A' else self.agent.respond(userOutcomeNonStat)
+                    self.saveIBLBlendingValues(self.choice, userChoice, None, None,None, None, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, self.lastChoice)
+                    self.lastChoice = self.choice
+                self.choice, d = self.agent.choose(['B', 'A'], True)
+                self.updateBlendedValues()
+            
             self.experienceOptions = False
+            
+
 
         else:
-        
+            
+            
+
+            print(self.agent.details[-1])
+
+
             if self.trial <= self.TRIALS:
                 if userChoice == 'A':
                     outcome = userOutcomeStat
@@ -68,22 +85,40 @@ class IBL_Model:
                     outcome = userOutcomeNonStat
                     self.experiencedEV_B[self.trial] = userOutcomeNonStat
 
-            # to mimic the behavior of the buttons with the options
-            # sometimes risky being on the rigth button sometimes risky being on the left
-            # A is Risky Stationary and B is Risky Non-Stationary
-                if self.nonStationaryPos == "Right":
-                    choice = self.agent.choose(['A', 'B'])
-                else:  # B is in the left side
-                    choice = self.agent.choose(['B', 'A'])
+           
 
                 #seeDetailsLastElement = self.agent.details[-1]
 
-                if choice != userChoice:
-                    modelWasSyncUser = 0
+                
+
+
+
+
+
+
+
+                if self.choice != userChoice:
+                    #modelWasSyncUser = 0
                     self.agent.respond(outcome, userChoice)
                 else:
-                    modelWasSyncUser = 1
+                    #modelWasSyncUser = 1
                     self.agent.respond(outcome)
+
+
+
+
+
+                ## syncronization needs to be based on the last decision made, 
+                # since its based on what the user is seeing regarding the BV
+                # 
+                if self.lastChoice != userChoice:
+                    modelWasSyncUser = 0
+                else:
+                    modelWasSyncUser = 1
+
+
+
+
 
                 # Check Expected Value for each option and see if participant choosed the one with higer value or not
                 ev_Static = (500*0.5) + (0*0.5)
@@ -94,10 +129,10 @@ class IBL_Model:
                     model_max_rate = 1
                 elif ev_Static > ev_NonStatic: # Safe was the higher expected value
                     user_max_rate = 1 if userChoice == 'A' else 0
-                    model_max_rate = 1 if choice == 'A' else 0
+                    model_max_rate = 1 if self.choice == 'A' else 0
                 elif ev_NonStatic > ev_Static:  # Risky was the higher expected value
                     user_max_rate = 1 if userChoice == 'B' else 0
-                    model_max_rate = 1 if choice == 'B' else 0
+                    model_max_rate = 1 if self.choice == 'B' else 0
 
                 # calculate the experienced expected value of each option in the last 10 trials
                 eev_a, eev_b = self.getExperienceExpectedValue()
@@ -116,7 +151,7 @@ class IBL_Model:
 
 
 
-                self.saveIBLBlendingValues(choice, userChoice, modelWasSyncUser, model_max_rate, ev_Static, ev_NonStatic, None, None, None, None)
+                self.saveIBLBlendingValues(self.choice, userChoice, modelWasSyncUser, model_max_rate, ev_Static, ev_NonStatic, None, None, None, None, self.lastChoice)
 
 
 
@@ -138,6 +173,22 @@ class IBL_Model:
                 self.trial += 1
                 self.update_trial_RiskyOutcome_for_mturkID()
 
+
+
+
+                self.lastChoice = self.choice
+                 # to mimic the behavior of the buttons with the options
+            # sometimes risky being on the rigth button sometimes risky being on the left
+            # A is Risky Stationary and B is Risky Non-Stationary
+                if self.nonStationaryPos == "Right":
+                    choice, d_choice = self.agent.choose(['A', 'B'], True)
+                else:  # B is in the left side
+                    choice, d_choice = self.agent.choose(['B', 'A'], True)
+                self.updateBlendedValues()
+
+
+
+
                 if self.trial > self.TRIALS:
                     user_max_choice = self.getUserMaxChoices()
                     user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
@@ -156,13 +207,14 @@ class IBL_Model:
                 for i in range(2):
                     choice = self.agent.choose(['A', 'B'])
                     self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
-                    self.saveIBLBlendingValues(choice, userChoice, None, None,None, None, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat)
+                    self.saveIBLBlendingValues(choice, userChoice, None, None,None, None, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, self.lastChoice)
+                    self.lastChoice = choice
             else:  # B is in the left side
                 for i in range(2):
                     choice = self.agent.choose(['B', 'A'])
                     self.agent.respond(userOutcomeStat) if choice =='A' else self.agent.respond(userOutcomeNonStat)
-                    self.saveIBLBlendingValues(choice, userChoice, None, None,None, None, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat)
-
+                    self.saveIBLBlendingValues(choice, userChoice, None, None,None, None, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, self.lastChoice)
+                    self.lastChoice = choice
 
             self.experienceOptions = False
 
@@ -185,9 +237,9 @@ class IBL_Model:
                 # A is Risky Stationary and B is Risky Non-Stationary
             
                 if self.nonStationaryPos == "Right":
-                    choice = self.agent.choose(['A', 'B'])
+                    choice, d_choice = self.agent.choose(['A', 'B'], True)
                 else:  # B is in the left side
-                    choice = self.agent.choose(['B', 'A'])
+                    choice, d_choice = self.agent.choose(['B', 'A'], True)
 
                 #seeDetailsLastElement = self.agent.details[-1]
 
@@ -196,7 +248,8 @@ class IBL_Model:
                 else:
                     self.agent.respond(outcomeNonStat)
 
-                if choice != userChoice:
+                #if choice != userChoice:
+                if self.lastChoice != userChoice:
                     modelWasSyncUser = 0
                 else:
                     modelWasSyncUser = 1
@@ -226,7 +279,7 @@ class IBL_Model:
                 elif '_DCI_' in self.condition:
                     self.outcome_risky_high += 10
 
-                self.saveIBLBlendingValues(choice, userChoice, modelWasSyncUser, model_max_rate,ev_Stat, ev_NonStat,outcomeStat,outcomeNonStat,probStat,probNonStat)
+                self.saveIBLBlendingValues(choice, userChoice, modelWasSyncUser, model_max_rate, ev_Stat, ev_NonStat, outcomeStat, outcomeNonStat, probStat, probNonStat, self.lastChoice)
 
 
                 modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
@@ -243,6 +296,8 @@ class IBL_Model:
 
                 self.trial += 1
                 self.update_trial_RiskyOutcome_for_mturkID()
+
+                self.lastChoice = choice
 
                 if self.trial > self.TRIALS:
                     user_max_choice = self.getUserMaxChoices()
@@ -305,9 +360,16 @@ class IBL_Model:
                     self.saveBehavior( user_Behavior)
                     self.save_all_data_to_files("")
 
-                
+    def updateBlendedValues(self):
+        for details in self.agent.details[-1]:
+                op = details[f'BT_AB']
+                bv = round(details['blended'], 3)
+                if op == "A":
+                    self.BV_A_next = bv
+                else:
+                    self.BV_B_next = bv           
 
-    def saveIBLBlendingValues(self, choice, userChoice, modelWasSyncUser, model_max_rate, ev_Static, ev_NonStatic, statOutcome, nonStatOutcome, probStat, probNonStat):
+    def saveIBLBlendingValues(self, choice, userChoice, modelWasSyncUser, model_max_rate, ev_Static, ev_NonStatic, statOutcome, nonStatOutcome, probStat, probNonStat, lastChoice):
 
         for details in self.agent.details[-1]:
                 op = details[f'BT_AB']
@@ -320,7 +382,7 @@ class IBL_Model:
                     rp = round(activation['retrieval_probability'], 3)
 
                     self.saveIBLdata(statOutcome,nonStatOutcome,probStat, probNonStat,
-                                            choice, userChoice, modelWasSyncUser, model_max_rate, op, opOut, bv,
+                                            choice, userChoice, lastChoice, modelWasSyncUser, model_max_rate, op, opOut, bv,
                                             bla, an, a, rp, ev_Static, ev_NonStatic)
                     
 
@@ -347,7 +409,7 @@ class IBL_Model:
 
 
     def saveIBLdata(self, StatOutcome, NonStatOutcome, ProbStat,ProbNonStat,
-                    ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice,
+                    ModelChoice, UserChoice, LastChoice, ModelWasSyncUser, ModelChoosedMaxChoice,
                     Option, Outcome, BlendedValue, base_level_activation, activation_noise,
                     activation, retrieval_probability, EV_Stat, EV_NonStat):
         try:
@@ -360,6 +422,7 @@ class IBL_Model:
                 Trial=self.trial,
                 ModelChoice=ModelChoice,
                 UserChoice=UserChoice,
+                LastChoice=LastChoice,
                 ModelWasSyncUser=ModelWasSyncUser,
                 ModelChoosedMaxChoice=ModelChoosedMaxChoice,
                 Option=Option,

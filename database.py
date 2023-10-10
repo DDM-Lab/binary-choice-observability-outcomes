@@ -107,6 +107,7 @@ class IBLdata_Model(db.Model):
     trial = db.Column(db.Integer)
     modelChoice = db.Column(db.String(50))
     userChoice = db.Column(db.String(50))
+    lastChoice = db.Column(db.String(50))
     modelWasSyncUser = db.Column(db.Integer)
     modelChoosedMaxChoice = db.Column(db.Integer)
     option = db.Column(db.String(50))
@@ -132,7 +133,7 @@ class IBLdata_Model(db.Model):
                  UserChoosedMaxChoice, Option, Outcome, BlendedValue, base_level_activation,
                  activation_noise, activation, retrieval_probability, EV_Safe, EV_Risky): """
     def __init__(self, MturkID, StatOutcome,NonStatOutcome, ProbStat, ProbNonStat, Trial, 
-                 ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice, Option, 
+                 ModelChoice, UserChoice, LastChoice, ModelWasSyncUser, ModelChoosedMaxChoice, Option, 
                  Outcome, BlendedValue, base_level_activation,activation_noise, activation, 
                  retrieval_probability, EV_Stat, EV_NonStat, ModelAcc_Sync,ModelAcc_Max,
                  ModelAcc_Sync_STD,ModelAcc_Max_STD):
@@ -145,6 +146,7 @@ class IBLdata_Model(db.Model):
         self.trial = Trial
         self.modelChoice = ModelChoice
         self.userChoice = UserChoice
+        self.lastChoice = LastChoice
         self.modelWasSyncUser = ModelWasSyncUser
         self.modelChoosedMaxChoice = ModelChoosedMaxChoice
         self.option = Option
