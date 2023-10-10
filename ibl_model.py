@@ -711,7 +711,7 @@ class IBL_Model:
 
 
             parent_folder = "/var/www/html/binarytask-data-115059342522"
-            parent_folder = "GameData"
+            #parent_folder = "GameData"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":
