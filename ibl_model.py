@@ -56,7 +56,6 @@ class IBL_Model:
                     self.saveIBLBlendingValues(self.choice, userChoice, None, None,None, None, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, self.lastChoice)
                     self.lastChoice = self.choice
                 self.choice, d = self.agent.choose(['A', 'B'], True)
-                self.updateBlendedValues()
             else:  # B is in the left side
                 for i in range(2):
                     self.choice, d = self.agent.choose(['B', 'A'], True)
@@ -64,8 +63,8 @@ class IBL_Model:
                     self.saveIBLBlendingValues(self.choice, userChoice, None, None,None, None, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, self.lastChoice)
                     self.lastChoice = self.choice
                 self.choice, d = self.agent.choose(['B', 'A'], True)
-                self.updateBlendedValues()
             
+            self.updateBlendedValues()
             self.experienceOptions = False
             
 
@@ -177,15 +176,7 @@ class IBL_Model:
 
 
                 self.lastChoice = self.choice
-                 # to mimic the behavior of the buttons with the options
-            # sometimes risky being on the rigth button sometimes risky being on the left
-            # A is Risky Stationary and B is Risky Non-Stationary
-                if self.nonStationaryPos == "Right":
-                    choice, d_choice = self.agent.choose(['A', 'B'], True)
-                else:  # B is in the left side
-                    choice, d_choice = self.agent.choose(['B', 'A'], True)
-                self.updateBlendedValues()
-
+                 
 
 
 
@@ -194,6 +185,16 @@ class IBL_Model:
                     user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
                     self.saveBehavior( user_Behavior)
                     self.save_all_data_to_files("")
+                else:
+                    # to mimic the behavior of the buttons with the options
+                    # sometimes risky being on the rigth button sometimes risky being on the left
+                    # A is Risky Stationary and B is Risky Non-Stationary
+                    if self.nonStationaryPos == "Right":
+                        self.choice, d_choice = self.agent.choose(['A', 'B'], True)
+                    else:  # B is in the left side
+                        self.choice, d_choice = self.agent.choose(['B', 'A'], True)
+                    self.updateBlendedValues()
+
 
 
 
@@ -710,7 +711,7 @@ class IBL_Model:
 
 
             parent_folder = "/var/www/html/binarytask-data-115059342522"
-            #parent_folder = "GameData"
+            parent_folder = "GameData"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":

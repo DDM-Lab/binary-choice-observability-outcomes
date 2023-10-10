@@ -463,9 +463,12 @@ def getExperiencedBlendedValuesIBL(mturk_id):
 
         for ac in ibldata:
             if ac.option == 'A':
-                opt_A = f"{opt_A}outcome {ac.outcome} has BV = {ac.blendedValue},\n "
+                #opt_A = f"{opt_A} with outcome {ac.outcome} has BV = {ac.blendedValue},\n "
+                opt_A = f"{opt_A} has BV = {ac.blendedValue},\n "
             elif ac.option == 'B':
-                opt_B = f"{opt_B}outcome {ac.outcome} has BV = {ac.blendedValue},\n "
+                #opt_B = f"{opt_B}with outcome {ac.outcome} has BV = {ac.blendedValue},\n "
+                opt_B = f"{opt_B} has BV = {ac.blendedValue},\n "
+
 
         return f"{opt_A} {opt_B}"
         
