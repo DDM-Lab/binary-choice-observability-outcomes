@@ -160,6 +160,7 @@ def task(mturk_id=None):
         message1 = "-"
         message2  = "-"
         message3  = "-"
+        message5 = "-"
         blendedV_A= "-"
         blendedV_B= "-"
         model_C = "-"
