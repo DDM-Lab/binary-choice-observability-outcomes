@@ -175,7 +175,7 @@ def task(mturk_id=None):
 
 
 
-        if request.method == 'GET' and user_id is not None:
+        """ if request.method == 'GET' and user_id is not None:
 
             probStat = round(random.random(), 3)
             probNonStat = round(random.random(), 3)
@@ -194,7 +194,7 @@ def task(mturk_id=None):
                 message0 = f"Outcome A = {outcomeStat} and Oucome B = {outcomeNonStat} \n {getExperiencedBlendedValuesIBL(mturk_id)}"
                 blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
                 message5 = f"Next BV A: {participants_pool[mturk_id].BV_A_next}, and Next BV B: {participants_pool[mturk_id].BV_B_next}"
-                
+ """                
 
         if user_id is not None:
 
