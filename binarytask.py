@@ -156,11 +156,11 @@ def task(mturk_id=None):
         
         general_ACC = "-"
         personalized_ACC = "-"
-        message0 = "-"
+        #message0 = "-"
         message1 = "-"
         message2  = "-"
         message3  = "-"
-        message5 = "-"
+        #message5 = "-"
         blendedV_A= "-"
         blendedV_B= "-"
         model_C = "-"
@@ -175,7 +175,7 @@ def task(mturk_id=None):
 
 
 
-        if request.method == 'GET' and user_id is not None:
+        """ if request.method == 'GET' and user_id is not None:
 
             probStat = round(random.random(), 3)
             probNonStat = round(random.random(), 3)
@@ -194,7 +194,7 @@ def task(mturk_id=None):
                 message0 = f"Outcome A = {outcomeStat} and Oucome B = {outcomeNonStat} \n {getExperiencedBlendedValuesIBL(mturk_id)}"
                 blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
                 message5 = f"Next BV A: {participants_pool[mturk_id].BV_A_next}, and Next BV B: {participants_pool[mturk_id].BV_B_next}"
-                 
+                  """
 
         if user_id is not None:
 
@@ -258,11 +258,13 @@ def task(mturk_id=None):
 
                 if "NUP_" in condition:# we are in the condition where no IBL model is run
                    participants_pool[mturk_id].runNO_Model(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
-                elif "NUPIBL_" not in condition:## IBL model tracing the user
-                    participants_pool[mturk_id].runFitModel(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
+                
                 else:
-                    ## "NUPIBL_" in condition: generic IBL model
-                    participants_pool[mturk_id].runGeneralModel(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
+                    ## Condition has IBL model either tracing the user or the general model
+                    participants_pool[mturk_id].runModel(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
+
+                """ elif "NUPIBL_" not in condition:## IBL model tracing the user
+                    participants_pool[mturk_id].runFitModel(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat) """
                 
                 #### Mesages to be shown in the next play ####
 
@@ -353,7 +355,7 @@ def task(mturk_id=None):
                     message3 = getEEV_Values(mturk_id, trialModel)
                     blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
                 
-                message5 = f"Next BV A: {participants_pool[mturk_id].BV_A_next}, and Next BV B: {participants_pool[mturk_id].BV_B_next}"
+                #message5 = f"Next BV A: {participants_pool[mturk_id].BV_A_next}, and Next BV B: {participants_pool[mturk_id].BV_B_next}"
 
                 print(f"EEVA = {eevA}, and EEVB = {eevB}")
 
@@ -410,7 +412,7 @@ def task(mturk_id=None):
         return render_template('task.html', mturk_id=mturk_id, form=form, currentTrial=current_trial,
                                     totalTrials=totalTrials, condition=condition,
                                     general_ModelACC=general_ACC, personalized_ModelACC=personalized_ACC, 
-                                    points=points, blA=blendedV_A, blB=blendedV_B, modelC=model_C, message0=message0, message3=message1, message4=message2, message5 = message3, message6=message5)
+                                    points=points, blA=blendedV_A, blB=blendedV_B, modelC=model_C, message3=message1, message4=message2, message5 = message3)
         """ return render_template('task.html', mturk_id=mturk_id, form=form, currentRound=current_round, currentTrial=current_trial,
                                                     totalRounds=totalRounds, totalTrials=totalTrials, button_names=button_names,
                                                     user_id=user_id, participant_data=participant_data,
