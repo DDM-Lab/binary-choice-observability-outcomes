@@ -301,7 +301,8 @@ def task(mturk_id=None):
 
                     #update_round_trial_points(mturk_id, current_round, current_trial, points)
                     #update_points(mturk_id, points)
-                    response = make_response(redirect(url_for('thank_you.thank_you', mturk_id=mturk_id, points=points)))
+                    response = make_response(redirect(url_for('thank_you.thank_you', mturk_id=mturk_id)))
+                    #response = make_response(redirect(url_for('thank_you.thank_you', mturk_id=mturk_id, points=points)))
                     return response
 
                 #update_round_trial_points(mturk_id, current_round, current_trial, points)
@@ -421,13 +422,15 @@ def task(mturk_id=None):
     else:
         return render_template('no_mturk.html')
 
-
-@thank_you_bp.route('/thank_you/<mturk_id>', methods=['GET'])
+#@thank_you_bp.route('/thank_you/<mturk_id>', methods=['GET'])
+@thank_you_bp.route('/thank_you/<mturk_id>')
 def thank_you(mturk_id=None):
-    points = request.args.get('points')
+    #points = request.args.get('points')
+
+    conditionUser, pointsUser = get_user_ConditionPoints(mturk_id)
 
     # Clear the user_id cookie by setting its expiration time to a past value
-    response = make_response(render_template('thank_you.html', points=points, mturk_id=mturk_id))
+    response = make_response(render_template('thank_you.html', points=pointsUser, mturk_id=mturk_id, condition=conditionUser))
 
     session.pop(mturk_id, None)
 
@@ -670,6 +673,23 @@ def get_user_details(mturk_id):
         print(f"Error retrieving user details: {e}")
         #return None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None
         return None, None, None, None, None, None, None, None, None, None, None, None, None
+
+
+def get_user_ConditionPoints(mturk_id):
+    try:
+        user = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
+        if user:
+            condition = user.condition
+            points = user.points
+
+            return condition, points
+        else:
+            print(f"User with MturkID {mturk_id} not found.")
+            return None, None
+    except Exception as e:
+        print(f"Error retrieving user details: {e}")
+        return None, None
+
 
 
 def get_acc(mturk_id, trial):
