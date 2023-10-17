@@ -36,9 +36,17 @@ class IBL_Model:
         if "_DCI_" in  self.condition:
             self.agent.populate('A', 125)
             self.agent.populate('B', 125)
+            self.agent.populate('A', 0)
+            self.agent.populate('B', 0)
+            self.agent.populate('A', 0)
+            self.agent.populate('B', 0)
         else:## Decreasing Condition DCD
             self.agent.populate('A', 625)
             self.agent.populate('B', 625)
+            self.agent.populate('A', 0)
+            self.agent.populate('B', 0)
+            self.agent.populate('A', 0)
+            self.agent.populate('B', 0)
 
         self.TRIALS = totalTrials
 
@@ -729,7 +737,7 @@ class IBL_Model:
 
 
             parent_folder = "/var/www/html/binarytask-data-115059342522"
-            #parent_folder = "GameData"
+            parent_folder = "GameData"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":
