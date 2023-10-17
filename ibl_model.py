@@ -32,21 +32,23 @@ class IBL_Model:
 
         self.agent.details = True
         self.agent.reset()
+
+        self.agent.trace = True
         
         if "_DCI_" in  self.condition:
             self.agent.populate('A', 125)
             self.agent.populate('B', 125)
-            self.agent.populate('A', 0)
+            """             self.agent.populate('A', 0)
             self.agent.populate('B', 0)
             self.agent.populate('A', 0)
-            self.agent.populate('B', 0)
+            self.agent.populate('B', 0) """
         else:## Decreasing Condition DCD
             self.agent.populate('A', 625)
             self.agent.populate('B', 625)
-            self.agent.populate('A', 0)
+            """             self.agent.populate('A', 0)
             self.agent.populate('B', 0)
             self.agent.populate('A', 0)
-            self.agent.populate('B', 0)
+            self.agent.populate('B', 0) """
 
         self.TRIALS = totalTrials
 
@@ -73,7 +75,29 @@ class IBL_Model:
                 outcome = userOutcomeNonStat
                 self.experiencedEV_B[self.trial] = userOutcomeNonStat
 
-        
+
+
+            if self.trial == 1:
+                experiencedChoicesInc = ['A', 'B']
+                experiencedChoicesDec = ['B', 'A']
+
+                for i in range(2):
+
+                    if self.nonStationaryPos == "Right":
+                        self.choice, d_choice = self.agent.choose(['A', 'B'], True)
+                        if "_DCI_" in self.condition:
+                            self.agent.respond(0, experiencedChoicesInc[i])
+                        else:
+                            self.agent.respond(0, experiencedChoicesDec[i])
+
+                    else:  # B is in the left side
+                        self.choice, d_choice = self.agent.choose(['B', 'A'], True)
+                        if "_DCI_" in self.condition:
+                            self.agent.respond(0, experiencedChoicesInc[i])
+                        else:
+                            self.agent.respond(0, experiencedChoicesDec[i])
+
+                
 
             #seeDetailsLastElement = self.agent.details[-1]
 
