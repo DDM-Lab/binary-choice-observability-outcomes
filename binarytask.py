@@ -702,8 +702,8 @@ def get_acc(mturk_id, trial):
                                                 IBLdata_Model.mturkID == mturk_id).distinct().order_by(
                                                          IBLdata_Model.trial).all()
 
-        for ac in acc2:
-            print(f"trial: {ac.trial}, modelAcc_Sync: {ac.modelAcc_Sync}, modelAcc_Max: {ac.modelAcc_Max}")
+        #for ac in acc2:
+            #print(f"trial: {ac.trial}, modelAcc_Sync: {ac.modelAcc_Sync}, modelAcc_Max: {ac.modelAcc_Max}")
         
         return acc.modelAcc_Sync, acc.modelAcc_Max
         
