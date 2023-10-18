@@ -6,5 +6,6 @@ instance/
 GameData/
 .venv/
 venv/
+.*
 
 
