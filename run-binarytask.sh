@@ -1,6 +1,6 @@
 #!/bin/bash
 
-export BINARY_TASK_WEB_HOME=/home/ddmlab/experiments/maria/binary_task_observability
+export BINARY_TASK_WEB_HOME=/home/ddmlab/experiments/maria/binary_task_observability-outcomes
 
 cd $BINARY_TASK_WEB_HOME
 
