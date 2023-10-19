@@ -19,8 +19,7 @@ def create_app():
     db.init_app(app)
 
     from binarytask import home_bp, task_bp, attention_failed_bp, thank_you_bp, testing_bp
-    #app.register_blueprint(task_bp, url_prefix='/task')
-    app.register_blueprint(testing_bp)
+    #app.register_blueprint(testing_bp)
     app.register_blueprint(home_bp)
     app.register_blueprint(task_bp)
     app.register_blueprint(attention_failed_bp)
