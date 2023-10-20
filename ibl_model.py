@@ -55,7 +55,7 @@ class IBL_Model:
         self.experiencedEV_A = {}
         self.experiencedEV_B = {}
         self.experienceOptions = True
-        #self.lastChoice = "-"
+        self.lastChoice = "-"
         self.choice = None
         """ self.BV_A_next = None
         self.BV_B_next = None """
@@ -97,7 +97,7 @@ class IBL_Model:
                         else:
                             self.agent.respond(0, experiencedChoicesDec[i])
                     
-                    self.saveIBLBlendingValues(self.choice, None, None, None, None, None, 0 , 0, None, None)
+                    self.saveIBLBlendingValues(self.choice, None, None, None, None, None, None, 0 , 0, None, None)
 
                 
 
@@ -131,7 +131,12 @@ class IBL_Model:
             # Restore stdout to the console
             sys.stdout = sys.__stdout__ """
 
-
+            if self.trial > 1:
+                model_AltRate = 1 if self.lastChoice != self.choice else 0
+                user_AltRate = 1 if self.getUserLastChoice() != userChoice else 0
+            else:
+                model_AltRate = None
+                user_AltRate = None
 
             if "NUPIBL_" in self.condition:
                 probStat = round(random.random(), 3)
@@ -180,7 +185,7 @@ class IBL_Model:
             # calculate the experienced expected value of each option in the last 10 trials
             eev_a, eev_b = self.getExperienceExpectedValue()
 
-            self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate, eev_a, eev_b)
+            self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate, user_AltRate,eev_a, eev_b)
 
 
 
@@ -191,11 +196,11 @@ class IBL_Model:
 
 
 
-
+ 
             if "NUPIBL_" not in self.condition:## tracing the user
-                self.saveIBLBlendingValues(self.choice, userChoice, modelWasSyncUser, model_max_rate, ev_Static, ev_NonStatic, None, None, None, None)
+                self.saveIBLBlendingValues(self.choice, userChoice, modelWasSyncUser, model_max_rate, model_AltRate, ev_Static, ev_NonStatic, None, None, None, None)
             else:## general model
-                self.saveIBLBlendingValues(self.choice, userChoice, modelWasSyncUser, model_max_rate, ev_Static, ev_NonStatic, outcomeStat, outcomeNonStat, probStat, probNonStat)
+                self.saveIBLBlendingValues(self.choice, userChoice, modelWasSyncUser, model_max_rate, model_AltRate, ev_Static, ev_NonStatic, outcomeStat, outcomeNonStat, probStat, probNonStat)
 
 
 
@@ -219,7 +224,7 @@ class IBL_Model:
 
 
 
-            #self.lastChoice = self.choice
+            self.lastChoice = self.choice
                 
 
 
@@ -268,9 +273,15 @@ class IBL_Model:
                 user_max_rate = 1 if userChoice == 'B' else 0
             
             
+
+            if self.trial > 1:
+                user_AltRate = 1 if self.getUserLastChoice() != userChoice else 0
+            else:
+                user_AltRate = None
+
             # calculate the experienced expected value of each option in the last 10 trials
             eev_a, eev_b = self.getExperienceExpectedValue()
-            self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate, eev_a, eev_b)
+            self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate, user_AltRate, eev_a, eev_b)
 
 
             if '_DCD_' in self.condition:
@@ -303,7 +314,7 @@ class IBL_Model:
                 else:
                     self.BV_B_next = bv """           
 
-    def saveIBLBlendingValues(self, choice, userChoice, modelWasSyncUser, model_max_rate, ev_Static, ev_NonStatic, statOutcome, nonStatOutcome, probStat, probNonStat):
+    def saveIBLBlendingValues(self, choice, userChoice, modelWasSyncUser, model_max_rate, mode_alt_rate,ev_Static, ev_NonStatic, statOutcome, nonStatOutcome, probStat, probNonStat):
 
         for details in self.agent.details[-1]:
                 op = details[f'BT_AB']
@@ -317,7 +328,7 @@ class IBL_Model:
                     rp = round(activation['retrieval_probability'], 3)
 
                     self.saveIBLdata(statOutcome,nonStatOutcome,probStat, probNonStat,
-                                            choice, userChoice, modelWasSyncUser, model_max_rate, op, opOut, bv,
+                                            choice, userChoice, modelWasSyncUser, model_max_rate,mode_alt_rate, op, opOut, bv,
                                             bla, an, a, rp, ev_Static, ev_NonStatic)
                     
 
@@ -344,7 +355,7 @@ class IBL_Model:
 
 
     def saveIBLdata(self, StatOutcome, NonStatOutcome, ProbStat,ProbNonStat,
-                    ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice,
+                    ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice,ModeAltRate,
                     Option, Outcome, BlendedValue, base_level_activation, activation_noise,
                     activation, retrieval_probability, EV_Stat, EV_NonStat):
         try:
@@ -362,6 +373,9 @@ class IBL_Model:
                 UserChoice=UserChoice,
                 ModelWasSyncUser=ModelWasSyncUser,
                 ModelChoosedMaxChoice=ModelChoosedMaxChoice,
+
+                ModelAltRate=ModeAltRate,
+
                 Option=Option,
                 Outcome=Outcome,
                 BlendedValue=BlendedValue,
@@ -494,7 +508,7 @@ class IBL_Model:
         else:
             print(f"No data found with mturkID: {self.mturkID} and trial: {self.trial}")
 
-    def saveUserData(self,UserChoice,StatOutcome,NonStatOutcome,ProbStat,ProbNonStat,UserMaxRate,eeva, eevb):
+    def saveUserData(self,UserChoice,StatOutcome,NonStatOutcome,ProbStat,ProbNonStat,UserMaxRate,UserAltRate,eeva, eevb):
         try:
             new_element = UserData_Model(
                 MturkID=self.mturkID,
@@ -504,7 +518,8 @@ class IBL_Model:
                 NonStatOutcome=NonStatOutcome, 
                 ProbStat=ProbStat, 
                 ProbNonStat=ProbNonStat, 
-                UserChoosedMaxChoice=UserMaxRate, 
+                UserChoosedMaxChoice=UserMaxRate,
+                UserAltRate=UserAltRate, 
                 UserAcc=None, 
                 UserAcc_STD=None,
                 EEV_A=eeva,
@@ -556,6 +571,24 @@ class IBL_Model:
                 print(f"Error updating trial number and outcome high: {str(e)}")
         else:
             print(f"No user found with mturkID: {self.mturkID}")
+
+    def getUserLastChoice(self):
+        user_choices = []
+        unique_trial_user_choices = {}
+
+        # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
+        user_lastchoices = db.session.query(UserData_Model.trial, 
+                                                   UserData_Model.userChoice).filter(
+                                                       and_(UserData_Model.mturkID == self.mturkID, 
+                                                            UserData_Model.trial == self.trial-1)).all()
+
+        for trial, user_choice in user_lastchoices:
+            if trial not in unique_trial_user_choices:
+                unique_trial_user_choices[trial] = user_choice
+                user_choices.append(user_choice)
+                #print(f"Mturk ID: {mturk_id}, Trial: {trial}, User Max Choices: {user_max_choices}")
+        
+        return user_choices[0]
 
     def getUserMaxChoices(self):
         

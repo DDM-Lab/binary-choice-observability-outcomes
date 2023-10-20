@@ -188,7 +188,7 @@ def task(mturk_id=None):
               
         if trialModel == 1:
             button_clicked = None
-            form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
+            form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
   
             if '_FF' in condition:
                 form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
@@ -199,7 +199,7 @@ def task(mturk_id=None):
             form.question.data = "Please pick one of the buttons below."
 
         if "_NIC_" in condition:
-            form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
+            form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
         
         if request.method == 'POST' and form.validate_on_submit():
             button_clicked = button_names[0] if button_names[0] == form.clicked_button.data else button_names[1]
@@ -348,12 +348,12 @@ def task(mturk_id=None):
                                 print(f"Accuracy for {mturk_id}, Trial {trialModel}: {acc_value}")
 
                             if eevA is None:
-                                textEEVA = "You have <b>not</b> selected option <b>A</b> in the past 10 trials."
+                                textEEVA = "You have <b>not</b> selected option <b>A</b> in the past 10 trials.<p>&nbsp;</p>"
                             else:
                                 textEEVA = f"You have selected option <b>A</b> <b>{len(lengthEEVA)}</b> times in the past 10 trials, and it has given you an average of <b>{eevA}</b> points."
                                 
                             if eevB is None:
-                                textEEVB = "While you have <b>not</b> selected option <b>B</b> in the past 10 trials."
+                                textEEVB = "While you have <b>not</b> selected option <b>B</b> in the past 10 trials.<p>&nbsp;</p>"
                             else:
                                 textEEVB = f"While you have selected option <b>B</b> <b>{len(lengthEEVB)}</b> times in the past 10 trials, and it has given you an average of <b>{eevB}</b> points."
 

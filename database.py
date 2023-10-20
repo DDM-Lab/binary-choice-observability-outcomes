@@ -70,6 +70,7 @@ class UserData_Model(db.Model):
     probStat = db.Column(db.Float)
     probNonStat = db.Column(db.Float)
     userChoosedMaxChoice = db.Column(db.Integer)
+    userAltRate = db.Column(db.Integer)
     userAcc = db.Column(db.Float)
     userAcc_STD = db.Column(db.Float)
     experienceEV_A = db.Column(db.Float)
@@ -79,7 +80,7 @@ class UserData_Model(db.Model):
     # Establish relationship with UserDetails_Model
     user_detail = relationship('UserDetails_Model', back_populates='user_acc_entries')
 
-    def __init__(self, MturkID, Trial, UserChoice, StatOutcome, NonStatOutcome, ProbStat, ProbNonStat, UserChoosedMaxChoice, UserAcc, UserAcc_STD, EEV_A, EEV_B):
+    def __init__(self, MturkID, Trial, UserChoice, StatOutcome, NonStatOutcome, ProbStat, ProbNonStat, UserChoosedMaxChoice, UserAltRate, UserAcc, UserAcc_STD, EEV_A, EEV_B):
         self.datetime = datetime.now()
         self.mturkID = MturkID
         self.trial = Trial
@@ -89,6 +90,7 @@ class UserData_Model(db.Model):
         self.probStat = ProbStat
         self.probNonStat = ProbNonStat
         self.userChoosedMaxChoice = UserChoosedMaxChoice
+        self.userAltRate = UserAltRate
         self.userAcc = UserAcc
         self.userAcc_STD = UserAcc_STD
         self.experienceEV_A = EEV_A
@@ -111,6 +113,7 @@ class IBLdata_Model(db.Model):
     #lastChoice = db.Column(db.String(50))
     modelWasSyncUser = db.Column(db.Integer)
     modelChoosedMaxChoice = db.Column(db.Integer)
+    modelAltRate = db.Column(db.Integer)
     option = db.Column(db.String(50))
     outcome = db.Column(db.Integer)
     blendedValue = db.Column(db.Float)
@@ -134,7 +137,7 @@ class IBLdata_Model(db.Model):
                  UserChoosedMaxChoice, Option, Outcome, BlendedValue, base_level_activation,
                  activation_noise, activation, retrieval_probability, EV_Safe, EV_Risky): """
     def __init__(self, MturkID, StatOutcome,NonStatOutcome, ProbStat, ProbNonStat, Trial, AgentTime,
-                 ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice, Option, 
+                 ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice, ModelAltRate, Option, 
                  Outcome, BlendedValue, base_level_activation,activation_noise, activation, 
                  retrieval_probability, EV_Stat, EV_NonStat, ModelAcc_Sync,ModelAcc_Max,
                  ModelAcc_Sync_STD,ModelAcc_Max_STD):
@@ -150,6 +153,7 @@ class IBLdata_Model(db.Model):
         self.userChoice = UserChoice
         self.modelWasSyncUser = ModelWasSyncUser
         self.modelChoosedMaxChoice = ModelChoosedMaxChoice
+        self.modelAltRate = ModelAltRate
         self.option = Option
         self.outcome = Outcome
         self.blendedValue = BlendedValue
