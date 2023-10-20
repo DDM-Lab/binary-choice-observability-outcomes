@@ -15,7 +15,7 @@ import uuid
 
 from app import db
 
-testing_bp = Blueprint('testing', __name__)
+#testing_bp = Blueprint('testing', __name__)
 home_bp = Blueprint('home', __name__)
 task_bp = Blueprint('task', __name__)
 attention_failed_bp = Blueprint('attention_failed', __name__)
