@@ -1,5 +1,5 @@
 #from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import Boolean
+from sqlalchemy import Boolean,Index
 from sqlalchemy.orm import relationship
 from app import db
 from datetime import datetime
@@ -28,6 +28,12 @@ class UserDetails_Model(db.Model):
     time_att_questions = db.Column(Boolean)
 
     points = db.Column(db.Integer)
+
+    # Create indexes for 'mturkID' and 'trial' columns
+    __table_args__ = (
+        Index('idx_mturkID_UserDetails', 'mturkID'),  # Index on mturkID column
+        Index('idx_trial_UserDetails', 'trialModel'),  # Index on trial column
+    )
 
     # Establish relationships with UserACC and IBLdata_Model
     user_acc_entries = relationship('UserData_Model', back_populates='user_detail')
@@ -76,6 +82,11 @@ class UserData_Model(db.Model):
     experienceEV_A = db.Column(db.Float)
     experienceEV_B = db.Column(db.Float)
 
+    # Create indexes for 'mturkID' and 'trial' columns
+    __table_args__ = (
+        Index('idx_mturkID_UserData', 'mturkID'),  # Index on mturkID column
+        Index('idx_trial_UserData', 'trial'),  # Index on trial column
+    )
 
     # Establish relationship with UserDetails_Model
     user_detail = relationship('UserDetails_Model', back_populates='user_acc_entries')
@@ -114,13 +125,13 @@ class IBLdata_Model(db.Model):
     modelWasSyncUser = db.Column(db.Integer)
     modelChoosedMaxChoice = db.Column(db.Integer)
     modelAltRate = db.Column(db.Integer)
-    option = db.Column(db.String(50))
+    """ option = db.Column(db.String(50))
     outcome = db.Column(db.Integer)
     blendedValue = db.Column(db.Float)
     base_level_activation = db.Column(db.Float)
     activation_noise = db.Column(db.Float)
     activation = db.Column(db.Float)
-    retrieval_probability = db.Column(db.Float)
+    retrieval_probability = db.Column(db.Float) """
     eV_Stat = db.Column(db.Float)
     eV_NonStat = db.Column(db.Float)
     modelAcc_Sync = db.Column(db.Float)
@@ -128,19 +139,24 @@ class IBLdata_Model(db.Model):
     modelAcc_Max = db.Column(db.Float)
     modelAcc_Max_STD = db.Column(db.Float)
 
+    # Create indexes for 'mturkID' and 'trial' columns
+    __table_args__ = (
+        Index('idx_mturkID_IBLdata', 'mturkID'),  # Index on mturkID column
+        Index('idx_trial_IBLdata', 'trial'),  # Index on trial column
+        # Add more indexes for other columns as needed
+    )
 
     # Establish relationship with UserDetails_Model
     user_detail  = db.relationship('UserDetails_Model', back_populates='ibl_data_entries')
 
-    """ def __init__(self, MturkID, ParticipantID, Condition, NonStationaryPosition, StatOutcome,
-                 NonStatOutcome, Trial, ModelChoice, UserChoice, ModelWasSyncUser,
-                 UserChoosedMaxChoice, Option, Outcome, BlendedValue, base_level_activation,
-                 activation_noise, activation, retrieval_probability, EV_Safe, EV_Risky): """
-    def __init__(self, MturkID, StatOutcome,NonStatOutcome, ProbStat, ProbNonStat, Trial, AgentTime,
+    """ def __init__(self, MturkID, StatOutcome,NonStatOutcome, ProbStat, ProbNonStat, Trial, AgentTime,
                  ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice, ModelAltRate, Option, 
                  Outcome, BlendedValue, base_level_activation,activation_noise, activation, 
                  retrieval_probability, EV_Stat, EV_NonStat, ModelAcc_Sync,ModelAcc_Max,
-                 ModelAcc_Sync_STD,ModelAcc_Max_STD):
+                 ModelAcc_Sync_STD,ModelAcc_Max_STD): """
+    def __init__(self, MturkID, StatOutcome,NonStatOutcome, ProbStat, ProbNonStat, Trial, AgentTime,
+                 ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice, ModelAltRate, 
+                 EV_Stat, EV_NonStat, ModelAcc_Sync,ModelAcc_Max, ModelAcc_Sync_STD,ModelAcc_Max_STD):
         self.datetime = datetime.now()
         self.mturkID = MturkID
         self.statOutcome = StatOutcome
@@ -154,13 +170,13 @@ class IBLdata_Model(db.Model):
         self.modelWasSyncUser = ModelWasSyncUser
         self.modelChoosedMaxChoice = ModelChoosedMaxChoice
         self.modelAltRate = ModelAltRate
-        self.option = Option
+        """ self.option = Option
         self.outcome = Outcome
         self.blendedValue = BlendedValue
         self.base_level_activation = base_level_activation
         self.activation_noise = activation_noise
         self.activation = activation
-        self.retrieval_probability = retrieval_probability
+        self.retrieval_probability = retrieval_probability """
         self.eV_Stat = EV_Stat
         self.eV_NonStat = EV_NonStat
         self.modelAcc_Sync = ModelAcc_Sync
@@ -178,6 +194,9 @@ class UserBehavior_Model(db.Model):
     max_after = db.Column(db.Float)
     type_behavior = db.Column(db.String(50))
 
+    __table_args__ = (
+        Index('idx_mturkID_UserBehavior', 'mturkID'),  # Index on mturkID column
+    )
     # Define the relationship with UserDetails_Model
     user_detail = db.relationship('UserDetails_Model', back_populates='user_behavior_entries')
 
@@ -198,6 +217,12 @@ class DynamicThreshold_Model(db.Model):
     model_acc = db.Column(db.Float)
     participant_std = db.Column(db.Float)
     threshold = db.Column(db.Float)
+
+        # Create indexes for 'mturkID' and 'trial' columns
+    __table_args__ = (
+        Index('idx_mturkID_DynamicThreshold', 'mturkID'),  # Index on mturkID column
+        Index('idx_trial_DynamicThreshold', 'trial'),  # Index on trial column
+    )
 
     # Establish relationship with UserDetails_Model
     user_detail = relationship('UserDetails_Model', back_populates='dynamic_threshold_entries')

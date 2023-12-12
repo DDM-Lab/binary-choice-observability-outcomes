@@ -75,9 +75,7 @@ class IBL_Model:
                 outcome = userOutcomeNonStat
                 self.experiencedEV_B[self.trial] = userOutcomeNonStat
 
-
-
-            if self.trial == 1:
+            if self.trial == -1:
                 experiencedChoicesInc = ['A', 'B']
                 experiencedChoicesDec = ['B', 'A']
 
@@ -97,9 +95,9 @@ class IBL_Model:
                         else:
                             self.agent.respond(0, experiencedChoicesDec[i])
                     
-                    self.saveIBLBlendingValues(self.choice, None, None, None, None, None, None, 0 , 0, None, None)
-
-                
+                    #self.saveIBLBlendingValues(self.choice, None, None, None, None, None, None, 0 , 0, None, None)
+                    self.saveIBLdata(0,0,None, None,self.choice, None, None, None, None, None, None)
+                    self.trial += 1
 
             #seeDetailsLastElement = self.agent.details[-1]
 
@@ -198,10 +196,15 @@ class IBL_Model:
 
  
             if "NUPIBL_" not in self.condition:## tracing the user
-                self.saveIBLBlendingValues(self.choice, userChoice, modelWasSyncUser, model_max_rate, model_AltRate, ev_Static, ev_NonStatic, None, None, None, None)
+                #self.saveIBLBlendingValues(self.choice, userChoice, modelWasSyncUser, model_max_rate, model_AltRate, ev_Static, ev_NonStatic, None, None, None, None)
+                self.saveIBLdata(None, None, None, None,
+                                             self.choice, userChoice, modelWasSyncUser, model_max_rate, 
+                                             model_AltRate, ev_Static, ev_NonStatic)
             else:## general model
-                self.saveIBLBlendingValues(self.choice, userChoice, modelWasSyncUser, model_max_rate, model_AltRate, ev_Static, ev_NonStatic, outcomeStat, outcomeNonStat, probStat, probNonStat)
-
+                #self.saveIBLBlendingValues(self.choice, userChoice, modelWasSyncUser, model_max_rate, model_AltRate, ev_Static, ev_NonStatic, outcomeStat, outcomeNonStat, probStat, probNonStat)
+                self.saveIBLdata(outcomeStat,outcomeNonStat,probStat, probNonStat,
+                                            self.choice, userChoice, modelWasSyncUser, model_max_rate, 
+                                            model_AltRate, ev_Static, ev_NonStatic)
 
 
 
@@ -255,6 +258,9 @@ class IBL_Model:
     def runNO_Model(self, userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat):
 
         if self.trial <= self.TRIALS:
+
+            if self.trial == -1:
+                self.trial = 1
 
             if userChoice == 'A':
                 self.experiencedEV_A[self.trial] = userOutcomeStat
@@ -353,11 +359,13 @@ class IBL_Model:
         return eevA, eevB
 
 
-
-    def saveIBLdata(self, StatOutcome, NonStatOutcome, ProbStat,ProbNonStat,
+    """ def saveIBLdata(self, StatOutcome, NonStatOutcome, ProbStat,ProbNonStat,
                     ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice,ModeAltRate,
                     Option, Outcome, BlendedValue, base_level_activation, activation_noise,
-                    activation, retrieval_probability, EV_Stat, EV_NonStat):
+                    activation, retrieval_probability, EV_Stat, EV_NonStat): """
+    def saveIBLdata(self, StatOutcome, NonStatOutcome, ProbStat,ProbNonStat,
+                    ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice,ModeAltRate,
+                    EV_Stat, EV_NonStat):
         try:
             new_element = IBLdata_Model(
                 MturkID=self.mturkID,
@@ -376,13 +384,14 @@ class IBL_Model:
 
                 ModelAltRate=ModeAltRate,
 
-                Option=Option,
-                Outcome=Outcome,
-                BlendedValue=BlendedValue,
-                base_level_activation=base_level_activation,
-                activation_noise=activation_noise,
-                activation=activation,
-                retrieval_probability=retrieval_probability,
+                # Option=Option,
+                # Outcome=Outcome,
+                # BlendedValue=BlendedValue,
+                # base_level_activation=base_level_activation,
+                # activation_noise=activation_noise,
+                # activation=activation,
+                # retrieval_probability=retrieval_probability,
+
                 EV_Stat=EV_Stat,
                 EV_NonStat=EV_NonStat, 
                 ModelAcc_Sync=None,
@@ -399,6 +408,8 @@ class IBL_Model:
             db.session.rollback()  # Rollback the transaction in case of an error
             inserted_data = None
             print(f'IBL Data Error: {str(e)}')
+        finally:
+            db.session.close()  # Close the session when you're done
         
         
 
@@ -487,6 +498,8 @@ class IBL_Model:
             except SQLAlchemyError as e:
                 db.session.rollback()  # Rollback the transaction in case of an error
                 print(f"Error updating model ACC: {str(e)}")
+            finally:
+                db.session.close()  # Close the session when you're done
         else:
             print(f"No data found with mturkID: {self.mturkID} and trial: {self.trial}")
 
@@ -505,6 +518,8 @@ class IBL_Model:
             except SQLAlchemyError as e:
                 db.session.rollback()  # Rollback the transaction in case of an error
                 print(f"Error updating user ACC: {str(e)}")
+            finally:
+                db.session.close()  # Close the session when you're done
         else:
             print(f"No data found with mturkID: {self.mturkID} and trial: {self.trial}")
 
@@ -534,6 +549,8 @@ class IBL_Model:
             db.session.rollback()  # Rollback the transaction in case of an error
             inserted_data = None
             print(f'Error updating user data per round: {str(e)}')
+        finally:
+            db.session.close()  # Close the session when you're done
         
 
     def saveUserModelThreshold(self, model_acc, user_acc_std, threshold):
@@ -553,6 +570,8 @@ class IBL_Model:
             db.session.rollback()  # Rollback the transaction in case of an error
             inserted_data = None
             print(f'Error: {str(e)}')
+        finally:
+            db.session.close()  # Close the session when you're done
 
     def update_trial_RiskyOutcome_for_mturkID(self):
         # Retrieve the UserDetails_Model instance for the given mturkID
@@ -569,6 +588,8 @@ class IBL_Model:
             except SQLAlchemyError as e:
                 db.session.rollback()  # Rollback the transaction in case of an error
                 print(f"Error updating trial number and outcome high: {str(e)}")
+            finally:
+                db.session.close()  # Close the session when you're done
         else:
             print(f"No user found with mturkID: {self.mturkID}")
 
@@ -656,6 +677,8 @@ class IBL_Model:
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback the transaction in case of an error
             print(f"Error adding new behavior: {str(e)}")
+        finally:
+            db.session.close()  # Close the session when you're done
 
 
     def save_all_data_to_files(self, excluded):

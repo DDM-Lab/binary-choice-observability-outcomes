@@ -113,7 +113,7 @@ def home(mturk_id=None):
                                      trialModel, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, time_att, points)
 
 
-                participants_pool[mturk_id] = IBL_Model(mturkID=mturk_id, userID=user_id, totalTrials=TRIALS, trial=trialModel, condition=condition,
+                participants_pool[mturk_id] = IBL_Model(mturkID=mturk_id, userID=user_id, totalTrials=TRIALS, trial=-1, condition=condition,
                                                         nonStationaryPos=nonStationaryPos, outcome_risky_high=outcome_risky_high)
 
                 # Set user_id cookie with session data
@@ -320,7 +320,7 @@ def task(mturk_id=None):
                     message1, message2 = getACC_values(mturk_id, trialModel-1)
                     #message3 = getEEV_Values(mturk_id, trialModel-1)
                     lengthEEVA, lengthEEVB = getEEV_Values(mturk_id, trialModel-1)
-                    blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel-1)
+                    #blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel-1)
                 else:
                     eevA, eevB = getExperienceEVLastOptions(mturk_id, trialModel)  # analyse the last 10 elements
                     dynamicThreshold = getUserModelThreshold(mturk_id, trialModel)
@@ -328,7 +328,7 @@ def task(mturk_id=None):
                     message1, message2 = getACC_values(mturk_id, trialModel)
                     #message3 = getEEV_Values(mturk_id, trialModel)
                     lengthEEVA, lengthEEVB = getEEV_Values(mturk_id, trialModel)
-                    blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
+                    #blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
                 
 
                 print(f"EEVA = {eevA}, and EEVB = {eevB}")
@@ -552,6 +552,8 @@ def add_new_user_details(mturk_id, participant_id, ip_address, condition, button
     except SQLAlchemyError as e:
         db.session.rollback()  # Rollback the transaction in case of an error
         print(f"Error adding new user details: {str(e)}")
+    finally:
+        db.session.close()  # Close the session when you're done
 
 
 def choose_balanced_condition(available_conditions):
@@ -599,6 +601,8 @@ def update_points(mturk_id, current_points):
     except Exception as e:
         db.session.rollback()
         print(f"Error updating current round, trial and points: {e}")
+    finally:
+        db.session.close()  # Close the session when you're done
 
 def get_user_details(mturk_id):
     try:
@@ -764,6 +768,8 @@ def update_attentionCheck(mturk_id, questiontoUpdate, userchoice):
     except Exception as e:
         db.session.rollback()
         print(f"Error user choice for attention check question: {e}")
+    finally:
+        db.session.close()  # Close the session when you're done
 
 def  update_TimeAttentionCheck(mturk_id, timeOFAttentionCheck):
     try:
@@ -777,6 +783,8 @@ def  update_TimeAttentionCheck(mturk_id, timeOFAttentionCheck):
     except Exception as e:
         db.session.rollback()
         print(f"Error time of attention check question: {e}")
+    finally:
+        db.session.close()  # Close the session when you're done
 
 """ if __name__ == '__main__':
     app.run(debug=True) """
