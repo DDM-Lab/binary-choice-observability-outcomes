@@ -6,11 +6,13 @@ from sqlalchemy.orm.exc import NoResultFound
 from database import UserDetails_Model, UserData_Model, IBLdata_Model,DynamicThreshold_Model
 from datetime import datetime, timedelta
 from ibl_model import IBL_Model
+from fitting_decay import Fitting_IBL
 import numpy as np
 import csv
 import os
 import random
 import uuid
+import time
 #import pandas as pd
 
 from app import db
@@ -18,6 +20,8 @@ from app import db
 #testing_bp = Blueprint('testing', __name__)
 home_bp = Blueprint('home', __name__)
 task_bp = Blueprint('task', __name__)
+personalize_bp = Blueprint('personalize', __name__)
+process_decays_bp = Blueprint('process_decays', __name__)
 attention_failed_bp = Blueprint('attention_failed', __name__)
 thank_you_bp = Blueprint('thank_you', __name__)
 
@@ -34,6 +38,7 @@ button_names = ['A', 'B']
 script_dir = os.path.dirname(os.path.abspath(__file__))
 
 participants_pool ={}
+fitting_pool = {}
 
 
 """ @testing_bp.route('/testing/<mturk_id>', methods=['GET', 'POST'])
@@ -90,15 +95,16 @@ def home(mturk_id=None):
                 #currentTrial = 1
 
                 nonStationaryPos = 'Left' if 'B' == button_names[0] else 'Right'
+                block = 1
                 trialModel = 1                
                 
-                outcome_risky_high = 10 if '_DCI_' in condition else 1000
+                outcome_risky_high = 10 if '_DCI' in condition else 1000
                
 
                 #att1_trial = 5
                 #att2_trial = 12
 
-                att1_trial = random.randrange(11,40)
+                att1_trial = random.randrange(61,90)
                 att2_trial = random.randrange(61,90)
                 att1_option= random.choice(button_names)
                 att2_option = random.choice(button_names)
@@ -109,12 +115,15 @@ def home(mturk_id=None):
 
                 """ add_new_user_details(datetime_value, mturk_id, user_id, ipaddress, condition, button_names, nonStationaryPos, outcome_risky_high, 
                                      trialModel, currentRound, currentTrial, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, time_att, points)"""                
-                add_new_user_details(mturk_id, user_id, ipaddress, condition, button_names, nonStationaryPos, outcome_risky_high, 
+                add_new_user_details(mturk_id, user_id, ipaddress, condition, button_names, nonStationaryPos, outcome_risky_high, block,
                                      trialModel, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, time_att, points)
 
 
-                participants_pool[mturk_id] = IBL_Model(mturkID=mturk_id, userID=user_id, totalTrials=TRIALS, trial=-1, condition=condition,
-                                                        nonStationaryPos=nonStationaryPos, outcome_risky_high=outcome_risky_high)
+                participants_pool[mturk_id] = IBL_Model(mturkID=mturk_id, userID=user_id, totalTrials=TRIALS, block=block, trial=1, condition=condition,
+                                                        nonStationaryPos=nonStationaryPos, outcome_risky_high=outcome_risky_high, decayValue=0.5)
+                
+                fitting_pool[mturk_id] = Fitting_IBL(mturkID=mturk_id, userID=user_id,totalTrials=TRIALS,condition=condition,
+                                                     nonStationaryPos=nonStationaryPos)
 
                 # Set user_id cookie with session data
                 response = make_response(redirect(url_for('task.task',mturk_id=mturk_id)))
@@ -122,10 +131,14 @@ def home(mturk_id=None):
 
                 return response
             else:
-                available_conditions = ['UPIBL_DCI_NPD_IC_FP', 
-                                        'NUP_DCI_NPD_NIC_FP', 
-                                        'UPIBL_DCD_NPD_IC_FP', 
-                                        'NUP_DCD_NPD_NIC_FP']  # List of available conditions
+                available_conditions = ['IBLTP_DCIDCI_FP', 
+                                        'IBLTP_DCIDCD_FP', 
+                                        'IBLTP_DCDDCD_FP', 
+                                        'IBLTP_DCDDCI_FP',
+                                        'IBLTD_DCIDCI_FP', 
+                                        'IBLTD_DCIDCD_FP', 
+                                        'IBLTD_DCDDCD_FP', 
+                                        'IBLTD_DCDDCI_FP']  # List of available conditions
 
                 
                 condition = choose_balanced_condition(available_conditions)
@@ -141,7 +154,7 @@ def home(mturk_id=None):
     else:
         return render_template('no_mturk.html')
     
-    return render_template('index.html', mturk_id=mturk_id, form=form, condition=condition)
+    return render_template('indexExp2.html', mturk_id=mturk_id, form=form, condition=condition)
 
 @task_bp.route('/task/', defaults={'mturk_id': None}, methods=['GET', 'POST'])
 @task_bp.route('/task/<mturk_id>', methods=['GET', 'POST'])
@@ -169,7 +182,7 @@ def task(mturk_id=None):
         
 
         #user_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck, points = get_user_details(mturk_id)
-        user_id, condition, button_names, dynamicOutcome, trialModel, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck, points = get_user_details(mturk_id)
+        user_id, condition, button_names, dynamicOutcome, block, trialModel, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck, points = get_user_details(mturk_id)
 
 
         if user_id is not None:
@@ -236,17 +249,17 @@ def task(mturk_id=None):
 
                 
                 
-                if "NUP_" in condition:# we are in the condition where no IBL model is run
+                if block == 1:# we are in block 1 where no model is run regardless of the condition
                    participants_pool[mturk_id].runNO_Model(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
                 
                 else:
-                    ## Condition has IBL model either tracing the user or the general model
+                    ## we are in block 2 and the IBL model either is tracing the user in a personalized way or with default decay
                     participants_pool[mturk_id].runModel(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
 
                 
                 #### Mesages to be shown in the next play ####
 
-                if trialModel + 1 == att1T and att1C is None:
+                if trialModel + 1 == att1T and att1C is None and block == 1:
                     timeOFAttentionCheck=True
                     update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
                     form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att1O}</b>.</span>"
@@ -254,7 +267,7 @@ def task(mturk_id=None):
                         form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
                     else:
                         form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p></div>"
-                elif trialModel + 1 == att2T and att2C is None:
+                elif trialModel + 1 == att2T and att2C is None and block == 2:
                     timeOFAttentionCheck=True
                     update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
                     form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att2O}</b>.</span>"
@@ -270,15 +283,22 @@ def task(mturk_id=None):
 
                 current_trial += 1
                 if current_trial > totalTrials:
-                    print("=== Trials are over ===")
+                    
 
-                    if mturk_id in participants_pool:
-                        del participants_pool[mturk_id]
+                    if block == 2:
+                        print("=== Trials are over ===")
+                        if mturk_id in participants_pool:
+                            del participants_pool[mturk_id]
+                        else:
+                            print(f"mturk_id {mturk_id} not found in participants_pool")
+
+                        response = make_response(redirect(url_for('thank_you.thank_you', mturk_id=mturk_id)))
+                        return response
                     else:
-                        print(f"mturk_id {mturk_id} not found in participants_pool")
+                        print("=== Preparing Block 2 ===")
+                        response = make_response(redirect(url_for('personalize.personalize', mturk_id=mturk_id, condition=condition)))
+                        return response
 
-                    response = make_response(redirect(url_for('thank_you.thank_you', mturk_id=mturk_id)))
-                    return response
 
             elif trialModel == att1T and timeOFAttentionCheck:
                 timeOFAttentionCheck=False
@@ -380,6 +400,52 @@ def task(mturk_id=None):
     else:
         return render_template('no_mturk.html')
 
+
+@personalize_bp.route('/personalize/<mturk_id>', methods=['POST'])
+def personalize(mturk_id=None):
+    print("personalize")
+
+    condition = request.form.get('condition')
+
+    if "IBLTD_" in condition:
+        proceed = True
+    else:
+        proceed = False
+
+    response = make_response(render_template('personalize.html', mturk_id=mturk_id, proceed=proceed))
+    return response
+
+@process_decays_bp.route('/process_decays', methods=['GET','POST'])
+def process_decays(mturk_id=None):
+    print("process_decays")
+    # Simulating a time-consuming task
+    time.sleep(5)
+
+
+    ## get an array with the trial and user decision from Block 1
+    userDecisions = getUserDecisionsBlock1(mturk_id)
+
+    ## run the fitting
+    fitting_pool[mturk_id].runFiting(userDecisions)
+
+    ## get the lowest RMSE pair with higher decay
+    bestDecay = 'XXX'
+
+    
+    user_id, condition, nonStationaryPos = getuserID_Condition_NonStaPos(mturk_id)
+    outcome_risky_high = 10 if 'DCI_' in condition else 1000
+
+    # initialize the IBL model for the participant with the new decay
+    participants_pool[mturk_id] = IBL_Model(mturkID=mturk_id, userID=user_id, totalTrials=TRIALS, block=2, trial=1, condition=condition,
+                                                        nonStationaryPos=nonStationaryPos, outcome_risky_high=outcome_risky_high, decayValue=bestDecay)
+    # prepopulate the IBL model
+    participants_pool[mturk_id].prepopulate(userDecisions)
+    ## initialize the second Block
+    update_Block_Trial(mturk_id)
+
+    return "Processing complete!"
+
+
 #@thank_you_bp.route('/thank_you/<mturk_id>', methods=['GET'])
 @thank_you_bp.route('/thank_you/<mturk_id>')
 def thank_you(mturk_id=None):
@@ -411,7 +477,31 @@ def attention_check_failed(mturk_id=None):
 
 ################################
 
+def getUserDecisionsBlock1(mturk_id):
 
+    dataBlock1 = []
+    
+    try:
+        user_data = db.session.query(UserData_Model.trial, UserData_Model.userChoice, UserData_Model.statOutcome, 
+                                            UserData_Model.nonStatOutcome, UserData_Model.probStat, UserData_Model.probNonStat).filter(
+                                                and_(UserData_Model.mturkID == mturk_id,
+                                                     UserData_Model.block == 1)).order_by(
+                                                         UserData_Model.trial).all()
+        for data in user_data:
+            trial = data.trial
+            userDecision = data.userChoice
+            statOutcome = data.statOutcome 
+            nonStatOutcome = data.nonStatOutcome
+            probStat = data.probStat
+            probNonStat = data.probNonStat
+            
+            dataBlock1.append([trial, userDecision,statOutcome, nonStatOutcome,probStat, probNonStat])
+        
+    except Exception as e:
+        print(f"Error retrieving user details: {e}")
+        return None
+    
+    return dataBlock1
 
 
 def getExperiencedBlendedValuesIBL(mturk_id):
@@ -518,7 +608,7 @@ def getExperienceEVLastOptions(mturk_id, trial_number):
 
 
 def add_new_user_details(mturk_id, participant_id, ip_address, condition, button_names, 
-                         non_stationary_position, outcome_risky_high, trialModel, 
+                         non_stationary_position, outcome_risky_high, block, trialModel, 
                          att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, time_att, points):
     try:
         # Create a new UserDetails_Model instance
@@ -531,6 +621,7 @@ def add_new_user_details(mturk_id, participant_id, ip_address, condition, button
             Button_names=','.join(button_names),
             NonStationaryPosition=non_stationary_position,
             Outcome_risky_high=outcome_risky_high,
+            Block = block,
             TrialModel=trialModel,
             Att1_trial= att1_trial,
             Att1_option = att1_option,
@@ -586,6 +677,24 @@ def choose_balanced_condition(available_conditions):
 
     return chosen_condition
 
+def update_Block_Trial(mturk_id):
+    try:
+        user = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
+        if user:
+            #user.currentRound = current_round
+            #user.currentTrial = current_trial
+            user.block = 2
+            user.trialModel = 1
+            db.session.commit()
+            #print(f"Updated current round, trial and points for {mturk_id}")
+        else:
+            print(f"User with MturkID {mturk_id} not found.")
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error updating current block and trial: {e}")
+    finally:
+        db.session.close()  # Close the session when you're done
+
 #def update_round_trial_points(mturk_id, current_round, current_trial, current_points):
 def update_points(mturk_id, current_points):
     try:
@@ -613,6 +722,7 @@ def get_user_details(mturk_id):
             condition = user.condition
             button_names = user.button_names.split(',') if user.button_names else []
             dynamicOutcome = user.outcome_risky_high
+            block = user.block
             trialModel = user.trialModel
             #current_round = user.currentRound
             #current_trial = user.currentTrial
@@ -626,15 +736,15 @@ def get_user_details(mturk_id):
             points = user.points
 
             #return participant_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, timeOFAttentionCheck, points
-            return participant_id, condition, button_names, dynamicOutcome, trialModel, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, timeOFAttentionCheck, points
+            return participant_id, condition, button_names, dynamicOutcome, block, trialModel, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, timeOFAttentionCheck, points
         else:
             print(f"User with MturkID {mturk_id} not found.")
             #return None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None
-            return None, None, None, None, None, None, None, None, None, None, None, None, None
+            return None, None, None, None, None, None, None, None, None, None, None, None, None, None
     except Exception as e:
         print(f"Error retrieving user details: {e}")
         #return None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None
-        return None, None, None, None, None, None, None, None, None, None, None, None, None
+        return None, None, None, None, None, None, None, None, None, None, None, None, None, None
 
 
 def get_user_ConditionPoints(mturk_id):
@@ -750,6 +860,18 @@ def getUserModelThreshold(mturk_id, trial):
         print(f"Error saving data: {e}")
     
     return thresold_value.threshold
+
+
+
+def getuserID_Condition_NonStaPos(mturk_id):
+    try:
+        userdetails = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
+        print(f"got user details = {userdetails.participantID}")
+    except Exception as e:
+        print(f"Error saving data: {e}")
+        return None,None,None
+    
+    return userdetails.participantID, userdetails.condition, userdetails.nonStationaryPosition
 
 
             

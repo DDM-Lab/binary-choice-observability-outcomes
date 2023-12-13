@@ -1,0 +1,49 @@
+{% extends "layout.html" %}
+
+{% block title %}Personalizing Task{% endblock %}
+
+{% block content %}
+    <div class="container mt-5 text-center">
+        <h2>Please wait a moment while we personalize the next Block.</h2>
+        
+        <br><br>
+
+        <img id="loadingImage" src="{{ url_for('static', filename='images/Spinner-3.gif') }}" alt="Personalizing ...">
+
+
+    </div>
+
+    <form method="POST" action="{{ url_for('task.task', mturk_id=mturk_id) }}" id="myForm">
+        <input type="hidden" name="proceed" id="proceed" value="{{ proceed|default('false')|lower }}">
+        <input type="submit" style="display:none;">
+    </form>
+
+    <script>
+        console.log("Proceed value BEFORE: ", proceed);
+
+        $(document).ready(function() {
+        var proceed = document.getElementById("proceed").value;
+
+        console.log("Proceed value INSIDE document: ", proceed);
+        
+        if (proceed !== 'true') {
+            // Proceed is false, initiate the periodic check
+            var intervalId = setInterval(function() {
+                $.get('/process_decays', function(response) {
+                    // If processing is complete, redirect to a new route
+                    if (response === 'Processing complete!') {
+                        clearInterval(intervalId);
+                        document.getElementById("myForm").submit();
+                    }
+                });
+            }, 1000); // Check every 1 second
+        } else {
+            // Proceed is true, wait for 5 seconds before submitting the form
+            setTimeout(function() {
+                document.getElementById("myForm").submit();
+            }, 5000); // Wait for 5 seconds
+        }
+    });
+
+    </script>
+{% endblock %}
