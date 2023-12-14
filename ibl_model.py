@@ -21,12 +21,12 @@ class IBL_Model:
     
     def __init__(self, mturkID, userID, totalTrials, block, trial, condition, nonStationaryPos, outcome_risky_high, decayValue):
 
-        self.runModel.cache_clear()
-        self.runNO_Model.cache_clear()
+        #self.runModel.cache_clear()
+        #self.runNO_Model.cache_clear()
 
         self.mturkID = mturkID
         self.userID = userID
-        self.block = block,
+        self.block = block
         self.trial = trial
         self.condition = condition
         self.nonStationaryPos = nonStationaryPos
@@ -44,8 +44,11 @@ class IBL_Model:
         self.experiencedEV_A = {}
         self.experiencedEV_B = {}
         self.experienceOptions = True
-        self.lastChoice = "-"
-        self.choice = None
+        self.lastChoiceModel = "-"
+        self.choiceModel = None
+
+        self.lastChoiceUser = "-"
+
         """ self.BV_A_next = None
         self.BV_B_next = None """
     
@@ -54,7 +57,7 @@ class IBL_Model:
             trial, userdecision, outcomedecision = decision
             self.agent.populate(userdecision, outcomedecision)
 
-    @lru_cache(maxsize=128)
+    #@lru_cache(maxsize=128)
     def runModel(self, userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat):
 
         #self.agent.trace = True
@@ -72,20 +75,20 @@ class IBL_Model:
                 # sometimes risky being on the rigth button sometimes risky being on the left
                 # A is Risky Stationary and B is Risky Non-Stationary
             if self.nonStationaryPos == "Right":
-                self.choice, d_choice = self.agent.choose(['A', 'B'], True)
+                self.choiceModel, d_choice = self.agent.choose(['A', 'B'], True)
             else:  # B is in the left side
-                self.choice, d_choice = self.agent.choose(['B', 'A'], True)
+                self.choiceModel, d_choice = self.agent.choose(['B', 'A'], True)
 
 
 
             if self.trial > 1:
-                model_AltRate = 1 if self.lastChoice != self.choice else 0
-                user_AltRate = 1 if self.getUserLastChoice() != userChoice else 0
+                model_AltRate = 1 if self.lastChoiceModel != self.choiceModel else 0
+                user_AltRate = 1 if self.lastChoiceUser != userChoice else 0
             else:
                 model_AltRate = None
                 user_AltRate = None
 
-            if self.choice != userChoice:
+            if self.choiceModel != userChoice:
                 modelWasSyncUser = 0
                 self.agent.respond(outcome, userChoice)
             else:
@@ -102,10 +105,10 @@ class IBL_Model:
                 model_max_rate = 1
             elif ev_Static > ev_NonStatic: # Safe was the higher expected value
                 user_max_rate = 1 if userChoice == 'A' else 0
-                model_max_rate = 1 if self.choice == 'A' else 0
+                model_max_rate = 1 if self.choiceModel == 'A' else 0
             elif ev_NonStatic > ev_Static:  # Risky was the higher expected value
                 user_max_rate = 1 if userChoice == 'B' else 0
-                model_max_rate = 1 if self.choice == 'B' else 0
+                model_max_rate = 1 if self.choiceModel == 'B' else 0
 
             # calculate the experienced expected value of each option in the last 10 trials
             eev_a, eev_b = self.getExperienceExpectedValue()
@@ -125,7 +128,7 @@ class IBL_Model:
             #if "NUPIBL_" not in self.condition:## tracing the user
                 #self.saveIBLBlendingValues(self.choice, userChoice, modelWasSyncUser, model_max_rate, model_AltRate, ev_Static, ev_NonStatic, None, None, None, None)
             self.saveIBLdata(None, None, None, None,
-                                self.choice, userChoice, modelWasSyncUser, model_max_rate, 
+                                self.choiceModel, userChoice, modelWasSyncUser, model_max_rate, 
                                 model_AltRate, ev_Static, ev_NonStatic)
             """ else:## general model
                 #self.saveIBLBlendingValues(self.choice, userChoice, modelWasSyncUser, model_max_rate, model_AltRate, ev_Static, ev_NonStatic, outcomeStat, outcomeNonStat, probStat, probNonStat)
@@ -148,23 +151,21 @@ class IBL_Model:
             self.trial += 1
             self.update_trial_RiskyOutcome_for_mturkID()
 
-            self.lastChoice = self.choice
+            self.lastChoiceModel = self.choiceModel
+            self.lastChoiceUser = userChoice
 
             if self.trial > self.TRIALS:
-                user_max_choice = self.getUserMaxChoices(self.block)
+                user_max_choice = self.getUserMaxChoices()
                 user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
-                self.saveBehavior(user_Behavior, self.block)
+                self.saveBehavior(user_Behavior)
                 if self.block == 2:
                     self.save_all_data_to_files("")
 
         
-    @lru_cache(maxsize=128)
+    #@lru_cache(maxsize=128)
     def runNO_Model(self, userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat):
 
         if self.trial <= self.TRIALS:
-
-            if self.trial == -1:
-                self.trial = 1
 
             if userChoice == 'A':
                 self.experiencedEV_A[self.trial] = userOutcomeStat
@@ -185,7 +186,7 @@ class IBL_Model:
             
 
             if self.trial > 1:
-                user_AltRate = 1 if self.getUserLastChoice() != userChoice else 0
+                user_AltRate = 1 if self.lastChoiceUser != userChoice else 0
             else:
                 user_AltRate = None
 
@@ -208,6 +209,8 @@ class IBL_Model:
             self.trial += 1
             self.update_trial_RiskyOutcome_for_mturkID()
 
+            self.lastChoiceUser = userChoice
+
             if self.trial > self.TRIALS:
                 user_max_choice = self.getUserMaxChoices()
                 user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
@@ -219,10 +222,10 @@ class IBL_Model:
 
         end_trial = self.trial 
 
-        if self.trial < 11:
-            start_trial = 1
-        else:
+        if self.trial > 10:
             start_trial = self.trial - 9
+        else:
+            start_trial = 1
 
         ev_a = [value for key, value in self.experiencedEV_A.items() if start_trial <= key <= end_trial]
         ev_b = [value for key, value in self.experiencedEV_B.items() if start_trial <= key <= end_trial]
@@ -230,8 +233,8 @@ class IBL_Model:
         eevA = round(round(np.mean(ev_a), 3)) if len(ev_a) > 0 else None
         eevB = round(round(np.mean(ev_b), 3)) if len(ev_b) > 0 else None
 
-        print(f"EEV_A = {ev_a}")
-        print(f"EEV_B = {ev_b}")
+        #print(f"EEV_A = {ev_a}")
+        #print(f"EEV_B = {ev_b}")
 
         return eevA, eevB
 
@@ -276,11 +279,9 @@ class IBL_Model:
             
             db.session.add(new_element)
             db.session.commit()
-            inserted_data = new_element  # The data that was inserted
             #print('IBL Data inserted successfully!')
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback the transaction in case of an error
-            inserted_data = None
             print(f'IBL Data Error: {str(e)}')
         finally:
             db.session.close()  # Close the session when you're done
@@ -423,11 +424,9 @@ class IBL_Model:
             
             db.session.add(new_element)
             db.session.commit()
-            inserted_data = new_element  # The data that was inserted
             #print('User Data inserted successfully!')
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback the transaction in case of an error
-            inserted_data = None
             print(f'Error updating user data per round: {str(e)}')
         finally:
             db.session.close()  # Close the session when you're done
@@ -444,11 +443,9 @@ class IBL_Model:
 
             db.session.add(new_element)
             db.session.commit()
-            inserted_data = new_element  # The data that was inserted
             #print('Data inserted successfully!')
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback the transaction in case of an error
-            inserted_data = None
             print(f'Error: {str(e)}')
         finally:
             db.session.close()  # Close the session when you're done
@@ -473,7 +470,7 @@ class IBL_Model:
         else:
             print(f"No user found with mturkID: {self.mturkID}")
 
-    def getUserLastChoice(self):
+    """def getUserLastChoice(self):
         user_choices = []
         unique_trial_user_choices = {}
 
@@ -490,7 +487,7 @@ class IBL_Model:
                 user_choices.append(user_choice)
                 #print(f"Mturk ID: {mturk_id}, Trial: {trial}, User Max Choices: {user_max_choices}")
         
-        return user_choices[0]
+        return user_choices[0] """
 
     def getUserMaxChoices(self):
         

@@ -30,7 +30,7 @@ class Fitting_IBL:
         
 
     def initializeAgent(self, decay):
-        self.runModel.cache_clear()
+        #self.runModel.cache_clear()
         
         self.decay = decay
 
@@ -53,8 +53,8 @@ class Fitting_IBL:
             
         
 
-        self.experiencedEV_A = {}
-        self.experiencedEV_B = {}
+        #self.experiencedEV_A = {}
+        #self.experiencedEV_B = {}
         self.experienceOptions = True
         self.lastChoice_Model = "-"
         self.lastChoice_User =  "-"
@@ -62,11 +62,11 @@ class Fitting_IBL:
 
         self.data_objects = []
     
-    @lru_cache(maxsize=128)
-    def runModel(self, userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat):
+    #@lru_cache(maxsize=128)
+    def runModel(self, userChoice, userOutcomeStat, userOutcomeNonStat):
 
         # Create a list to store the data objects
-        self.data_objects = []
+        #self.data_objects = []
 
         if self.trial <= self.TRIALS:
             if self.trial == -1:
@@ -76,14 +76,14 @@ class Fitting_IBL:
                 for i in range(2):
 
                     if self.nonStationaryPos == "Right":
-                        self.choice, d_choice = self.agent.choose(['A', 'B'], True)
+                        self.choice = self.agent.choose(['A', 'B'])
                         if "_DCI" in self.condition:
                             self.agent.respond(0, experiencedChoicesInc[i])
                         else:
                             self.agent.respond(0, experiencedChoicesDec[i])
 
                     else:  # B is in the left side
-                        self.choice, d_choice = self.agent.choose(['B', 'A'], True)
+                        self.choice = self.agent.choose(['B', 'A'])
                         if "_DCI" in self.condition:
                             self.agent.respond(0, experiencedChoicesInc[i])
                         else:
@@ -93,10 +93,10 @@ class Fitting_IBL:
             
             if userChoice == 'A':
                 outcome = userOutcomeStat
-                self.experiencedEV_A[self.trial] = userOutcomeStat
+                #self.experiencedEV_A[self.trial] = userOutcomeStat
             else:
                 outcome = userOutcomeNonStat
-                self.experiencedEV_B[self.trial] = userOutcomeNonStat   
+                #self.experiencedEV_B[self.trial] = userOutcomeNonStat   
 
 
             
@@ -104,9 +104,9 @@ class Fitting_IBL:
                 # sometimes risky being on the rigth button sometimes risky being on the left
                 # A is Risky Stationary and B is Risky Non-Stationary
             if self.nonStationaryPos == "Right":
-                self.choice, d_choice = self.agent.choose(['A', 'B'], True)
+                self.choice = self.agent.choose(['A', 'B'])
             else:  # B is in the left side
-                self.choice, d_choice = self.agent.choose(['B', 'A'], True)
+                self.choice = self.agent.choose(['B', 'A'])
 
             ## AltRate Only exists after trial 1
             if self.trial > 1:
@@ -149,12 +149,17 @@ class Fitting_IBL:
 
             self.lastChoice_Model = self.choice
             self.lastChoice_User = userChoice
+
+            print(f'model {self.trial-1} = ')
+            print([userChoice, 1 if userChoice == 'A' else 0 , self.choice, 1 if self.choice == 'A' else 0, user_AltRate, user_max_rate, model_AltRate, model_max_rate, modelWasSyncUser])
                 
             return [userChoice, 1 if userChoice == 'A' else 0 , self.choice, 1 if self.choice == 'A' else 0, user_AltRate, user_max_rate, model_AltRate, model_max_rate, modelWasSyncUser]
         
+        else:
+            return "FAILED"
     
     def runFiting(self, data):
-        trials = 100
+        #trials = 100
 
         #for p in range(0,len(data)):
         # Initialize a dictionary to store participant data
@@ -175,22 +180,21 @@ class Fitting_IBL:
                 trial = int(data[p][0])
                 
                 if trial == 1:## start a new trial for a new participant
-                    # Use a list comprehension to find rows matching the specified participantID
-                    
+                   
                     gc.collect()
 
                     participantData = [[] for _ in range(100)]
                 
                     self.initializeAgent(decay=d_value)
 
-                userChoice =data[p][1]
-                userOutcomeStat =data[p][2]
-                userOutcomeNonStat =data[p][3]
-                userProbStat =data[p][4]
-                userProbNonStat = data[p][5]
+                userChoice = data[p][1]
+                userOutcomeStat = data[p][2]
+                userOutcomeNonStat = data[p][3]
+
                 
 
-                trialRes = self.runModel(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat)
+                trialRes = self.runModel(userChoice, userOutcomeStat, userOutcomeNonStat)
+                print(trialRes)
 
 
                 # Calculate the difference between modelchoice and userchoice
@@ -207,7 +211,8 @@ class Fitting_IBL:
 
     def calculateRMSE(self, decay_data):
         results = []
-        min_rmse = 2  # Initialize with a large value
+        test = []
+        min_rmse = 2 ## starts with a big value that will never be experienced
         best_decay_value = None
 
         for data in decay_data:
@@ -224,7 +229,8 @@ class Fitting_IBL:
             rmse = math.sqrt(mse)
             
             # Append results to the list
-            results.append(RMSE_Model(mturkID=self.mturkID, Decay_value=decay_value, MSE=mse, RMSE=rmse))
+            results.append(RMSE_Model(MturkID=self.mturkID, Decay_value=decay_value, MSE=mse, RMSE=rmse))
+            test.append([decay_value, rmse])
             # Update minimum RMSE and corresponding decay value if a new minimum is found
             if rmse <= min_rmse:
                 min_rmse = rmse
