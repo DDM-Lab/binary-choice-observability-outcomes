@@ -362,7 +362,7 @@ def task(mturk_id=None):
                     else:## get the model accuracy for syncronizing with the user choices
                         acc_value = personalized_ACC """
 
-                    if dynamicThreshold:
+                    if dynamicThreshold and block == 2:
                         """ if (trialModel == att1T and att1C is None) or (trialModel == att2T and att2C is None):
                             print(f"Accuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
                         else:
@@ -384,7 +384,7 @@ def task(mturk_id=None):
                         <p style='text-indent: 140px; text-align: justify;'>{textEEVB}</p></div>"
 
                     else:
-                        print(f"Acc above threshold {acc_value}")
+                        #print(f"Acc above threshold {acc_value}")
                         form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
             else:
                 form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
@@ -392,7 +392,7 @@ def task(mturk_id=None):
             
 
         return render_template('task.html', mturk_id=mturk_id, form=form, currentTrial=current_trial, currentBlock=block,
-                                    totalTrials=totalTrials, condition=condition, points=points)
+                                    totalTrials=totalTrials, condition=condition, points=points, message3=message1, message4=message2)
         """ return render_template('task.html', mturk_id=mturk_id, form=form, currentTrial=current_trial,
                                     totalTrials=totalTrials, condition=condition,
                                     general_ModelACC=general_ACC, personalized_ModelACC=personalized_ACC, 

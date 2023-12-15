@@ -25,8 +25,8 @@
         <p style="text-align: justify;">The points you earn in each round will be added together for your total score.
         You will be paid <b>1 cent</b> for every <b>100 points</b> you earn.
         For example, if you win 15,000, you will receive $1.50.
-        Depending on your performance, you can receive up to $5.00.
-        The average participant earns approximately $2.50.</p>
+        Depending on your performance, you can receive up to $10.00.
+        The average participant earns approximately $5.00</p>
 
         <p style="text-align: justify;">This task involves a total of 2 blocks each with 100 decisions.
         In addition, <b>2 attention check questions</b> will be randomly included.
@@ -34,6 +34,33 @@
         <u>Failing both attention check questions</u> will result in your <b>removal from the task without compensation</b>.</p>
         
         <br><br>
+
+        {% if '_DCDDCD_' in condition %}
+            {% if 'IBLTP_' in condition %}
+                <br><b>Testing Condition: Decreasing - Decreasing Decay Personalized</b><br><br>
+            {% else %}
+                <br><b>Testing Condition: Decreasing - Decreasing Decay Default</b><br><br>
+            {% endif %}
+        {% elif '_DCDDCI_' in condition %}
+            {% if 'IBLTP_' in condition %}
+                <br><b>Testing Condition: Decreasing - Increasing Decay Personalized</b><br><br>
+            {% else %}
+                <br><b>Testing Condition: Decreasing - Increasing Decay Default</b><br><br>
+            {% endif %}
+        {% elif '_DCIDCI_' in condition %}
+            {% if 'IBLTP_' in condition %}
+                <br><b>Testing Condition: Increasing - Increasing Decay Personalized</b><br><br>
+            {% else %}
+                <br><b>Testing Condition: Increasing - Increasing Decay Default</b><br><br>
+            {% endif %}
+        {% else %}
+            {% if 'IBLTP_' in condition %}
+                <br><b>Testing Condition: Increasing - Decreasing Decay Personalized</b><br><br>
+            {% else %}
+                <br><b>Testing Condition: Increasing - Decreasing Decay Default</b><br><br>
+            {% endif %}
+        {% endif %}
+
         <p>If you agree with the above, please press <i>Start Task</i> button.</p>
 
         <form method="POST" action="{{ url_for('home.home', mturk_id=mturk_id) }}">

@@ -12,7 +12,7 @@ import sklearn.metrics
 from sqlalchemy import and_, func, inspect
 from sqlalchemy.exc import SQLAlchemyError
 from app import db
-from database import RMSE_Model
+from database import RMSE_Model, UserDetails_Model
 
 NOISE = False
 DEFAULT_UTILITY = 30   
@@ -150,8 +150,8 @@ class Fitting_IBL:
             self.lastChoice_Model = self.choice
             self.lastChoice_User = userChoice
 
-            print(f'model {self.trial-1} = ')
-            print([userChoice, 1 if userChoice == 'A' else 0 , self.choice, 1 if self.choice == 'A' else 0, user_AltRate, user_max_rate, model_AltRate, model_max_rate, modelWasSyncUser])
+            #print(f'model {self.trial-1} = ')
+            #clsprint([userChoice, 1 if userChoice == 'A' else 0 , self.choice, 1 if self.choice == 'A' else 0, user_AltRate, user_max_rate, model_AltRate, model_max_rate, modelWasSyncUser])
                 
             return [userChoice, 1 if userChoice == 'A' else 0 , self.choice, 1 if self.choice == 'A' else 0, user_AltRate, user_max_rate, model_AltRate, model_max_rate, modelWasSyncUser]
         
@@ -194,7 +194,7 @@ class Fitting_IBL:
                 
 
                 trialRes = self.runModel(userChoice, userOutcomeStat, userOutcomeNonStat)
-                print(trialRes)
+                #print(trialRes)
 
 
                 # Calculate the difference between modelchoice and userchoice
@@ -237,6 +237,7 @@ class Fitting_IBL:
                 best_decay_value = decay_value
         
         self.saveRMSE(results)
+        self.checkRMSE()
         return best_decay_value
         
     def saveRMSE(self, rmseData):
@@ -251,3 +252,16 @@ class Fitting_IBL:
             print(f"Error adding RMSE data: {str(e)}")
         finally:
             db.session.close()  # Close the session when you're done
+
+    def checkRMSE(self):
+        rmse_data1 = db.session.query(RMSE_Model, UserDetails_Model.condition, 
+                                                UserDetails_Model.participantID).\
+                join(UserDetails_Model, RMSE_Model.mturkID == UserDetails_Model.mturkID).\
+                filter(RMSE_Model.mturkID == self.mturkID).all()
+        
+        rmse_data2 = db.session.query(RMSE_Model).filter(RMSE_Model.mturkID == self.mturkID).all()
+        print("<<<<<<<< rmse_data1 <<<<<<<<<")
+        print(rmse_data1)
+        print(">>>>>>>>>>>>>>>>>")
+        print(rmse_data2)
+        print("<<<<<<< rmse_data2 <<<<<<<<<<")

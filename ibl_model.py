@@ -586,10 +586,11 @@ class IBL_Model:
             join(UserDetails_Model, DynamicThreshold_Model.mturkID == UserDetails_Model.mturkID).\
             filter(DynamicThreshold_Model.mturkID == self.mturkID).all()
 
-            rmse_data = db.session.query(RMSE_Model, UserDetails_Model.condition, 
-                                              UserDetails_Model.participantID).\
-            join(UserDetails_Model, RMSE_Model.mturkID == UserDetails_Model.mturkID).\
-            filter(RMSE_Model.mturkID == self.mturkID).all()
+            if 'IBLTP_' in self.condition:
+                rmse_data = db.session.query(RMSE_Model, UserDetails_Model.condition, 
+                                                UserDetails_Model.participantID).\
+                join(UserDetails_Model, RMSE_Model.mturkID == UserDetails_Model.mturkID).\
+                filter(RMSE_Model.mturkID == self.mturkID).all()
 
 
 
@@ -609,7 +610,10 @@ class IBL_Model:
             
             os.makedirs(parent_folder_condition, exist_ok=True)
 
-            data_folders = ["User_Details", "User_Data", "IBL_Data", "User_Behavior", "Dynamic_Threshold", "RMSE_Model"]
+            if 'IBLTP_' in self.condition:
+                data_folders = ["User_Details", "User_Data", "IBL_Data", "User_Behavior", "Dynamic_Threshold", "RMSE_Model"]
+            else:
+                data_folders = ["User_Details", "User_Data", "IBL_Data", "User_Behavior", "Dynamic_Threshold"]
 
             for folder in data_folders:
                 folder_path = os.path.join(parent_folder_condition, folder)
@@ -638,7 +642,8 @@ class IBL_Model:
                              UserBehavior_Model.__table__.columns, behavior_data)
             self.writeOnFile(f"{parent_folder_condition}/Dynamic_Threshold/{participantID}_threshold_data.csv", 
                              DynamicThreshold_Model.__table__.columns, threshold_data)
-            self.writeOnFile(f"{parent_folder_condition}/RMSE_Models/{participantID}_rmse_data.csv", 
+            if 'IBLTP_' in self.condition:
+                self.writeOnFile(f"{parent_folder_condition}/RMSE_Model/{participantID}_rmse_data.csv", 
                              RMSE_Model.__table__.columns, rmse_data)
 
             
