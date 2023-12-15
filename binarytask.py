@@ -429,7 +429,7 @@ def process_decays():
     ## get an array with the trial and user decision from Block 1
     userDecisions = getUserDecisionsBlock1(mturk_id)
 
-    if proceed:
+    if proceed == 'true':
         bestDecay = 0.5
     else:
         ## run the fitting

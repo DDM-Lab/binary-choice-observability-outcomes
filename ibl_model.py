@@ -54,7 +54,9 @@ class IBL_Model:
     
     def prepopulateAgent(self, userDecisions):
         for decision in userDecisions:
-            trial, userdecision, outcomedecision = decision
+            trial = decision[0]
+            userdecision = decision[1]
+            outcomedecision = decision[2] if userdecision == 'A' else decision[3]
             self.agent.populate(userdecision, outcomedecision)
 
     #@lru_cache(maxsize=128)

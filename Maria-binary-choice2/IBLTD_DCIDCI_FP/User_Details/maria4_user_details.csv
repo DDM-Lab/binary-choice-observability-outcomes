@@ -1,0 +1,2 @@
+datetime,mturkID,participantID,ipAddress,condition,button_names,nonStationaryPosition,outcome_risky_high,block,trialModel,att1_trial,att1_option,att1_choice,att2_trial,att2_option,att2_choice,time_att_questions,points
+2023-12-14 19:36:10,maria4,89b261,127.0.0.1,IBLTD_DCIDCI_FP,"A,B",Right,1010,2,101,81,B,B,61,B,B,False,60270
