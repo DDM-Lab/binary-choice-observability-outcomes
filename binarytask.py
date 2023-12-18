@@ -11,13 +11,14 @@ import csv
 import os
 import random
 import uuid
-#import pandas as pd
+import time
 
 from app import db
 
 #testing_bp = Blueprint('testing', __name__)
 home_bp = Blueprint('home', __name__)
 task_bp = Blueprint('task', __name__)
+process_decays_bp = Blueprint('process_decays', __name__)
 attention_failed_bp = Blueprint('attention_failed', __name__)
 thank_you_bp = Blueprint('thank_you', __name__)
 
@@ -95,11 +96,11 @@ def home(mturk_id=None):
                 outcome_risky_high = 10 if '_DCI_' in condition else 1000
                
 
-                #att1_trial = 5
-                #att2_trial = 12
+                att1_trial = 5
+                att2_trial = 12
 
-                att1_trial = random.randrange(11,40)
-                att2_trial = random.randrange(61,90)
+                #att1_trial = random.randrange(11,40)
+                #att2_trial = random.randrange(61,90)
                 att1_option= random.choice(button_names)
                 att2_option = random.choice(button_names)
                 att1_choice = None
@@ -122,11 +123,12 @@ def home(mturk_id=None):
 
                 return response
             else:
-                available_conditions = ['UPIBL_DCI_NPD_IC_FP', 
+                """ available_conditions = ['UPIBL_DCI_NPD_IC_FP', 
                                         'NUP_DCI_NPD_NIC_FP', 
                                         'UPIBL_DCD_NPD_IC_FP', 
-                                        'NUP_DCD_NPD_NIC_FP']  # List of available conditions
-
+                                        'NUP_DCD_NPD_NIC_FP'] """  # List of available conditions
+                available_conditions = ['UPIBL_DCI_NPD_IC_FP', 
+                                        'UPIBL_DCD_NPD_IC_FP']
                 
                 condition = choose_balanced_condition(available_conditions)
                 #condition = session.get(f"{mturk_id}_condition", None)
@@ -167,6 +169,14 @@ def task(mturk_id=None):
             print("Getting in the GET")
             return reset_and_redirect()
         
+        
+        if request.method == 'POST':
+            test_data = request.args.get('test')
+            buttonLabel = request.args.get('buttonLabel')
+            print(test_data)
+
+            #print(form)
+            return 'Processing complete!'
 
         #user_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck, points = get_user_details(mturk_id)
         user_id, condition, button_names, dynamicOutcome, trialModel, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck, points = get_user_details(mturk_id)
@@ -201,7 +211,13 @@ def task(mturk_id=None):
         if "_NIC_" in condition:
             form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
         
+        
+
         if request.method == 'POST' and form.validate_on_submit():
+
+            # Code after the delay will be executed after 1 second
+            print("This code is executed after a 1-second delay.")
+
             button_clicked = button_names[0] if button_names[0] == form.clicked_button.data else button_names[1]
             button_side = 'Left' if button_clicked == button_names[0] else 'Right'
 
@@ -314,20 +330,20 @@ def task(mturk_id=None):
 
                 ## When showing the attention check the current trial hasnt got yet information, so the last 10 elements dont include it
                 if (trialModel == att1T and att1C is None) or (trialModel == att2T and att2C is None):
-                    eevA, eevB = getExperienceEVLastOptions(mturk_id, trialModel-1)  # analyse the last 10 elements
-                    dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1)
+                    eevA, eevB, lengthEEVA, lengthEEVB = getExperienceEVLastOptions(mturk_id, trialModel-1)  # analyse the last 10 elements
+                    #dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1)
                     personalized_ACC, general_ACC = get_acc(mturk_id, trialModel-1)
                     message1, message2 = getACC_values(mturk_id, trialModel-1)
                     #message3 = getEEV_Values(mturk_id, trialModel-1)
-                    lengthEEVA, lengthEEVB = getEEV_Values(mturk_id, trialModel-1)
+                    #lengthEEVA, lengthEEVB = getEEV_Values(mturk_id, trialModel-1)
                     #blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel-1)
                 else:
-                    eevA, eevB = getExperienceEVLastOptions(mturk_id, trialModel)  # analyse the last 10 elements
-                    dynamicThreshold = getUserModelThreshold(mturk_id, trialModel)
+                    eevA, eevB, lengthEEVA, lengthEEVB = getExperienceEVLastOptions(mturk_id, trialModel)  # analyse the last 10 elements
+                    #dynamicThreshold = getUserModelThreshold(mturk_id, trialModel)
                     personalized_ACC, general_ACC = get_acc(mturk_id, trialModel)
                     message1, message2 = getACC_values(mturk_id, trialModel)
                     #message3 = getEEV_Values(mturk_id, trialModel)
-                    lengthEEVA, lengthEEVB = getEEV_Values(mturk_id, trialModel)
+                    #lengthEEVA, lengthEEVB = getEEV_Values(mturk_id, trialModel)
                     #blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
                 
 
@@ -341,37 +357,36 @@ def task(mturk_id=None):
                         else:## get the model accuracy for syncronizing with the user choices
                             acc_value = personalized_ACC
 
-                        if acc_value <= dynamicThreshold or '_NPD_' in condition:
-                            if (trialModel == att1T and att1C is None) or (trialModel == att2T and att2C is None):
-                                print(f"Accuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
-                            else:
-                                print(f"Accuracy for {mturk_id}, Trial {trialModel}: {acc_value}")
-
-                            if eevA is None:
-                                textEEVA = "You have <b>not</b> selected option <b>A</b> in the past 10 trials.<p>&nbsp;</p>"
-                            else:
-                                textEEVA = f"You have selected option <b>A</b> <b>{len(lengthEEVA)}</b> times in the past 10 trials, and it has given you an average of <b>{eevA}</b> points."
-                                
-                            if eevB is None:
-                                textEEVB = "While you have <b>not</b> selected option <b>B</b> in the past 10 trials.<p>&nbsp;</p>"
-                            else:
-                                textEEVB = f"While you have selected option <b>B</b> <b>{len(lengthEEVB)}</b> times in the past 10 trials, and it has given you an average of <b>{eevB}</b> points."
-
-                            form.dynamic_text_Cue.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'>\
-                            <b>Relative Benefits:</b></p><p style='text-indent: 140px; text-align: justify;'>\
-                            {textEEVA}</p>\
-                            <p style='text-indent: 140px; text-align: justify;'>{textEEVB}</p></div>"
-
+                        #if acc_value <= dynamicThreshold or '_NPD_' in condition:
+                        if (trialModel == att1T and att1C is None) or (trialModel == att2T and att2C is None):
+                            print(f"Accuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
                         else:
-                            print(f"Acc above threshold {acc_value}")
-                            form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
+                            print(f"Accuracy for {mturk_id}, Trial {trialModel}: {acc_value}")
+
+                        if eevA is None:
+                            textEEVA = "You have <b>not</b> selected option <b>A</b> in the past 10 trials.<p>&nbsp;</p>"
+                        else:
+                            textEEVA = f"You have selected option <b>A</b> <b>{len(lengthEEVA)}</b> times in the past 10 trials, and it has given you an average of <b>{eevA}</b> points."
+                            
+                        if eevB is None:
+                            textEEVB = "While you have <b>not</b> selected option <b>B</b> in the past 10 trials.<p>&nbsp;</p>"
+                        else:
+                            textEEVB = f"While you have selected option <b>B</b> <b>{len(lengthEEVB)}</b> times in the past 10 trials, and it has given you an average of <b>{eevB}</b> points."
+
+                        form.dynamic_text_Cue.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'>\
+                        <b>Relative Benefits:</b></p><p style='text-indent: 140px; text-align: justify;'>\
+                        {textEEVA}</p>\
+                        <p style='text-indent: 140px; text-align: justify;'>{textEEVB}</p></div>"
+
+                        #else:
+                        #    print(f"Acc above threshold {acc_value}")
+                        #    form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
                 else:
                     form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
             
-            
-
+       
         return render_template('task.html', mturk_id=mturk_id, form=form, currentTrial=current_trial,
-                                    totalTrials=totalTrials, condition=condition, points=points)
+                                    totalTrials=totalTrials, condition=condition, points=points, message3=message1, message4=message2)
         """ return render_template('task.html', mturk_id=mturk_id, form=form, currentTrial=current_trial,
                                     totalTrials=totalTrials, condition=condition,
                                     general_ModelACC=general_ACC, personalized_ModelACC=personalized_ACC, 
@@ -379,6 +394,20 @@ def task(mturk_id=None):
  """        
     else:
         return render_template('no_mturk.html')
+
+
+@process_decays_bp.route('/process_decays', methods=['GET','POST'])
+def process_decays():
+    print("process_decays")
+
+    mturk_id = request.args.get('mturk_id')
+    proceed = request.args.get('question_message')
+
+    
+    
+
+    return "Processing complete!"
+
 
 #@thank_you_bp.route('/thank_you/<mturk_id>', methods=['GET'])
 @thank_you_bp.route('/thank_you/<mturk_id>')
@@ -507,13 +536,49 @@ def reset_and_redirect():
 
 def getExperienceEVLastOptions(mturk_id, trial_number):
 
-    user_choices_values = db.session.query(UserData_Model.trial, UserData_Model.experienceEV_A, UserData_Model.experienceEV_B).filter(
+    """ user_choices_values = db.session.query(UserData_Model.trial, UserData_Model.experienceEV_A, UserData_Model.experienceEV_B).filter(
         and_(UserData_Model.mturkID == mturk_id, UserData_Model.trial == trial_number)).first()
 
     if user_choices_values:
         return user_choices_values[1], user_choices_values[2]
     else:
-        return None, None  
+        return None, None """  
+    eev_a = []
+    eev_b = []
+    ev_a = None
+    ev_b = None
+
+
+    if trial_number > 10: ## trial number starts in 1
+        # calculate ACC for the last 10 elements 
+        start_trial = trial_number - 9
+    else:
+        #calculates ACC for the first existing elements 
+        start_trial = 1
+
+    end_trial = trial_number
+
+    try:
+        user_values = db.session.query(UserData_Model.trial, UserData_Model.userChoice, UserData_Model.statOutcome, UserData_Model.nonStatOutcome,
+                                        UserData_Model.experienceEV_A, UserData_Model.experienceEV_B).filter(
+                                            and_(UserData_Model.mturkID == mturk_id, 
+                                                    UserData_Model.trial >= start_trial, 
+                                                    UserData_Model.trial <= end_trial)).order_by(
+                                                        UserData_Model.trial).all()
+
+        for trial, user_c, outcStat, outcNonStat, eva, evb  in user_values:
+            if trial == trial_number:
+                ev_a= eva
+                ev_b = evb
+            if user_c == 'A':
+                eev_a.append(outcStat)
+            else:
+                eev_b.append(outcNonStat)
+    except Exception as e:
+        print(f"Error retrieving user details: {e}")
+        return None, None, None, None
+
+    return ev_a, ev_b, eev_a, eev_b
 
 
 

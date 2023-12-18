@@ -7,8 +7,8 @@ from sqlalchemy import and_, func, inspect
 from sqlalchemy.exc import SQLAlchemyError
 from app import db
 from database import UserDetails_Model, UserData_Model, IBLdata_Model,UserBehavior_Model,DynamicThreshold_Model
-#from pprint import pp
-#import sys
+from pprint import pp
+import sys
 
 NOISE = False
 DECAY = 0.5
@@ -230,24 +230,22 @@ class IBL_Model:
             self.lastChoice = self.choice
                 
 
+            if self.trial > self.TRIALS:
 
-            """ if self.trial > 10:
-                parent_folder = "GameData"
-                os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
-                with open(f"{parent_folder}/output4.txt", 'w') as file:
+                parent_folder = "Maria-binary-choice-Exp1"
+                parent_folder_blendedValues = os.path.join(parent_folder, "BlendedValues")
+                os.makedirs(parent_folder_blendedValues, exist_ok=True)
+
+                with open(f"{parent_folder}/{self.condition}_BV_{self.userID}.txt", 'w') as file:
                     # Redirect stdout to the file
                     sys.stdout = file
-
-
 
                     # Pretty-print the data to the file
                     pp(self.agent.details)
 
                 # Restore stdout to the console
-                sys.stdout = sys.__stdout__ """
+                sys.stdout = sys.__stdout__
 
-
-            if self.trial > self.TRIALS:
                 user_max_choice = self.getUserMaxChoices()
                 user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
                 self.saveBehavior( user_Behavior)
@@ -350,8 +348,10 @@ class IBL_Model:
         ev_a = [value for key, value in self.experiencedEV_A.items() if start_trial <= key <= end_trial]
         ev_b = [value for key, value in self.experiencedEV_B.items() if start_trial <= key <= end_trial]
 
-        eevA = round(round(np.mean(ev_a), 3)) if len(ev_a) > 0 else None
-        eevB = round(round(np.mean(ev_b), 3)) if len(ev_b) > 0 else None
+        #eevA = round(round(np.mean(ev_a), 3)) if len(ev_a) > 0 else None
+        #eevB = round(round(np.mean(ev_b), 3)) if len(ev_b) > 0 else None
+        eevA = round(np.sum(ev_a)/10, 3) if len(ev_a) > 0 else None
+        eevB = round(np.sum(ev_b)/10, 3) if len(ev_b) > 0 else None
 
         print(f"EEV_A = {ev_a}")
         print(f"EEV_B = {ev_b}")
@@ -712,7 +712,7 @@ class IBL_Model:
 
 
             #parent_folder = "/var/www/html/binarytask-data-115059342522"
-            parent_folder = "Maria-binary-choice"
+            parent_folder = "Maria-binary-choice-Exp1"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":
