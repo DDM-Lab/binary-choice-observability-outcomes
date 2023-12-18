@@ -335,20 +335,20 @@ def task(mturk_id=None):
                 
                 ## When showing the attention check the current trial hasnt got yet information, so the last 10 elements dont include it
             if (trialModel == att1T and att1C is None) or (trialModel == att2T and att2C is None):
-                eevA, eevB = getExperienceEVLastOptions(mturk_id, trialModel-1, block)  # analyse the last 10 elements
+                eevA, eevB, lengthEEVA, lengthEEVB = getExperienceEVLastOptions(mturk_id, trialModel-1, block)  # analyse the last 10 elements
                 dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1, block)
                 #personalized_ACC, general_ACC = get_acc(mturk_id, trialModel-1, block)
                 message1, message2 = getACC_values(mturk_id, trialModel-1, block)
                 #message3 = getEEV_Values(mturk_id, trialModel-1)
-                lengthEEVA, lengthEEVB = getEEV_Values(mturk_id, trialModel-1, block)
+                #lengthEEVA, lengthEEVB = getEEV_Values(mturk_id, trialModel-1, block)
                 #blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel-1)
             else:
-                eevA, eevB = getExperienceEVLastOptions(mturk_id, trialModel, block)  # analyse the last 10 elements
+                eevA, eevB, lengthEEVA, lengthEEVB = getExperienceEVLastOptions(mturk_id, trialModel, block)  # analyse the last 10 elements
                 dynamicThreshold = getUserModelThreshold(mturk_id, trialModel, block)
                 #personalized_ACC, general_ACC = get_acc(mturk_id, trialModel, block)
                 message1, message2 = getACC_values(mturk_id, trialModel, block)
                 #message3 = getEEV_Values(mturk_id, trialModel)
-                lengthEEVA, lengthEEVB = getEEV_Values(mturk_id, trialModel, block)
+                #lengthEEVA, lengthEEVB = getEEV_Values(mturk_id, trialModel, block)
                 #blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
             
 
@@ -619,14 +619,54 @@ def reset_and_redirect():
 
 
 def getExperienceEVLastOptions(mturk_id, trial_number, block_num):
+    eev_a = []
+    eev_b = []
+    ev_a = None
+    ev_b = None
+    
 
-    user_choices_values = db.session.query(UserData_Model.trial, UserData_Model.experienceEV_A, UserData_Model.experienceEV_B).filter(
+    if trial_number > 10: ## trial number starts in 1
+        # calculate ACC for the last 10 elements 
+        start_trial = trial_number - 9
+    else:
+        #calculates ACC for the first existing elements 
+        start_trial = 1
+
+    end_trial = trial_number
+
+    try:
+        user_values = db.session.query(UserData_Model.trial, UserData_Model.userChoice, UserData_Model.statOutcome, UserData_Model.nonStatOutcome,
+                                       UserData_Model.experienceEV_A, UserData_Model.experienceEV_B).filter(
+                                            and_(UserData_Model.mturkID == mturk_id, 
+                                                    UserData_Model.trial >= start_trial, 
+                                                    UserData_Model.trial <= end_trial,
+                                                    UserData_Model.block == block_num)).order_by(
+                                                        UserData_Model.trial).all()
+
+        for trial, user_c, outcStat, outcNonStat, eva, evb  in user_values:
+            if trial == trial_number:
+                ev_a= eva
+                ev_b = evb
+            if user_c == 'A':
+                eev_a.append(outcStat)
+            else:
+                eev_b.append(outcNonStat)
+    except Exception as e:
+        print(f"Error retrieving user details: {e}")
+        return None, None, None, None
+
+    return ev_a, ev_b, eev_a, eev_b
+
+
+   
+
+    """ user_choices_values = db.session.query(UserData_Model.trial, UserData_Model.experienceEV_A, UserData_Model.experienceEV_B).filter(
         and_(UserData_Model.mturkID == mturk_id, UserData_Model.trial == trial_number, UserData_Model.block == block_num)).first()
 
     if user_choices_values:
         return user_choices_values[1], user_choices_values[2]
     else:
-        return None, None  
+        return None, None  """ 
 
 
 

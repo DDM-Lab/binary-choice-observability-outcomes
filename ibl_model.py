@@ -232,8 +232,11 @@ class IBL_Model:
         ev_a = [value for key, value in self.experiencedEV_A.items() if start_trial <= key <= end_trial]
         ev_b = [value for key, value in self.experiencedEV_B.items() if start_trial <= key <= end_trial]
 
-        eevA = round(round(np.mean(ev_a), 3)) if len(ev_a) > 0 else None
-        eevB = round(round(np.mean(ev_b), 3)) if len(ev_b) > 0 else None
+        #eevA = round(round(np.mean(ev_a), 3)) if len(ev_a) > 0 else None
+        #eevB = round(round(np.mean(ev_b), 3)) if len(ev_b) > 0 else None
+
+        eevA = round(round(np.sum(ev_a), 3)/10) if len(ev_a) > 0 else None
+        eevB = round(round(np.sum(ev_b), 3)/10) if len(ev_b) > 0 else None
 
         #print(f"EEV_A = {ev_a}")
         #print(f"EEV_B = {ev_b}")
