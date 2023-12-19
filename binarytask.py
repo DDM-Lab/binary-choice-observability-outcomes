@@ -176,6 +176,8 @@ def task(mturk_id=None):
         #blendedV_A= "-"
         #blendedV_B= "-"
         #model_C = "-"
+        bla = []
+        blb = []
 
         if request.method == 'GET' and mturk_id is None:
             print("Getting in the GET")
@@ -266,8 +268,6 @@ def task(mturk_id=None):
                 
                 if block == 1:# we are in block 1 where no model is run regardless of the condition
                    participants_pool[mturk_id].runNO_Model(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
-                   bla = []
-                   blb = []
                 
                 else:
                     ## we are in block 2 and the IBL model either is tracing the user in a personalized way or with default decay
