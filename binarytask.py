@@ -1,9 +1,9 @@
-from flask import Blueprint, render_template, request, redirect, url_for, make_response, session
+from flask import Blueprint, render_template, request, redirect, url_for, make_response, session, jsonify
 from forms import ButtonFormHome, ButtonFormTask, DropdownForm
 from sqlalchemy import and_, func, inspect
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm.exc import NoResultFound
-from database import UserDetails_Model, UserData_Model, IBLdata_Model,DynamicThreshold_Model
+from database import UserDetails_Model, UserData_Model, IBLdata_Model
 from datetime import datetime, timedelta
 from ibl_model import IBL_Model
 import numpy as np
@@ -170,10 +170,14 @@ def task(mturk_id=None):
             return reset_and_redirect()
         
         
-        if request.method == 'POST':
-            test_data = request.args.get('test')
-            buttonLabel = request.args.get('buttonLabel')
-            print(test_data)
+        if request.method == 'POST' and request.form.get('test') == '1':
+
+            button_label = request.form.get('buttonLabel')
+            test_data = request.form.get('test')
+
+            # Now you can use the 'button_label' and 'test_data' variables as needed
+            print('Button Label:', button_label)
+            print('Test Data:', test_data)
 
             #print(form)
             return 'Processing complete!'
@@ -211,14 +215,13 @@ def task(mturk_id=None):
         if "_NIC_" in condition:
             form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
         
-        
 
-        if request.method == 'POST' and form.validate_on_submit():
+        if request.method == 'POST' and request.json.get('test') == 2:
+        #if request.method == 'POST' and form.validate_on_submit():
 
-            # Code after the delay will be executed after 1 second
-            print("This code is executed after a 1-second delay.")
-
-            button_clicked = button_names[0] if button_names[0] == form.clicked_button.data else button_names[1]
+            button_labelClicked = request.json.get('buttonLabel')
+            
+            button_clicked = button_names[0] if button_names[0] == button_labelClicked else button_names[1]
             button_side = 'Left' if button_clicked == button_names[0] else 'Right'
 
             form.question.data = "Please pick one of the buttons below."
@@ -384,6 +387,22 @@ def task(mturk_id=None):
                 else:
                     form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
             
+
+            # Send JSON response with updated data
+            response_data = {
+                'mturk_id': mturk_id,
+                'current_trial': current_trial,
+                'totalTrials': totalTrials,
+                'points': points,
+                'question': form.question.data,
+                'feedback': form.dynamic_text_Feedback.data,
+                'cue': form.dynamic_text_Cue.data,
+                'message3': message1,
+                'message4': message2,
+                # Add other updated values
+            }
+
+            return jsonify(response_data) 
        
         return render_template('task.html', mturk_id=mturk_id, form=form, currentTrial=current_trial,
                                     totalTrials=totalTrials, condition=condition, points=points, message3=message1, message4=message2)
@@ -807,14 +826,14 @@ def getModelDetails(mturk_id, trial):
         print(f"Error retrieving modelAcc: {e}")
         return None
     
-def getUserModelThreshold(mturk_id, trial):
+""" def getUserModelThreshold(mturk_id, trial):
     try:
         thresold_value = DynamicThreshold_Model.query.filter_by(mturkID=mturk_id, trial=trial).first()
         print(f"thresold_value = {thresold_value.threshold}")
     except Exception as e:
         print(f"Error saving data: {e}")
     
-    return thresold_value.threshold
+    return thresold_value.threshold """
 
 
             

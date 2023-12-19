@@ -7,12 +7,12 @@
     <div class="position-absolute top-0 start-0" style="margin: 100px; font-size: 18px;">
         <!-- <span class="fw-bold">Rounds:</span> <span id="rounds-counter">{{ currentRound }}</span>/{{ totalRounds }}
         &nbsp;&nbsp;&nbsp; -->
-        <span class="fw-bold">Trials:</span> <span id="trials-counter">{{ currentTrial }}</span>/{{ totalTrials }}
+        <span class="fw-bold">Trials:</span> <span id="trials_counter">{{ currentTrial }}</span>/{{ totalTrials }}
     </div>
 
 
     <div class="position-absolute top-0 end-0" style="margin: 100px; font-size: 18px; right: 0;">
-        <span class="fw-bold">Points:</span> <span id="points-counter">{{ points }}</span>
+        <span class="fw-bold">Points:</span> <span id="points_counter">{{ points }}</span>
     </div>
 
     <!--<div style="font-size: 18px;" class="text-center">
@@ -29,40 +29,40 @@
 
         <table>
             <tr>
-                <th colspan="2"><h4><div id="question-message">{{ form.question.data | safe }}</div></h4></th>
+                <th colspan="2"><h4><div id="text_question">{{ form.question.data | safe }}</div></h4></th>
             </tr>
             <tr>
                 <th colspan="2"></th>
             </tr>
             <tr>
-                <td><div class="button-spacing">
-<!--                         {{ form.button1(class="btn btn-primary btn-lg fixed-size") }}
- -->                        {{ form.button1(class="btn btn-primary btn-lg fixed-size", onclick="handleButtonClick('{{ form.button1.label.text }}')") }}
+                <td>
+                    <div class="button-spacing">
+                        {{ form.button1(class="btn btn-primary btn-lg fixed-size") }}
                     </div>
                 </td>
                 <td>
                     <div class="button-spacing">
-<!--                         {{ form.button2(class="btn btn-primary btn-lg fixed-size") }}
- -->                        
-                            {{ form.button2(class="btn btn-primary btn-lg fixed-size", onclick="handleButtonClick('{{ form.button2.label.text }}')") }}
+                        {{ form.button2(class="btn btn-primary btn-lg fixed-size") }}
 
-                        <!-- class="btn btn-primary btn-lg fixed-size", label=button_names[1] -->
                     </div>
                 </td>
             </tr>
             <tr>
                 <td colspan="2">
-                    {{ form.dynamic_text_Feedback.data | safe}}
+                    <div id="text_feedback">{{ form.dynamic_text_Feedback.data | safe}}</div>
                 </td>
             </tr>
             <tr>
-                <td colspan="2" class="italic">{{ form.dynamic_text_Cue.data | safe}}</td>
+                <td colspan="2" class="italic"><div id="text_cue">{{ form.dynamic_text_Cue.data | safe}}</div></td>
             </tr>
         </table>
     </form>
     <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
 
     <script>
+
+        var mturkId = "{{ mturk_id }}";
+        
 
          /* document.getElementById("button1").addEventListener("click", function () {
             button1.disabled = true;
@@ -179,6 +179,21 @@
         }); */
 
 
+        // Assign button label text to JavaScript variables
+        var button1Label = "{{ form.button1.label.text }}";
+        var button2Label = "{{ form.button2.label.text }}";
+
+        // Attach click event handlers to the buttons
+        $("#button1").click(function() {
+            console.log("bt1 clicked");
+            handleButtonClick(button1Label);
+        });
+
+        $("#button2").click(function() {
+            console.log("bt2 clicked");
+            handleButtonClick(button2Label);
+        });
+
         function disableButtons() {
             $("#button1, #button2").prop("disabled", true);
         }
@@ -191,31 +206,74 @@
             // Disable buttons before submitting
             disableButtons();
 
-            // Construct the data object for the AJAX request
-            var requestData = {
+            // First AJAX call
+            var requestData1 = {
                 buttonLabel: buttonLabel,
-                test: "testing"
+                test: 1 // Use a string value for the first post
             };
 
-            var mturkId = "{{ mturk_id }}";  // Make sure mturk_id is available in the template context
-
-
-            // Make an AJAX request
             $.ajax({
                 type: "POST",
                 url: "/task/" + mturkId,
-                data: requestData,
+                data: requestData1,
                 success: function(response) {
                     console.log(response);
                     // Handle the success response if needed
-                    // Enable buttons after successful response
-                    enableButtons();
+
+                    // Enable buttons after 1.5 seconds
+                    setTimeout(function() {
+                        console.log("finish the 1.5 seconds delay?");
+                        enableButtons();
+                    }, 1500); // 1500 milliseconds (1.5 seconds) delay
+
+
+                        console.log("send next post message");
+                        var requestData2 = {
+                            buttonLabel: buttonLabel,
+                            test: 2
+                        };
+
+                        // Second AJAX call with the same URL path but different test value
+                        $.ajax({
+                            type: "POST",
+                            url: "/task/" + mturkId,
+                            data: JSON.stringify(requestData2),
+                            contentType: 'application/json',  // Specify content type for JSON data
+                            success: function(response) {
+                                console.log(response);
+                                // Handle the success response for the second call
+                                // Update the HTML view based on the received data
+                                updateView(response);
+                            },
+                            error: function(error) {
+                                console.error(error);
+                                // Handle errors if needed
+                            }
+                        });
                 },
                 error: function(error) {
                     console.error(error);
                     // Handle errors if needed
                 }
             });
+
+        }
+
+        function updateView(data) {
+            // Update the HTML view based on the received data
+            $('#points_counter').text(data.points);
+
+            // Update Feedback and Cue
+            $('#text_question').html(data.question);
+            $('#text_feedback').html(data.feedback);
+            $('#text_cue').html(data.cue);
+
+            // Update Trials Counter
+            $('#trials_counter').text(data.current_trial);
+
+            console.log("modelWasSyncUser = ", data.message3);
+            console.log("modelChooseMax  = ", data.message4);
+
         }
 
         //var message1 = "ACC model Sync: {{ personalized_ModelACC }} ACC model Max: {{ general_ModelACC }}";
@@ -226,8 +284,7 @@
         //console.log(message1);
         //console.log(message2);
 
-        console.log("modelWasSyncUser = {{message3}}");
-        console.log("modelChooseMax  = {{message4}}");
+        
         //console.log(" {{message5}}");
 
     </script>

@@ -39,7 +39,7 @@ class UserDetails_Model(db.Model):
     user_acc_entries = relationship('UserData_Model', back_populates='user_detail')
     ibl_data_entries = relationship('IBLdata_Model', back_populates='user_detail')
     user_behavior_entries = db.relationship('UserBehavior_Model', back_populates='user_detail')
-    dynamic_threshold_entries = db.relationship('DynamicThreshold_Model', back_populates='user_detail')
+    #dynamic_threshold_entries = db.relationship('DynamicThreshold_Model', back_populates='user_detail')
 
 
     def __init__(self, MturkID, ParticipantID, IpAddress, Condition, Button_names, NonStationaryPosition, 
@@ -207,7 +207,7 @@ class UserBehavior_Model(db.Model):
         self.max_after = max_after
         self.type_behavior = type_behavior
 
-class DynamicThreshold_Model(db.Model):
+""" class DynamicThreshold_Model(db.Model):
     __tablename__ = 'dynamic_threshold'
 
     datetime = db.Column(db.DateTime)
@@ -233,4 +233,4 @@ class DynamicThreshold_Model(db.Model):
         self.model_acc = Model_Acc
         self.participant_std = Participant_Std
         self.trial = Trial
-        self.threshold = Threshold
+        self.threshold = Threshold """
