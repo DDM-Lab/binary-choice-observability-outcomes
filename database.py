@@ -41,8 +41,7 @@ class UserDetails_Model(db.Model):
     user_acc_entries = relationship('UserData_Model', back_populates='user_detail')
     ibl_data_entries = relationship('IBLdata_Model', back_populates='user_detail')
     user_behavior_entries = db.relationship('UserBehavior_Model', back_populates='user_detail')
-    dynamic_threshold_entries = db.relationship('DynamicThreshold_Model', back_populates='user_detail')
-    rmse_model_entries = db.relationship('RMSE_Model', back_populates='user_detail')
+    #dynamic_threshold_entries = db.relationship('DynamicThreshold_Model', back_populates='user_detail')
 
 
     def __init__(self, MturkID, ParticipantID, IpAddress, Condition, Button_names, NonStationaryPosition, 
@@ -220,7 +219,7 @@ class UserBehavior_Model(db.Model):
         self.max_after = max_after
         self.type_behavior = type_behavior
 
-class DynamicThreshold_Model(db.Model):
+""" class DynamicThreshold_Model(db.Model):
     __tablename__ = 'dynamic_threshold'
 
     datetime = db.Column(db.DateTime)
@@ -248,29 +247,4 @@ class DynamicThreshold_Model(db.Model):
         self.user_acc = User_Acc
         self.block = Block
         self.trial = Trial
-
-
-class RMSE_Model(db.Model):
-    __tablename__ = 'rmse_model'
-
-    datetime = db.Column(db.DateTime)
-    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
-    decay_value = db.Column(db.Float)
-    mse = db.Column(db.Float)
-    rmse = db.Column(db.Float)
-
-        # Create indexes for 'mturkID' and 'trial' columns
-    __table_args__ = (
-        Index('idx_mturkID_RMSE_Model', 'mturkID'),  # Index on mturkID column
-    )
-
-    # Establish relationship with UserDetails_Model
-    user_detail = relationship('UserDetails_Model', back_populates='rmse_model_entries')
-
-    def __init__(self, MturkID, Decay_value, MSE, RMSE):
-        self.datetime = datetime.now()
-        self.mturkID = MturkID
-        self.decay_value = Decay_value
-        self.mse = MSE
-        self.rmse = RMSE
+        self.threshold = Threshold """

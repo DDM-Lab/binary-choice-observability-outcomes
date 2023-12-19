@@ -6,10 +6,9 @@ from pyibl import Agent
 from sqlalchemy import and_, func, inspect
 from sqlalchemy.exc import SQLAlchemyError
 from app import db
-from database import UserDetails_Model, UserData_Model, IBLdata_Model,UserBehavior_Model,DynamicThreshold_Model,RMSE_Model
-from functools import lru_cache
-#from pprint import pp
-#import sys
+from database import UserDetails_Model, UserData_Model, IBLdata_Model,UserBehavior_Model
+from pprint import pp
+import sys
 
 NOISE = False
 #DECAY = 0.5
@@ -147,16 +146,36 @@ class IBL_Model:
                 self.saveModelAcc(modelACC_Sync, modelACC_Max, modelSyncSTD, modelMaxSTD)
                 self.updateUserData(userACC, userSTD)
 
-                if modelACC_Max > userACC and modelWasSyncUser == 0:
-                    self.saveUserModelThreshold(modelACC_Max, userACC)
+                """ if '_PDF_' in self.condition:
+                    self.saveUserModelThreshold(modelACC_Sync, userSTD, 0.6)
+                else:
+                    self.saveUserModelThreshold(modelACC_Sync, userSTD, round(0.6 + userSTD,3)) """
 
             self.trial += 1
             self.update_trial_RiskyOutcome_for_mturkID()
 
-            self.lastChoiceModel = self.choiceModel
-            self.lastChoiceUser = userChoice
+
+
+
+            self.lastChoice = self.choice
+                
 
             if self.trial > self.TRIALS:
+
+                parent_folder = "Maria-binary-choice-Exp1"
+                parent_folder_blendedValues = os.path.join(parent_folder, "BlendedValues")
+                os.makedirs(parent_folder_blendedValues, exist_ok=True)
+
+                with open(f"{parent_folder_blendedValues}/{self.condition}_BV_{self.userID}.txt", 'w') as file:
+                    # Redirect stdout to the file
+                    sys.stdout = file
+
+                    # Pretty-print the data to the file
+                    pp(self.agent.details)
+
+                # Restore stdout to the console
+                sys.stdout = sys.__stdout__
+
                 user_max_choice = self.getUserMaxChoices()
                 user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
                 self.saveBehavior(user_Behavior)
@@ -437,7 +456,7 @@ class IBL_Model:
             db.session.close()  # Close the session when you're done
         
 
-    def saveUserModelThreshold(self, model_acc, user_acc):
+    """ def saveUserModelThreshold(self, model_acc, user_acc_std, threshold):
         try:
             new_element = DynamicThreshold_Model(
                 MturkID=self.mturkID,
@@ -454,7 +473,7 @@ class IBL_Model:
             print(f'Error: {str(e)}')
         finally:
             db.session.close()  # Close the session when you're done
-
+ """
     def update_trial_RiskyOutcome_for_mturkID(self):
         # Retrieve the UserDetails_Model instance for the given mturkID
         user_detail_instance = UserDetails_Model.query.filter_by(mturkID=self.mturkID).first()
@@ -584,18 +603,12 @@ class IBL_Model:
             join(UserDetails_Model, UserBehavior_Model.mturkID == UserDetails_Model.mturkID).\
             filter(UserBehavior_Model.mturkID == self.mturkID).all()
 
-            threshold_data = db.session.query(DynamicThreshold_Model, UserDetails_Model.condition, 
+            """ threshold_data = db.session.query(DynamicThreshold_Model, UserDetails_Model.condition, 
                                               UserDetails_Model.participantID).\
             join(UserDetails_Model, DynamicThreshold_Model.mturkID == UserDetails_Model.mturkID).\
-            filter(DynamicThreshold_Model.mturkID == self.mturkID).all()
+            filter(DynamicThreshold_Model.mturkID == self.mturkID).all() """
 
-            if 'IBLTP_' in self.condition:
-                rmse_data = db.session.query(RMSE_Model, UserDetails_Model.condition, 
-                                                UserDetails_Model.participantID).\
-                join(UserDetails_Model, RMSE_Model.mturkID == UserDetails_Model.mturkID).\
-                filter(RMSE_Model.mturkID == self.mturkID).all()
-
-
+           
 
 
             ##### search in browser for http://ddmlab.com/binarytask-data-115059342522/
@@ -603,7 +616,7 @@ class IBL_Model:
 
 
             #parent_folder = "/var/www/html/binarytask-data-115059342522"
-            parent_folder = "Maria-binary-choice2"
+            parent_folder = "Maria-binary-choice-Exp1"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":
@@ -613,10 +626,7 @@ class IBL_Model:
             
             os.makedirs(parent_folder_condition, exist_ok=True)
 
-            if 'IBLTP_' in self.condition:
-                data_folders = ["User_Details", "User_Data", "IBL_Data", "User_Behavior", "Dynamic_Threshold", "RMSE_Model"]
-            else:
-                data_folders = ["User_Details", "User_Data", "IBL_Data", "User_Behavior", "Dynamic_Threshold"]
+            data_folders = ["User_Details", "User_Data", "IBL_Data", "User_Behavior"]
 
             for folder in data_folders:
                 folder_path = os.path.join(parent_folder_condition, folder)
@@ -643,11 +653,8 @@ class IBL_Model:
                              IBLdata_Model.__table__.columns, ibl_data)
             self.writeOnFile(f"{parent_folder_condition}/User_Behavior/{participantID}_user_behavior_data.csv", 
                              UserBehavior_Model.__table__.columns, behavior_data)
-            self.writeOnFile(f"{parent_folder_condition}/Dynamic_Threshold/{participantID}_threshold_data.csv", 
-                             DynamicThreshold_Model.__table__.columns, threshold_data)
-            if 'IBLTP_' in self.condition:
-                self.writeOnFile(f"{parent_folder_condition}/RMSE_Model/{participantID}_rmse_data.csv", 
-                             RMSE_Model.__table__.columns, rmse_data)
+            """ self.writeOnFile(f"{parent_folder_condition}/Dynamic_Threshold/{participantID}_threshold_data.csv", 
+                             DynamicThreshold_Model.__table__.columns, threshold_data) """
 
             
             print(f"\nAll data saved to CSV files for {self.mturkID}")

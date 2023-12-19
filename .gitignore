@@ -4,9 +4,9 @@ __pycache__/*
 flask_session/
 instance/
 GameData/
-Maria-binary-choice/*
-Maria-binary-choice-Exp1/*
-Maria-binary-choice2/*
+Maria-binary-choice/
+Maria-binary-choice-Exp1/
+Maria-binary-choice2/
 .venv/
 venv/
 .*
