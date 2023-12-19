@@ -18,12 +18,10 @@ def create_app():
 
     db.init_app(app)
 
-    from binarytask import home_bp, task_bp, attention_failed_bp, thank_you_bp, personalize_bp, process_decays_bp
+    from binarytask import home_bp, task_bp, attention_failed_bp, thank_you_bp
     #app.register_blueprint(testing_bp)
     app.register_blueprint(home_bp)
     app.register_blueprint(task_bp)
-    app.register_blueprint(process_decays_bp)
-    app.register_blueprint(personalize_bp)
     app.register_blueprint(attention_failed_bp)
     app.register_blueprint(thank_you_bp)
 

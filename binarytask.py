@@ -18,7 +18,6 @@ from app import db
 #testing_bp = Blueprint('testing', __name__)
 home_bp = Blueprint('home', __name__)
 task_bp = Blueprint('task', __name__)
-process_decays_bp = Blueprint('process_decays', __name__)
 attention_failed_bp = Blueprint('attention_failed', __name__)
 thank_you_bp = Blueprint('thank_you', __name__)
 
@@ -399,6 +398,8 @@ def task(mturk_id=None):
                 'cue': form.dynamic_text_Cue.data,
                 'message3': message1,
                 'message4': message2,
+                'eva':lengthEEVA,
+                'evb':lengthEEVB,
                 # Add other updated values
             }
 
@@ -413,19 +414,6 @@ def task(mturk_id=None):
  """        
     else:
         return render_template('no_mturk.html')
-
-
-@process_decays_bp.route('/process_decays', methods=['GET','POST'])
-def process_decays():
-    print("process_decays")
-
-    mturk_id = request.args.get('mturk_id')
-    proceed = request.args.get('question_message')
-
-    
-    
-
-    return "Processing complete!"
 
 
 #@thank_you_bp.route('/thank_you/<mturk_id>', methods=['GET'])

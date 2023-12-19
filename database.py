@@ -17,7 +17,6 @@ class UserDetails_Model(db.Model):
     nonStationaryPosition = db.Column(db.String(50))
     outcome_risky_high = db.Column(db.Integer)
 
-    block = db.Column(db.Integer)
     trialModel = db.Column(db.Integer)
 
     att1_trial = db.Column(db.Integer)
@@ -34,7 +33,6 @@ class UserDetails_Model(db.Model):
     __table_args__ = (
         Index('idx_mturkID_UserDetails', 'mturkID'),  # Index on mturkID column
         Index('idx_trial_UserDetails', 'trialModel'),  # Index on trial column
-        Index('idx_block_UserDetails', 'block'),  # Index on block column
     )
 
     # Establish relationships with UserACC and IBLdata_Model
@@ -45,7 +43,7 @@ class UserDetails_Model(db.Model):
 
 
     def __init__(self, MturkID, ParticipantID, IpAddress, Condition, Button_names, NonStationaryPosition, 
-                    Outcome_risky_high, Block, TrialModel, Att1_trial, Att1_option, Att1_choice, 
+                    Outcome_risky_high, TrialModel, Att1_trial, Att1_option, Att1_choice, 
                     Att2_trial, Att2_option, Att2_choice, Time_att, Points):
             self.datetime = datetime.now()
             self.mturkID = MturkID
@@ -55,7 +53,6 @@ class UserDetails_Model(db.Model):
             self.button_names = Button_names
             self.nonStationaryPosition = NonStationaryPosition
             self.outcome_risky_high = Outcome_risky_high
-            self.block = Block
             self.trialModel = TrialModel
             self.att1_trial = Att1_trial
             self.att1_option = Att1_option
@@ -72,7 +69,6 @@ class UserData_Model(db.Model):
     datetime = db.Column(db.DateTime)
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
-    block = db.Column(db.Integer)
     trial = db.Column(db.Integer)
     userChoice = db.Column(db.String(50))
     statOutcome = db.Column(db.Integer)
@@ -90,16 +86,14 @@ class UserData_Model(db.Model):
     __table_args__ = (
         Index('idx_mturkID_UserData', 'mturkID'),  # Index on mturkID column
         Index('idx_trial_UserData', 'trial'),  # Index on trial column
-        Index('idx_block_UserData', 'block'),  # Index on block column
     )
 
     # Establish relationship with UserDetails_Model
     user_detail = relationship('UserDetails_Model', back_populates='user_acc_entries')
 
-    def __init__(self, MturkID, Block, Trial, UserChoice, StatOutcome, NonStatOutcome, ProbStat, ProbNonStat, UserChoosedMaxChoice, UserAltRate, UserAcc, UserAcc_STD, EEV_A, EEV_B):
+    def __init__(self, MturkID, Trial, UserChoice, StatOutcome, NonStatOutcome, ProbStat, ProbNonStat, UserChoosedMaxChoice, UserAltRate, UserAcc, UserAcc_STD, EEV_A, EEV_B):
         self.datetime = datetime.now()
         self.mturkID = MturkID
-        self.block = Block
         self.trial = Trial
         self.userChoice = UserChoice
         self.statOutcome = StatOutcome
@@ -123,7 +117,6 @@ class IBLdata_Model(db.Model):
     nonStatOutcome = db.Column(db.Integer)
     probStat = db.Column(db.Float)
     probNonStat = db.Column(db.Float)
-    block = db.Column(db.Integer)
     trial = db.Column(db.Integer)
     agentTime = db.Column(db.Integer)
     modelChoice = db.Column(db.String(50))
@@ -150,7 +143,6 @@ class IBLdata_Model(db.Model):
     __table_args__ = (
         Index('idx_mturkID_IBLdata', 'mturkID'),  # Index on mturkID column
         Index('idx_trial_IBLdata', 'trial'),  # Index on trial column
-        Index('idx_block_IBLdata', 'block'),  # Index on block column
         # Add more indexes for other columns as needed
     )
 
@@ -162,7 +154,7 @@ class IBLdata_Model(db.Model):
                  Outcome, BlendedValue, base_level_activation,activation_noise, activation, 
                  retrieval_probability, EV_Stat, EV_NonStat, ModelAcc_Sync,ModelAcc_Max,
                  ModelAcc_Sync_STD,ModelAcc_Max_STD): """
-    def __init__(self, MturkID, StatOutcome,NonStatOutcome, ProbStat, ProbNonStat, Block, Trial, AgentTime,
+    def __init__(self, MturkID, StatOutcome,NonStatOutcome, ProbStat, ProbNonStat, Trial, AgentTime,
                  ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice, ModelAltRate, 
                  EV_Stat, EV_NonStat, ModelAcc_Sync,ModelAcc_Max, ModelAcc_Sync_STD,ModelAcc_Max_STD):
         self.datetime = datetime.now()
@@ -171,7 +163,6 @@ class IBLdata_Model(db.Model):
         self.nonStatOutcome = NonStatOutcome
         self.probStat = ProbStat
         self.probNonStat = ProbNonStat
-        self.block = Block
         self.trial = Trial
         self.agentTime = AgentTime
         self.modelChoice = ModelChoice
@@ -199,22 +190,19 @@ class UserBehavior_Model(db.Model):
     datetime = db.Column(db.DateTime)
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
-    block = db.Column(db.Integer)
     max_before = db.Column(db.Float)
     max_after = db.Column(db.Float)
     type_behavior = db.Column(db.String(50))
 
     __table_args__ = (
         Index('idx_mturkID_UserBehavior', 'mturkID'),  # Index on mturkID column
-        Index('idx_block_UserBehavior', 'block'),  # Index on block column
     )
     # Define the relationship with UserDetails_Model
     user_detail = db.relationship('UserDetails_Model', back_populates='user_behavior_entries')
 
-    def __init__(self, mturkID, block, max_before, max_after, type_behavior):
+    def __init__(self, mturkID, max_before, max_after, type_behavior):
         self.datetime = datetime.now()
         self.mturkID = mturkID
-        self.block = block
         self.max_before = max_before
         self.max_after = max_after
         self.type_behavior = type_behavior
@@ -225,26 +213,24 @@ class UserBehavior_Model(db.Model):
     datetime = db.Column(db.DateTime)
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     mturkID = db.Column(db.String(50), db.ForeignKey('user_details.mturkID'))
-    block = db.Column(db.Integer)
     trial = db.Column(db.Integer)
     model_acc = db.Column(db.Float)
-    user_acc = db.Column(db.Float)
+    participant_std = db.Column(db.Float)
+    threshold = db.Column(db.Float)
 
         # Create indexes for 'mturkID' and 'trial' columns
     __table_args__ = (
         Index('idx_mturkID_DynamicThreshold', 'mturkID'),  # Index on mturkID column
         Index('idx_trial_DynamicThreshold', 'trial'),  # Index on trial column
-        Index('idx_block_DynamicThreshold', 'block'),  # Index on block column
     )
 
     # Establish relationship with UserDetails_Model
     user_detail = relationship('UserDetails_Model', back_populates='dynamic_threshold_entries')
 
-    def __init__(self, MturkID, Model_Acc, User_Acc, Block, Trial):
+    def __init__(self, MturkID, Model_Acc, Participant_Std, Trial, Threshold):
         self.datetime = datetime.now()
         self.mturkID = MturkID
         self.model_acc = Model_Acc
-        self.user_acc = User_Acc
-        self.block = Block
+        self.participant_std = Participant_Std
         self.trial = Trial
         self.threshold = Threshold """

@@ -217,17 +217,17 @@
                 url: "/task/" + mturkId,
                 data: requestData1,
                 success: function(response) {
-                    console.log(response);
+                    //console.log(response);
                     // Handle the success response if needed
 
                     // Enable buttons after 1.5 seconds
                     setTimeout(function() {
-                        console.log("finish the 1.5 seconds delay?");
+                        //console.log("finish the 1.5 seconds delay?");
                         enableButtons();
                     }, 1500); // 1500 milliseconds (1.5 seconds) delay
 
 
-                        console.log("send next post message");
+                        //console.log("send next post message");
                         var requestData2 = {
                             buttonLabel: buttonLabel,
                             test: 2
@@ -240,7 +240,7 @@
                             data: JSON.stringify(requestData2),
                             contentType: 'application/json',  // Specify content type for JSON data
                             success: function(response) {
-                                console.log(response);
+                                //console.log(response);
                                 // Handle the success response for the second call
                                 // Update the HTML view based on the received data
                                 updateView(response);
@@ -273,6 +273,8 @@
 
             console.log("modelWasSyncUser = ", data.message3);
             console.log("modelChooseMax  = ", data.message4);
+            console.log("EEVA  = ", data.eva);
+            console.log("EEVB  = ", data.evb);
 
         }
 
