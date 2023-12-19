@@ -62,122 +62,6 @@
     <script>
 
         var mturkId = "{{ mturk_id }}";
-        
-
-         /* document.getElementById("button1").addEventListener("click", function () {
-            button1.disabled = true;
-            button2.disabled = true;
-
-            //console.log(button1.disabled)
-            //console.log('button1.disabled')
-            setTimeout(function () {
-                //button1.disabled = false; // Enable the button after the delay
-                //button2.disabled = false;
-                //console.log(button2.disabled)
-                //console.log('button1.enabled')
-                document.getElementById("clicked_button").value = "{{ form.button1.label.text }}";
-                //document.getElementById("myForm").submit();
-
-            }, 500);
-        });
-        
-
-        document.getElementById("button2").addEventListener("click", function () {
-            button1.disabled = true;
-            button2.disabled = true;
-
-            //console.log(button2.disabled)
-            //console.log('button2.disabled')
-            setTimeout(function () {
-                //button1.disabled = false; // Enable the button after the delay
-                //button2.disabled = false;
-                //console.log(button2.disabled)
-                //console.log('button2.enabled')
-                document.getElementById("clicked_button").value = "{{ form.button2.label.text }}";
-                //document.getElementById("myForm").submit();
-
-            }, 500);
-        });  
-
-
-
-
-        $(document).ready(function() {
-            
-            var mturk_id = document.getElementById("mturk_id").value; // Assuming you have an element with id="mturk_id"
-
-
-            console.log("mturk_id value INSIDE document: ", mturk_id);
-        
-
-            // Create an object to hold data to be sent with the request
-            var requestData = {
-                mturk_id: mturk_id,
-                test:"testing"
-            };
-
-            button1.disabled = true;
-            button2.disabled = true;
-
-            // Make an AJAX request
-            $.ajax({
-                type: "POST",
-                url: "/task/" + mturk_id,  
-                data: requestData,
-                success: function(response) {
-                    // Handle the response from the server
-                    console.log("Response from /process_decays: ", response);
-
-                    // If processing is complete, submit the form
-                    if (response === 'Processing complete!') {
-                        setTimeout(function() {
-                            button1.disabled = false;
-                            button2.disabled = false;
-                            document.getElementById("clicked_button").value = "{{ form.button1.label.text }}";
-                            //document.getElementById("myForm").submit();
-                        }, 10000); // Wait for 10 seconds if proceed is true
-                    }
-                },
-                error: function(error) {
-                    // Handle errors if any
-                    console.error("Error calling /task/mturk_id: ", error);
-                }
-            });
-        });
-
-
-        function handleButtonClick(buttonLabel) {
-        // Construct the data object for the AJAX request
-        var requestData = {
-            buttonLabel: buttonLabel,
-            test: "testing"
-        };
-
-        // Make an AJAX request
-        $.ajax({
-            type: "POST",
-            url: "/task/" + buttonLabel,
-            data: requestData,
-            success: function(response) {
-                console.log(response);
-                // Handle the success response if needed
-            },
-            error: function(error) {
-                console.error(error);
-                // Handle errors if needed
-            }
-        });
-    } */
-
-        // Attach click event handlers to the buttons
-       /*  $("#button1").click(function() {
-            handleButtonClick('{{ form.button1.label.text }}');
-        });
-
-        $("#button2").click(function() {
-            handleButtonClick('{{ form.button2.label.text }}');
-        }); */
-
 
         // Assign button label text to JavaScript variables
         var button1Label = "{{ form.button1.label.text }}";
@@ -242,8 +126,15 @@
                             success: function(response) {
                                 //console.log(response);
                                 // Handle the success response for the second call
-                                // Update the HTML view based on the received data
-                                updateView(response);
+                                
+                                // Check if the server indicates a redirect
+                                if (response.redirect) {
+                                    // Redirect to the new route
+                                    window.location.href = response.redirect_url;
+                                } else {
+                                    // Continue processing the response as usual
+                                    updateView(response);
+                                }
                             },
                             error: function(error) {
                                 console.error(error);

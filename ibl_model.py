@@ -68,12 +68,7 @@ class IBL_Model:
         #os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
         if self.trial <= self.TRIALS:
-            if userChoice == 'A':
-                outcome = userOutcomeStat
-                self.experiencedEV_A[self.trial] = userOutcomeStat
-            else:
-                outcome = userOutcomeNonStat
-                self.experiencedEV_B[self.trial] = userOutcomeNonStat
+            
 
             if self.trial == -1:
                 experiencedChoicesInc = ['A', 'B']
@@ -99,6 +94,13 @@ class IBL_Model:
                     self.saveIBLdata(0,0,None, None,self.choice, None, None, None, None, None, None)
                     self.trial += 1
 
+
+            if userChoice == 'A':
+                outcome = userOutcomeStat
+                self.experiencedEV_A[self.trial] = userOutcomeStat
+            else:
+                outcome = userOutcomeNonStat
+                self.experiencedEV_B[self.trial] = userOutcomeNonStat
             #seeDetailsLastElement = self.agent.details[-1]
 
             
@@ -111,23 +113,6 @@ class IBL_Model:
                 self.choice, d_choice = self.agent.choose(['B', 'A'], True)
             #self.updateBlendedValues()
 
-
-            """ pp(self.agent.details)
-            print(">>>>>>>>>>>>>>>")
-
-            parent_folder = "GameData"
-            os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
-            with open(f"{parent_folder}/outputModelUserChoices4.txt", 'a') as file:
-                # Redirect stdout to the file
-                sys.stdout = file
-
-                data = {'Model Time': f'{self.agent.time}', 'Model Choice': f'{self.choice}', 'User Choice': f'{userChoice}', 'User Experienced Outcome': f'{outcome}'}
-
-                # Pretty-print the data to the file
-                pp(data)
-
-            # Restore stdout to the console
-            sys.stdout = sys.__stdout__ """
 
             if self.trial > 1:
                 model_AltRate = 1 if self.lastChoice != self.choice else 0
@@ -340,10 +325,10 @@ class IBL_Model:
 
         end_trial = self.trial 
 
-        if self.trial < 11:
-            start_trial = 1
-        else:
+        if self.trial > 10:
             start_trial = self.trial - 9
+        else:
+            start_trial = 1
 
         ev_a = [value for key, value in self.experiencedEV_A.items() if start_trial <= key <= end_trial]
         ev_b = [value for key, value in self.experiencedEV_B.items() if start_trial <= key <= end_trial]

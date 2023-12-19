@@ -96,7 +96,7 @@ def home(mturk_id=None):
                
 
                 #att1_trial = 5
-                #att2_trial = 12
+                #att2_trial = 11
 
                 att1_trial = random.randrange(11,40)
                 att2_trial = random.randrange(61,90)
@@ -295,8 +295,16 @@ def task(mturk_id=None):
                     else:
                         print(f"mturk_id {mturk_id} not found in participants_pool")
 
-                    response = make_response(redirect(url_for('thank_you.thank_you', mturk_id=mturk_id)))
-                    return response
+                    
+                    
+                    
+                    
+                    # Redirect to a new route
+                    #return redirect(url_for('thank_you.thank_you', mturk_id=mturk_id))
+                    return jsonify({'redirect': True, 'redirect_url': url_for('thank_you.thank_you', mturk_id=mturk_id)})
+                    
+                    """ response = make_response(redirect(url_for('thank_you.thank_you', mturk_id=mturk_id)))
+                    return response """
 
             elif trialModel == att1T and timeOFAttentionCheck:
                 timeOFAttentionCheck=False
@@ -324,8 +332,14 @@ def task(mturk_id=None):
                     else:
                         print(f"mturk_id {mturk_id} not found in participants_pool excluded")
 
-                    response = make_response(redirect(url_for('attention_failed.attention_check_failed', mturk_id=mturk_id)))
-                    return response
+                    
+                    
+                    
+                    
+                    return jsonify({'redirect': True, 'redirect_url': url_for('attention_failed.attention_check_failed', mturk_id=mturk_id)})
+                    #return redirect(url_for('attention_failed.attention_check_failed', mturk_id=mturk_id))
+                    """ response = make_response(redirect(url_for('attention_failed.attention_check_failed', mturk_id=mturk_id)))
+                    return response """
             
                 
             if "_NIC_" not in condition:
@@ -400,7 +414,7 @@ def task(mturk_id=None):
                 'message4': message2,
                 'eva':lengthEEVA,
                 'evb':lengthEEVB,
-                # Add other updated values
+                'redirect': False
             }
 
             return jsonify(response_data) 
