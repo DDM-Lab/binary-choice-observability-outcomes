@@ -29,7 +29,7 @@ thank_you_bp = Blueprint('thank_you', __name__)
 NOISE = 0.25
 DECAY = 0.5
 DEFAULT_UTILITY = 30    
-TRIALS = 100     
+TRIALS = 100    
 #totalRounds = 5
 totalTrials = 100
 
@@ -266,11 +266,12 @@ def task(mturk_id=None):
                 
                 if block == 1:# we are in block 1 where no model is run regardless of the condition
                    participants_pool[mturk_id].runNO_Model(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
+                   bla = []
+                   blb = []
                 
                 else:
                     ## we are in block 2 and the IBL model either is tracing the user in a personalized way or with default decay
-                    participants_pool[mturk_id].runModel(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
-
+                    bla, blb = participants_pool[mturk_id].runModel(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
                 
                 #### Mesages to be shown in the next play ####
 
@@ -422,6 +423,8 @@ def task(mturk_id=None):
                 'message4': message2,
                 'eva':lengthEEVA,
                 'evb':lengthEEVB,
+                'bla':bla,
+                'blb':blb,
                 'redirect': False
             }
 

@@ -82,6 +82,13 @@ class IBL_Model:
                 self.choiceModel, d_choice = self.agent.choose(['B', 'A'], True)
 
 
+            for details in d_choice:
+                op = details['choice']
+                if op == 'A':
+                    bl_A = round(details['blended_value'], 3)
+                else:
+                    bl_B = round(details['blended_value'], 3)
+
 
             if self.trial > 1:
                 model_AltRate = 1 if self.lastChoiceModel != self.choiceModel else 0
@@ -163,6 +170,7 @@ class IBL_Model:
                 if self.block == 2:
                     self.save_all_data_to_files("")
 
+            return bl_A, bl_B
         
     #@lru_cache(maxsize=128)
     def runNO_Model(self, userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat):
