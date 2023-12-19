@@ -8,7 +8,7 @@ from sqlalchemy import and_, func, inspect
 from functools import lru_cache
 from pprint import pp
 import math
-import sklearn.metrics
+#import sklearn.metrics
 from sqlalchemy import and_, func, inspect
 from sqlalchemy.exc import SQLAlchemyError
 from app import db
@@ -225,7 +225,8 @@ class Fitting_IBL:
             model_choice_coded = [row[6] for row in data]
             
             # Calculate MSE for each decay
-            mse = sklearn.metrics.mean_squared_error(user_choice_coded, model_choice_coded)
+            #mse = sklearn.metrics.mean_squared_error(user_choice_coded, model_choice_coded)
+            mse = self.mean_squared_error(user_choice_coded, model_choice_coded)
             rmse = math.sqrt(mse)
             
             # Append results to the list
@@ -238,6 +239,15 @@ class Fitting_IBL:
         
         self.saveRMSE(results)
         return best_decay_value
+    
+    def mean_squared_error(self, y_true, y_pred):
+        # Calculate the squared differences between true and predicted values
+        squared_diff = [(true - pred)**2 for true, pred in zip(y_true, y_pred)]
+    
+        # Calculate the mean of squared differences
+        mse = sum(squared_diff) / len(squared_diff)
+    
+        return mse
         
     def saveRMSE(self, rmseData):
         try:
