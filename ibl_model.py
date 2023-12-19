@@ -8,8 +8,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from app import db
 from database import UserDetails_Model, UserData_Model, IBLdata_Model,UserBehavior_Model,DynamicThreshold_Model,RMSE_Model
 from functools import lru_cache
-#from pprint import pp
-#import sys
+from pprint import pp
+import sys
 
 NOISE = False
 #DECAY = 0.5
@@ -43,7 +43,7 @@ class IBL_Model:
 
         self.experiencedEV_A = {}
         self.experiencedEV_B = {}
-        self.experienceOptions = True
+        #self.experienceOptions = True
         self.lastChoiceModel = "-"
         self.choiceModel = None
 
@@ -232,9 +232,12 @@ class IBL_Model:
         ev_a = [value for key, value in self.experiencedEV_A.items() if start_trial <= key <= end_trial]
         ev_b = [value for key, value in self.experiencedEV_B.items() if start_trial <= key <= end_trial]
 
-        eevA = round(round(np.mean(ev_a), 3)) if len(ev_a) > 0 else None
-        eevB = round(round(np.mean(ev_b), 3)) if len(ev_b) > 0 else None
+        #eevA = round(round(np.mean(ev_a), 3)) if len(ev_a) > 0 else None
+        #eevB = round(round(np.mean(ev_b), 3)) if len(ev_b) > 0 else None
 
+        eevA = round(np.sum(ev_a)/10, 3) if len(ev_a) > 0 else None
+        eevB = round(np.sum(ev_b)/10, 3) if len(ev_b) > 0 else None
+        
         #print(f"EEV_A = {ev_a}")
         #print(f"EEV_B = {ev_b}")
 
@@ -593,13 +596,11 @@ class IBL_Model:
 
 
 
-
-            ##### search in browser for http://ddmlab.com/binarytask-data-115059342522/
-
+            
 
 
-            #parent_folder = "/var/www/html/binarytask-data-115059342522"
-            parent_folder = "Maria-binary-choice2"
+
+            parent_folder = "Maria-binary-choice-Exp2"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":
@@ -608,6 +609,24 @@ class IBL_Model:
                 parent_folder_condition = os.path.join(parent_folder, user_details[0].condition)
             
             os.makedirs(parent_folder_condition, exist_ok=True)
+
+
+
+            if self.block == 2:
+                parent_folder_blendedValues = os.path.join(parent_folder, "BlendedValues")
+                os.makedirs(parent_folder_blendedValues, exist_ok=True)
+
+                with open(f"{parent_folder_blendedValues}/{self.condition}_BV_{self.userID}.txt", 'w') as file:
+                    # Redirect stdout to the file
+                    sys.stdout = file
+
+                    # Pretty-print the data to the file
+                    pp(self.agent.details)
+
+                # Restore stdout to the console
+                sys.stdout = sys.__stdout__
+
+
 
             data_folders = ["User_Details", "User_Data", "IBL_Data", "User_Behavior", "Dynamic_Threshold", "RMSE_Model"]
 
@@ -638,7 +657,7 @@ class IBL_Model:
                              UserBehavior_Model.__table__.columns, behavior_data)
             self.writeOnFile(f"{parent_folder_condition}/Dynamic_Threshold/{participantID}_threshold_data.csv", 
                              DynamicThreshold_Model.__table__.columns, threshold_data)
-            self.writeOnFile(f"{parent_folder_condition}/RMSE_Models/{participantID}_rmse_data.csv", 
+            self.writeOnFile(f"{parent_folder_condition}/RMSE_Model/{participantID}_rmse_data.csv", 
                              RMSE_Model.__table__.columns, rmse_data)
 
             

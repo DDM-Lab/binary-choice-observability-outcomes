@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, make_response, session
+from flask import Blueprint, render_template, request, redirect, url_for, make_response, session, jsonify
 from forms import ButtonFormHome, ButtonFormTask, DropdownForm
 from sqlalchemy import and_, func, inspect
 from sqlalchemy.exc import SQLAlchemyError
@@ -181,6 +181,18 @@ def task(mturk_id=None):
             print("Getting in the GET")
             return reset_and_redirect()
         
+        if request.method == 'POST' and request.form.get('test') == '1':
+
+            button_label = request.form.get('buttonLabel')
+            test_data = request.form.get('test')
+
+            # Now you can use the 'button_label' and 'test_data' variables as needed
+            print('Button Label:', button_label)
+            print('Test Data:', test_data)
+
+            #print(form)
+            return 'Processing complete!'
+        
 
         #user_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck, points = get_user_details(mturk_id)
         user_id, condition, button_names, dynamicOutcome, block, trialModel, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck, points = get_user_details(mturk_id)
@@ -213,11 +225,13 @@ def task(mturk_id=None):
             form.question.data = "Please pick one of the buttons below."
 
 
-        """ if "_NIC_" in condition:
-            form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
-      """   
-        if request.method == 'POST' and form.validate_on_submit():
-            button_clicked = button_names[0] if button_names[0] == form.clicked_button.data else button_names[1]
+ 
+        if request.method == 'POST' and request.json.get('test') == 2:
+        #if request.method == 'POST' and form.validate_on_submit():
+            
+            button_labelClicked = request.json.get('buttonLabel')
+            
+            button_clicked = button_names[0] if button_names[0] == button_labelClicked else button_names[1]            
             button_side = 'Left' if button_clicked == button_names[0] else 'Right'
 
             form.question.data = "Please pick one of the buttons below."
@@ -293,14 +307,17 @@ def task(mturk_id=None):
                         else:
                             print(f"mturk_id {mturk_id} not found in participants_pool")
 
-                        response = make_response(redirect(url_for('thank_you.thank_you', mturk_id=mturk_id)))
-                        return response
+                        return jsonify({'redirect': True, 'redirect_url': url_for('thank_you.thank_you', mturk_id=mturk_id)})
+                        """ response = make_response(redirect(url_for('thank_you.thank_you', mturk_id=mturk_id)))
+                        return response """
                     else:
                         print("=== Preparing Block 2 ===")
 
                         session[f"{mturk_id}_condition"] = condition
-                        response = make_response(redirect(url_for('personalize.personalize', mturk_id=mturk_id)))
-                        return response
+
+                        return jsonify({'redirect': True, 'redirect_url': url_for('personalize.personalize', mturk_id=mturk_id)})
+                        """ response = make_response(redirect(url_for('personalize.personalize', mturk_id=mturk_id)))
+                        return response """
 
 
             elif trialModel == att1T and timeOFAttentionCheck:
@@ -329,26 +346,28 @@ def task(mturk_id=None):
                     else:
                         print(f"mturk_id {mturk_id} not found in participants_pool excluded")
 
-                    response = make_response(redirect(url_for('attention_failed.attention_check_failed', mturk_id=mturk_id)))
-                    return response
+                    
+                    return jsonify({'redirect': True, 'redirect_url': url_for('attention_failed.attention_check_failed', mturk_id=mturk_id)})
+                    """ response = make_response(redirect(url_for('attention_failed.attention_check_failed', mturk_id=mturk_id)))
+                    return response """
             
                 
                 ## When showing the attention check the current trial hasnt got yet information, so the last 10 elements dont include it
             if (trialModel == att1T and att1C is None) or (trialModel == att2T and att2C is None):
-                eevA, eevB = getExperienceEVLastOptions(mturk_id, trialModel-1, block)  # analyse the last 10 elements
+                eevA, eevB, lengthEEVA, lengthEEVB = getExperienceEVLastOptions(mturk_id, trialModel-1, block)  # analyse the last 10 elements
                 dynamicThreshold = getUserModelThreshold(mturk_id, trialModel-1, block)
                 #personalized_ACC, general_ACC = get_acc(mturk_id, trialModel-1, block)
                 message1, message2 = getACC_values(mturk_id, trialModel-1, block)
                 #message3 = getEEV_Values(mturk_id, trialModel-1)
-                lengthEEVA, lengthEEVB = getEEV_Values(mturk_id, trialModel-1, block)
+                #lengthEEVA, lengthEEVB = getEEV_Values(mturk_id, trialModel-1, block)
                 #blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel-1)
             else:
-                eevA, eevB = getExperienceEVLastOptions(mturk_id, trialModel, block)  # analyse the last 10 elements
+                eevA, eevB, lengthEEVA, lengthEEVB = getExperienceEVLastOptions(mturk_id, trialModel, block)  # analyse the last 10 elements
                 dynamicThreshold = getUserModelThreshold(mturk_id, trialModel, block)
                 #personalized_ACC, general_ACC = get_acc(mturk_id, trialModel, block)
                 message1, message2 = getACC_values(mturk_id, trialModel, block)
                 #message3 = getEEV_Values(mturk_id, trialModel)
-                lengthEEVA, lengthEEVB = getEEV_Values(mturk_id, trialModel, block)
+                #lengthEEVA, lengthEEVB = getEEV_Values(mturk_id, trialModel, block)
                 #blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
             
 
@@ -389,7 +408,24 @@ def task(mturk_id=None):
             else:
                 form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
             
-            
+            # Send JSON response with updated data
+            response_data = {
+                'mturk_id': mturk_id,
+                'current_block': block,
+                'current_trial': current_trial,
+                'totalTrials': totalTrials,
+                'points': points,
+                'question': form.question.data,
+                'feedback': form.dynamic_text_Feedback.data,
+                'cue': form.dynamic_text_Cue.data,
+                'message3': message1,
+                'message4': message2,
+                'eva':lengthEEVA,
+                'evb':lengthEEVB,
+                'redirect': False
+            }
+
+            return jsonify(response_data) 
 
         return render_template('task.html', mturk_id=mturk_id, form=form, currentTrial=current_trial, currentBlock=block,
                                     totalTrials=totalTrials, condition=condition, points=points)
@@ -620,13 +656,50 @@ def reset_and_redirect():
 
 def getExperienceEVLastOptions(mturk_id, trial_number, block_num):
 
-    user_choices_values = db.session.query(UserData_Model.trial, UserData_Model.experienceEV_A, UserData_Model.experienceEV_B).filter(
-        and_(UserData_Model.mturkID == mturk_id, UserData_Model.trial == trial_number, UserData_Model.block == block_num)).first()
+    """ user_choices_values = db.session.query(UserData_Model.trial, UserData_Model.experienceEV_A, UserData_Model.experienceEV_B).filter(
+        and_(UserData_Model.mturkID == mturk_id, UserData_Model.trial == trial_number)).first()
 
     if user_choices_values:
         return user_choices_values[1], user_choices_values[2]
     else:
-        return None, None  
+        return None, None """  
+    eev_a = []
+    eev_b = []
+    ev_a = None
+    ev_b = None
+
+
+    if trial_number > 10: ## trial number starts in 1
+        # calculate ACC for the last 10 elements 
+        start_trial = trial_number - 9
+    else:
+        #calculates ACC for the first existing elements 
+        start_trial = 1
+
+    end_trial = trial_number
+
+    try:
+        user_values = db.session.query(UserData_Model.trial, UserData_Model.userChoice, UserData_Model.statOutcome, UserData_Model.nonStatOutcome,
+                                        UserData_Model.experienceEV_A, UserData_Model.experienceEV_B).filter(
+                                            and_(UserData_Model.mturkID == mturk_id, 
+                                                    UserData_Model.trial >= start_trial, 
+                                                    UserData_Model.trial <= end_trial,
+                                                    UserData_Model.block == block_num)).order_by(
+                                                        UserData_Model.trial).all()
+
+        for trial, user_c, outcStat, outcNonStat, eva, evb  in user_values:
+            if trial == trial_number:
+                ev_a= eva
+                ev_b = evb
+            if user_c == 'A':
+                eev_a.append(outcStat)
+            else:
+                eev_b.append(outcNonStat)
+    except Exception as e:
+        print(f"Error retrieving user details: {e}")
+        return None, None, None, None
+
+    return ev_a, ev_b, eev_a, eev_b  
 
 
 

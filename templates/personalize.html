@@ -13,7 +13,7 @@
 
     </div>
 
-    <form method="POST" action="{{ url_for('task.task', mturk_id=mturk_id) }}" id="myForm">
+    <form method="GET" action="{{ url_for('task.task', mturk_id=mturk_id) }}" id="myForm">
         <input type="hidden" name="mturk_id" id="mturk_id" value="{{ mturk_id }}">
         <input type="hidden" name="proceed" id="proceed" value="{{ proceed|default('false')|lower }}">
         <input type="submit" style="display:none;">
@@ -30,29 +30,6 @@
             console.log("Proceed value INSIDE document: ", proceed);
             console.log("mturk_id value INSIDE document: ", mturk_id);
         
-                //     if (proceed !== 'true') {
-                //         // Proceed is false, initiate the periodic check
-                //         /* var intervalId = setInterval(function() {
-                //             $.get('/process_decays', function(response) {
-                //                 // If processing is complete, redirect to a new route
-                //                 if (response === 'Processing complete!') {
-                //                     clearInterval(intervalId);
-                //                     document.getElementById("myForm").submit();
-                //                 }
-                //             });
-                //         }, 1000); // Check every 1 second */
-
-                        
-
-
-
-                //     } else {
-                //         // Proceed is true, wait for 5 seconds before submitting the form
-                //         setTimeout(function() {
-                //             document.getElementById("myForm").submit();
-                //         }, 5000); // Wait for 5 seconds
-                //     }
-                // });
 
             // Create an object to hold data to be sent with the request
             var requestData = {
@@ -71,10 +48,13 @@
 
                     // If processing is complete, submit the form
                     if (response === 'Processing complete!') {
-                        document.getElementById("myForm").submit();
+                        //document.getElementById("myForm").submit();
                         setTimeout(function() {
-                            document.getElementById("myForm").submit();
-                        }, proceed === 'true' ? 5000 : 0); // Wait for 5 seconds if proceed is true
+                            
+                            //document.getElementById("myForm").submit();
+
+                            window.location.href = "/task/" + mturk_id
+                        }, proceed === 'true' ? 30000 : 0); // Wait for 30 seconds if proceed is true
                     }
                 },
                 error: function(error) {

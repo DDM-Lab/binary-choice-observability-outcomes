@@ -16,24 +16,52 @@
             {% endif %}
             
             The outcome of each choice can be a value in the range of <b>0 to 1000</b> points.
-            
-            <i>Additionally, you will receive "Relative benefits" information, in which you will be shown the average of each option outcome over the last 10 trials.</i>
 
+            This task involves a total of 2 blocks each with 100 decisions. 
+            In block 2, to help you make the best choice, you may receive <i>"Relative benefits" information, in which you will be shown the average of each option outcome over the last 10 trials.</i>
+    
         </p>
 
 
         <p style="text-align: justify;">The points you earn in each round will be added together for your total score.
-        You will be paid <b>1 cent</b> for every <b>100 points</b> you earn.
-        For example, if you win 15,000, you will receive $1.50.
-        Depending on your performance, you can receive up to $5.00.
+        You will be paid <b>0.5 cent</b> for every <b>100 points</b> you earn.
+        For example, if you win 30,000, you will receive $1.50.
+        Depending on your performance, you can receive a maximum of $5.00.
         The average participant earns approximately $2.50.</p>
 
-        <p style="text-align: justify;">This task involves a total of 2 blocks each with 100 decisions.
-        In addition, <b>2 attention check questions</b> will be randomly included.
+        <p style="text-align: justify;">In addition, <b>2 attention check questions</b> will be randomly included.
         Your responses to the attention check questions will not add or subtract points to your total score.
         <u>Failing both attention check questions</u> will result in your <b>removal from the task without compensation</b>.</p>
         
         <br><br>
+
+        {% if '_DCDDCD_' in condition %}
+            {% if 'IBLTP_' in condition %}
+                <br><b>Testing Condition: Decreasing - Decreasing Decay Personalized</b><br><br>
+            {% else %}
+                <br><b>Testing Condition: Decreasing - Decreasing Decay Default</b><br><br>
+            {% endif %}
+        {% elif '_DCDDCI_' in condition %}
+            {% if 'IBLTP_' in condition %}
+                <br><b>Testing Condition: Decreasing - Increasing Decay Personalized</b><br><br>
+            {% else %}
+                <br><b>Testing Condition: Decreasing - Increasing Decay Default</b><br><br>
+            {% endif %}
+        {% elif '_DCIDCI_' in condition %}
+            {% if 'IBLTP_' in condition %}
+                <br><b>Testing Condition: Increasing - Increasing Decay Personalized</b><br><br>
+            {% else %}
+                <br><b>Testing Condition: Increasing - Increasing Decay Default</b><br><br>
+            {% endif %}
+        {% else %}
+            {% if 'IBLTP_' in condition %}
+                <br><b>Testing Condition: Increasing - Decreasing Decay Personalized</b><br><br>
+            {% else %}
+                <br><b>Testing Condition: Increasing - Decreasing Decay Default</b><br><br>
+            {% endif %}
+        {% endif %}
+
+        
         <p>If you agree with the above, please press <i>Start Task</i> button.</p>
 
         <form method="POST" action="{{ url_for('home.home', mturk_id=mturk_id) }}">
