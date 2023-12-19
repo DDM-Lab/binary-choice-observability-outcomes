@@ -5,8 +5,7 @@
 {% block content %}
 
     <div class="position-absolute top-0 start-0" style="margin: 100px; font-size: 18px;">
-        <!-- <span class="fw-bold">Rounds:</span> <span id="rounds-counter">{{ currentRound }}</span>/{{ totalRounds }}
-        &nbsp;&nbsp;&nbsp; -->
+        <span class="fw-bold">Block:</span> <span id="block_counter">{{ currentBlock }}</span>/2
         <span class="fw-bold">Trials:</span> <span id="trials_counter">{{ currentTrial }}</span>/{{ totalTrials }}
     </div>
 
@@ -58,6 +57,7 @@
         </table>
     </form>
     <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+
 
     <script>
 
@@ -159,13 +159,15 @@
             $('#text_feedback').html(data.feedback);
             $('#text_cue').html(data.cue);
 
-            // Update Trials Counter
+            // Update Trials and Block Counter
             $('#trials_counter').text(data.current_trial);
+            $('#block_counter').text(data.current_block);
+            
 
-            //console.log("modelWasSyncUser = ", data.message3);
-            //console.log("modelChooseMax  = ", data.message4);
-            //console.log("EEVA  = ", data.eva);
-            //console.log("EEVB  = ", data.evb);
+            console.log("modelWasSyncUser = ", data.message3);
+            console.log("modelChooseMax  = ", data.message4);
+            console.log("EEVA  = ", data.eva);
+            console.log("EEVB  = ", data.evb);
 
         }
 
