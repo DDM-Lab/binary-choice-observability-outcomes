@@ -41,27 +41,6 @@ participants_pool ={}
 fitting_pool = {}
 
 
-""" @testing_bp.route('/testing/<mturk_id>', methods=['GET', 'POST'])
-def testing(mturk_id=None):
-
-    form = DropdownForm(mturk_id=mturk_id)
-
-    if request.method == 'GET':
-        available_conditions = [('UPIBL_DCI_NPD_IC_FP','IBL tracing Inc Partial Feedback'), 
-                                #('NUPIBL_DCI_PDF_IC_FP', 'IBL general Inc Partial Feedback'), 
-                                ('NUP_DCI_NPD_NIC_FP', 'NO IBL Inc Partial Feedback'),
-                                ('UPIBL_DCD_NPD_IC_FP', 'IBL tracing Dec Partial Feedback'), 
-                                #('NUPIBL_DCD_PDF_IC_FP', 'IBL general Dec Partial Feedback'),
-                                ('NUP_DCD_NPD_NIC_FP', 'NO IBL Dec Partial Feedback')]  # List of available conditions
-        form.choice.choices = available_conditions
-        response = render_template('testing.html', mturk_id=mturk_id, form=form)
-    else:
-        choice = form.choice.data
-        session[f"{mturk_id}_condition"] = choice
-        response = make_response(redirect(url_for('home.home', mturk_id=mturk_id)))
-
-    return response """
-
 @home_bp.route('/', defaults={'mturk_id': None}, methods=['GET', 'POST'])
 @home_bp.route('/<mturk_id>', methods=['GET', 'POST'])
 @home_bp.route('/home/<mturk_id>', methods=['GET', 'POST'])
@@ -94,7 +73,7 @@ def home(mturk_id=None):
                 #currentRound = 1
                 #currentTrial = 1
 
-                nonStationaryPos = 'Left' if 'B' == button_names[0] else 'Right'
+                nonStationaryPos = 'Left' if button_names[0] == 'B' else 'Right'
                 block = 1
                 trialModel = 1                
                 
@@ -113,8 +92,6 @@ def home(mturk_id=None):
                 time_att = False
                 points = 0
 
-                """ add_new_user_details(datetime_value, mturk_id, user_id, ipaddress, condition, button_names, nonStationaryPos, outcome_risky_high, 
-                                     trialModel, currentRound, currentTrial, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, time_att, points)"""                
                 add_new_user_details(mturk_id, user_id, ipaddress, condition, button_names, nonStationaryPos, outcome_risky_high, block,
                                      trialModel, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, time_att, points)
 
@@ -132,13 +109,17 @@ def home(mturk_id=None):
 
                 return response
             else:
-                available_conditions = ['IBLTP_DCIDCI_FP', 
+                """ available_conditions = ['IBLTP_DCIDCI_FP', 
                                         'IBLTP_DCIDCD_FP', 
                                         'IBLTP_DCDDCD_FP', 
                                         'IBLTP_DCDDCI_FP',
                                         'IBLTD_DCIDCI_FP', 
                                         'IBLTD_DCIDCD_FP', 
                                         'IBLTD_DCDDCD_FP', 
+                                        'IBLTD_DCDDCI_FP']  # List of available conditions """
+                available_conditions = ['IBLTP_DCIDCI_FP',  
+                                        'IBLTP_DCDDCI_FP',
+                                        'IBLTD_DCIDCI_FP', 
                                         'IBLTD_DCDDCI_FP']  # List of available conditions
 
                 
@@ -189,8 +170,8 @@ def task(mturk_id=None):
             test_data = request.form.get('test')
 
             # Now you can use the 'button_label' and 'test_data' variables as needed
-            print('Button Label:', button_label)
-            print('Test Data:', test_data)
+            #print('Button Label:', button_label)
+            #print('Test Data:', test_data)
 
             #print(form)
             return 'Processing complete!'
@@ -404,7 +385,7 @@ def task(mturk_id=None):
                         <p style='text-indent: 140px; text-align: justify;'>{textEEVB}</p></div>"
 
                     else:
-                        print(f"Acc above threshold {acc_value}")
+                        #print(f"Acc above threshold {acc_value}")
                         form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
             else:
                 form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
@@ -443,7 +424,7 @@ def task(mturk_id=None):
 
 @personalize_bp.route('/personalize/<mturk_id>', methods=['GET'])
 def personalize(mturk_id=None):
-    print("personalize")
+    #print("personalize")
 
     condition = session.get(f"{mturk_id}_condition", None)
 
@@ -453,14 +434,14 @@ def personalize(mturk_id=None):
         proceed = False
 
     ## initialize the second Block
-    update_Block_Trial(mturk_id)
+    update_Block_Trial(mturk_id, condition)
 
     response = make_response(render_template('personalize.html', mturk_id=mturk_id, proceed=proceed))
     return response
 
 @process_decays_bp.route('/process_decays', methods=['GET','POST'])
 def process_decays():
-    print("process_decays")
+    #print("process_decays")
 
     mturk_id = request.args.get('mturk_id')
     proceed = request.args.get('proceed')
@@ -563,33 +544,6 @@ def getUserDecisionsBlock1(mturk_id):
     
     return dataBlock1
 
-
-""" def getExperiencedBlendedValuesIBL(mturk_id, block_num):
-    try:
-        
-        opt_A = "Option A: "
-        opt_B = "Option B: "
-        
-        ibldata = db.session.query(IBLdata_Model.trial, IBLdata_Model.option, 
-                                            IBLdata_Model.outcome, IBLdata_Model.blendedValue).filter(
-                                                and_(IBLdata_Model.mturkID == mturk_id,
-                                                     IBLdata_Model.block == block_num)).distinct().order_by(
-                                                         IBLdata_Model.trial).all()
-
-        for ac in ibldata:
-            if ac.option == 'A':
-                #opt_A = f"{opt_A} with outcome {ac.outcome} has BV = {ac.blendedValue},\n "
-                opt_A = f"{opt_A} has BV = {ac.blendedValue},\n "
-            elif ac.option == 'B':
-                #opt_B = f"{opt_B}with outcome {ac.outcome} has BV = {ac.blendedValue},\n "
-                opt_B = f"{opt_B} has BV = {ac.blendedValue},\n "
-
-
-        return f"{opt_A} {opt_B}"
-        
-    except Exception as e:
-        print(f"Error retrieving modelAcc: {e}")
-        return None, None """
 
 
 
@@ -776,12 +730,13 @@ def choose_balanced_condition(available_conditions):
 
     return chosen_condition
 
-def update_Block_Trial(mturk_id):
+def update_Block_Trial(mturk_id, condition):
     try:
         user = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
         if user:
             user.block = 2
             user.trialModel = 1
+            user.outcome_risky_high = 10 if 'DCI_' in condition else 1000
             db.session.commit()
             #print(f"Updated current round, trial and points for {mturk_id}")
         else:

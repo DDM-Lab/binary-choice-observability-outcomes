@@ -150,8 +150,8 @@ class Fitting_IBL:
             self.lastChoice_Model = self.choice
             self.lastChoice_User = userChoice
 
-            print(f'model {self.trial-1} = ')
-            print([userChoice, 1 if userChoice == 'A' else 0 , self.choice, 1 if self.choice == 'A' else 0, user_AltRate, user_max_rate, model_AltRate, model_max_rate, modelWasSyncUser])
+            #print(f'model {self.trial-1} = ')
+            #print([userChoice, 1 if userChoice == 'A' else 0 , self.choice, 1 if self.choice == 'A' else 0, user_AltRate, user_max_rate, model_AltRate, model_max_rate, modelWasSyncUser])
                 
             return [userChoice, 1 if userChoice == 'A' else 0 , self.choice, 1 if self.choice == 'A' else 0, user_AltRate, user_max_rate, model_AltRate, model_max_rate, modelWasSyncUser]
         
@@ -194,7 +194,7 @@ class Fitting_IBL:
                 
 
                 trialRes = self.runModel(userChoice, userOutcomeStat, userOutcomeNonStat)
-                print(trialRes)
+                #print(trialRes)
 
 
                 # Calculate the difference between modelchoice and userchoice

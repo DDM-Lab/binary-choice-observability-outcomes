@@ -20,15 +20,15 @@
     </form>
 
     <script>
-        console.log("Proceed value BEFORE: ", proceed);
+        //console.log("Proceed value BEFORE: ", proceed);
 
         $(document).ready(function() {
             var proceed = document.getElementById("proceed").value;
             var mturk_id = document.getElementById("mturk_id").value; // Assuming you have an element with id="mturk_id"
 
 
-            console.log("Proceed value INSIDE document: ", proceed);
-            console.log("mturk_id value INSIDE document: ", mturk_id);
+            //console.log("Proceed value INSIDE document: ", proceed);
+            //console.log("mturk_id value INSIDE document: ", mturk_id);
         
 
             // Create an object to hold data to be sent with the request
@@ -44,7 +44,7 @@
                 data: requestData,
                 success: function(response) {
                     // Handle the response from the server
-                    console.log("Response from /process_decays: ", response);
+                    //console.log("Response from /process_decays: ", response);
 
                     // If processing is complete, submit the form
                     if (response === 'Processing complete!') {
