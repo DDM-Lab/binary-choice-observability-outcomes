@@ -2,10 +2,10 @@ import csv
 import os
 import numpy as np
 import random
-import gc
+#import gc
 from pyibl import Agent
 from sqlalchemy import and_, func, inspect
-from functools import lru_cache
+#from functools import lru_cache
 from pprint import pp
 import math
 #import sklearn.metrics
@@ -181,7 +181,7 @@ class Fitting_IBL:
                 
                 if trial == 1:## start a new trial for a new participant
                    
-                    gc.collect()
+                    #gc.collect()
 
                     participantData = [[] for _ in range(100)]
                 

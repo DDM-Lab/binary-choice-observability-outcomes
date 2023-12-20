@@ -55,7 +55,7 @@ def home(mturk_id=None):
             random.shuffle(button_names)
             form = ButtonFormHome(mturk_id=mturk_id)
             # Calculate the expiration time (30 minutes from now)
-            expiration_time = datetime.utcnow() + timedelta(minutes=30)
+            expiration_time = datetime.utcnow() + timedelta(minutes=50)
 
             if mturk_id not in session:
                 session[mturk_id] = mturk_id
@@ -66,6 +66,10 @@ def home(mturk_id=None):
                 condition = request.form.get('condition')
                 session.pop(f"{mturk_id}_condition", None)
 
+
+                """ for user in UserDetails_Model.query.all():
+                    print(f"{user.datetime};{user.mturkID};{user.participantID};{user.ipAddress};{user.condition};{user.button_names};{user.nonStationaryPosition};{user.outcome_risky_high};{user.block};{user.trialModel};{user.att1_trial};{user.att1_option};{user.att1_choice};{user.att2_trial};{user.att2_option};{user.att2_choice};{user.time_att_questions};{user.points}")
+ """
                 user_id = generate_new_user_id()
                 ipaddress = request.remote_addr
 
@@ -105,7 +109,9 @@ def home(mturk_id=None):
 
                 # Set user_id cookie with session data
                 response = make_response(redirect(url_for('task.task',mturk_id=mturk_id)))
-                response.set_cookie('user_id', expires=expiration_time, httponly=True)
+
+                #I just comment this line, see if it helps
+                #response.set_cookie('user_id', expires=expiration_time, httponly=True)
 
                 return response
             else:
