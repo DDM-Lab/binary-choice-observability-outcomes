@@ -89,12 +89,7 @@
         function handleButtonClick(buttonLabel) {
             // Disable buttons before submitting
             disableButtons();
-            
-            //setTimeout(function() {
-                //console.log("finish the 0.5 seconds delay?");
-                
-            //}, 500); // 500 milliseconds (0.5 seconds) delay
-
+        
             // First AJAX call
             var requestData1 = {
                 buttonLabel: buttonLabel,
@@ -142,13 +137,13 @@
                                 }
                             },
                             error: function(error) {
-                                console.error(error);
+                                console.error('Second Ajax request Task ' + mturkId + ' error: ', error);
                                 // Handle errors if needed
                             }
                         });
                 },
                 error: function(error) {
-                    console.error(error);
+                    console.error('First Ajax request Task ' + mturkId + ' error: ', error);
                     // Handle errors if needed
                 }
             });

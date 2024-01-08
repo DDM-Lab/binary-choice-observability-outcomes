@@ -109,9 +109,7 @@ def home(mturk_id=None):
 
                 # Set user_id cookie with session data
                 response = make_response(redirect(url_for('task.task',mturk_id=mturk_id)))
-
-                #I just comment this line, see if it helps
-                #response.set_cookie('user_id', expires=expiration_time, httponly=True)
+                response.set_cookie('user_id', expires=expiration_time, httponly=True)
 
                 return response
             else:
@@ -123,10 +121,12 @@ def home(mturk_id=None):
                                         'IBLTD_DCIDCD_FP', 
                                         'IBLTD_DCDDCD_FP', 
                                         'IBLTD_DCDDCI_FP']  # List of available conditions """
-                available_conditions = ['IBLTP_DCIDCI_FP',  
+                """ available_conditions = ['IBLTP_DCIDCI_FP',  
                                         'IBLTP_DCDDCI_FP',
                                         'IBLTD_DCIDCI_FP', 
-                                        'IBLTD_DCDDCI_FP']  # List of available conditions
+                                        'IBLTD_DCDDCI_FP']  # List of available conditions """
+                available_conditions = ['IBLTP_DCIDCI_FP',  
+                                        'IBLTP_DCDDCI_FP']  # List of available conditions
 
                 
                 condition = choose_balanced_condition(available_conditions)
@@ -134,9 +134,9 @@ def home(mturk_id=None):
 
 
                 if condition is None:
-                    print("No suitable condition found.")
+                    print(f"No suitable condition found. ->{mturk_id}")
                 else:
-                    print(f"Chosen condition: {condition}")
+                    print(f"Chosen condition: {condition} ->{mturk_id}")
                 
 
     else:
@@ -167,7 +167,7 @@ def task(mturk_id=None):
         blb = []
 
         if request.method == 'GET' and mturk_id is None:
-            print("Getting in the GET")
+            print("Getting in the GET ->{mturk_id}")
             return reset_and_redirect()
         
         if request.method == 'POST' and request.form.get('test') == '1':
@@ -286,20 +286,18 @@ def task(mturk_id=None):
 
                 current_trial += 1
                 if current_trial > totalTrials:
-                    
-
                     if block == 2:
-                        print("=== Trials are over ===")
+                        print(f"=== Trials are over === ->{mturk_id}")
                         if mturk_id in participants_pool:
                             del participants_pool[mturk_id]
                         else:
-                            print(f"mturk_id {mturk_id} not found in participants_pool")
+                            print(f"mturk_id= {mturk_id} not found in participants_pool")
 
                         return jsonify({'redirect': True, 'redirect_url': url_for('thank_you.thank_you', mturk_id=mturk_id)})
                         """ response = make_response(redirect(url_for('thank_you.thank_you', mturk_id=mturk_id)))
                         return response """
                     else:
-                        print("=== Preparing Block 2 ===")
+                        print(f"=== Preparing Block 2 === ->{mturk_id}")
 
                         session[f"{mturk_id}_condition"] = condition
 
@@ -332,7 +330,7 @@ def task(mturk_id=None):
                     if mturk_id in participants_pool:
                         del participants_pool[mturk_id]
                     else:
-                        print(f"mturk_id {mturk_id} not found in participants_pool excluded")
+                        print(f"mturk_id= {mturk_id} not found in participants_pool excluded")
 
                     
                     return jsonify({'redirect': True, 'redirect_url': url_for('attention_failed.attention_check_failed', mturk_id=mturk_id)})
@@ -359,7 +357,7 @@ def task(mturk_id=None):
                 #blendedV_A, blendedV_B, model_C = getModelDetails(mturk_id, trialModel)
             
 
-            print(f"EEVA = {eevA}, and EEVB = {eevB}")
+            print(f"EEVA = {eevA}, and EEVB = {eevB} ->{mturk_id}")
 
             if trialModel >= 10 and timeOFAttentionCheck == False:
 
@@ -545,7 +543,7 @@ def getUserDecisionsBlock1(mturk_id):
             dataBlock1.append([trial, userDecision,statOutcome, nonStatOutcome])
         
     except Exception as e:
-        print(f"Error retrieving user details: {e}")
+        print(f"Error retrieving user details: {e} ->{mturk_id}")
         return None
     
     return dataBlock1
@@ -582,7 +580,7 @@ def getEEV_Values(mturk_id, trial, block_num):
             else:
                 eev_b.append(outcNonStat)
     except Exception as e:
-        print(f"Error retrieving user details: {e}")
+        print(f"Error retrieving user details: {e} ->{mturk_id}")
         #return None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None
         return None, None
 
@@ -659,7 +657,7 @@ def getExperienceEVLastOptions(mturk_id, trial_number, block_num):
             else:
                 eev_b.append(outcNonStat)
     except Exception as e:
-        print(f"Error retrieving user details: {e}")
+        print(f"Error retrieving user details: {e} ->{mturk_id}")
         return None, None, None, None
 
     return ev_a, ev_b, eev_a, eev_b  
@@ -698,10 +696,10 @@ def add_new_user_details(mturk_id, participant_id, ip_address, condition, button
         # Commit the session to persist the changes
         db.session.commit()
 
-        print("New user details added successfully!")
+        print(f"New user details added successfully! ->{mturk_id}")
     except SQLAlchemyError as e:
         db.session.rollback()  # Rollback the transaction in case of an error
-        print(f"Error adding new user details: {str(e)}")
+        print(f"Error adding new user details: {str(e)} ->{mturk_id}")
     finally:
         db.session.close()  # Close the session when you're done
 
@@ -749,7 +747,7 @@ def update_Block_Trial(mturk_id, condition):
             print(f"User with MturkID {mturk_id} not found.")
     except Exception as e:
         db.session.rollback()
-        print(f"Error updating current block and trial: {e}")
+        print(f"Error updating current block and trial: {e} ->{mturk_id}")
     finally:
         db.session.close()  # Close the session when you're done
 
@@ -765,7 +763,7 @@ def update_points(mturk_id, current_points):
             print(f"User with MturkID {mturk_id} not found.")
     except Exception as e:
         db.session.rollback()
-        print(f"Error updating current round, trial and points: {e}")
+        print(f"Error updating current round, trial and points: {e} ->{mturk_id}")
     finally:
         db.session.close()  # Close the session when you're done
 
@@ -798,7 +796,7 @@ def get_user_details(mturk_id):
             #return None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None
             return None, None, None, None, None, None, None, None, None, None, None, None, None, None
     except Exception as e:
-        print(f"Error retrieving user details: {e}")
+        print(f"Error retrieving user details: {e} ->{mturk_id}")
         #return None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None
         return None, None, None, None, None, None, None, None, None, None, None, None, None, None
 
@@ -815,7 +813,7 @@ def get_user_ConditionPoints(mturk_id):
             print(f"User with MturkID {mturk_id} not found.")
             return None, None
     except Exception as e:
-        print(f"Error retrieving user details: {e}")
+        print(f"Error retrieving user details: {e} ->{mturk_id}")
         return None, None
 
 
@@ -837,7 +835,7 @@ def get_acc(mturk_id, trial, block_num):
         return acc.modelAcc_Sync, acc.modelAcc_Max
         
     except Exception as e:
-        print(f"Error retrieving modelAcc: {e}")
+        print(f"Error retrieving modelAcc: {e} ->{mturk_id}")
         return None, None
     
 
@@ -873,7 +871,7 @@ def getACC_values(mturk_id, trial, block_num):
                 modelChooseMax.append(model_Max)
         
     except Exception as e:
-        print(f"Error retrieving modelAcc: {e}")
+        print(f"Error retrieving modelAcc: {e} ->{mturk_id}")
         return None, None
 
 
@@ -917,7 +915,7 @@ def getUserModelThreshold(mturk_id, trial, block_num):
         if thresold_value:
             hasData = True
     except Exception as e:
-        print(f"Error saving data: {e}")
+        print(f"Error saving data: {e} ->{mturk_id}")
     
     return hasData
 
@@ -926,9 +924,9 @@ def getUserModelThreshold(mturk_id, trial, block_num):
 def getuserID_Condition_NonStaPos(mturk_id):
     try:
         userdetails = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
-        print(f"got user details = {userdetails.participantID}")
+        #print(f"got user details = {userdetails.participantID} ->{mturk_id}")
     except Exception as e:
-        print(f"Error saving data: {e}")
+        print(f"Error saving data: {e} ->{mturk_id}")
         return None,None,None
     
     return userdetails.participantID, userdetails.condition, userdetails.nonStationaryPosition
@@ -944,12 +942,12 @@ def update_attentionCheck(mturk_id, questiontoUpdate, userchoice):
             else:
                 user.att2_choice = userchoice
             db.session.commit()
-            print(f"Updated user choice for attention check question {mturk_id}")
+            #print(f"Updated user choice for attention check question ->{mturk_id}")
         else:
             print(f"User with MturkID {mturk_id} not found.")
     except Exception as e:
         db.session.rollback()
-        print(f"Error user choice for attention check question: {e}")
+        print(f"Error user choice for attention check question: {e} ->{mturk_id}")
     finally:
         db.session.close()  # Close the session when you're done
 
@@ -959,11 +957,11 @@ def  update_TimeAttentionCheck(mturk_id, timeOFAttentionCheck):
         if user:
             user.time_att_questions = timeOFAttentionCheck
             db.session.commit()
-            print(f"Updated time of attention check question {mturk_id}")
+            #print(f"Updated time of attention check question ->{mturk_id}")
         else:
             print(f"User with MturkID {mturk_id} not found.")
     except Exception as e:
         db.session.rollback()
-        print(f"Error time of attention check question: {e}")
+        print(f"Error time of attention check question: {e} ->{mturk_id}")
     finally:
         db.session.close()  # Close the session when you're done

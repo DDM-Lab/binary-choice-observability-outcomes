@@ -7,7 +7,6 @@ from sqlalchemy import and_, func, inspect
 from sqlalchemy.exc import SQLAlchemyError
 from app import db
 from database import UserDetails_Model, UserData_Model, IBLdata_Model,UserBehavior_Model,DynamicThreshold_Model,RMSE_Model
-from functools import lru_cache
 from pprint import pp
 import sys
 
@@ -21,8 +20,6 @@ class IBL_Model:
     
     def __init__(self, mturkID, userID, totalTrials, block, trial, condition, nonStationaryPos, outcome_risky_high, decayValue):
 
-        #self.runModel.cache_clear()
-        #self.runNO_Model.cache_clear()
 
         self.mturkID = mturkID
         self.userID = userID
@@ -59,7 +56,6 @@ class IBL_Model:
             outcomedecision = decision[2] if userdecision == 'A' else decision[3]
             self.agent.populate(userdecision, outcomedecision)
 
-    #@lru_cache(maxsize=128)
     def runModel(self, userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat):
 
         #self.agent.trace = True
@@ -172,7 +168,6 @@ class IBL_Model:
 
             return bl_A, bl_B
         
-    #@lru_cache(maxsize=128)
     def runNO_Model(self, userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat):
 
         if self.trial <= self.TRIALS:
@@ -295,7 +290,7 @@ class IBL_Model:
             #print('IBL Data inserted successfully!')
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback the transaction in case of an error
-            print(f'IBL Data Error: {str(e)}')
+            print(f'IBL Data Error: {str(e)} ->{self.mturkID}')
         finally:
             db.session.close()  # Close the session when you're done
         
@@ -352,9 +347,9 @@ class IBL_Model:
         #if "NUPIBL_" not in self.condition:
 
 
-        print(f"modelWasSyncUser = {modelWasSyncUser}")
-        print(f"modelChooseMax = {modelChooseMax}")
-        print(f"userMaximized = {userMaximized}")
+        print(f"modelWasSyncUser = {modelWasSyncUser} ->{self.mturkID}")
+        print(f"modelChooseMax = {modelChooseMax} ->{self.mturkID}")
+        print(f"userMaximized = {userMaximized} ->{self.mturkID}")
 
         avg_modelWasSyncUser = round(np.mean(modelWasSyncUser), 3) if len(modelWasSyncUser) > 0 else None
         avg_modelChooseMax =round(np.mean(modelChooseMax), 3) if len(modelChooseMax) > 0 else None
@@ -388,7 +383,7 @@ class IBL_Model:
                 #print("Model ACC updated successfully!")
             except SQLAlchemyError as e:
                 db.session.rollback()  # Rollback the transaction in case of an error
-                print(f"Error updating model ACC: {str(e)}")
+                print(f"Error updating model ACC: {str(e)} ->{self.mturkID}")
             finally:
                 db.session.close()  # Close the session when you're done
         else:
@@ -409,7 +404,7 @@ class IBL_Model:
                 #print("User ACC updated successfully!")
             except SQLAlchemyError as e:
                 db.session.rollback()  # Rollback the transaction in case of an error
-                print(f"Error updating user ACC: {str(e)}")
+                print(f"Error updating user ACC: {str(e)} ->{self.mturkID}")
             finally:
                 db.session.close()  # Close the session when you're done
         else:
@@ -440,7 +435,7 @@ class IBL_Model:
             #print('User Data inserted successfully!')
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback the transaction in case of an error
-            print(f'Error updating user data per round: {str(e)}')
+            print(f'Error updating user data per round: {str(e)} ->{self.mturkID}')
         finally:
             db.session.close()  # Close the session when you're done
         
@@ -459,7 +454,7 @@ class IBL_Model:
             #print('Data inserted successfully!')
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback the transaction in case of an error
-            print(f'Error: {str(e)}')
+            print(f'Error: {str(e)} ->{self.mturkID}')
         finally:
             db.session.close()  # Close the session when you're done
 
@@ -477,7 +472,7 @@ class IBL_Model:
                 #print("Trial number and outcome high updated successfully!")
             except SQLAlchemyError as e:
                 db.session.rollback()  # Rollback the transaction in case of an error
-                print(f"Error updating trial number and outcome high: {str(e)}")
+                print(f"Error updating trial number and outcome high: {str(e)} ->{self.mturkID}")
             finally:
                 db.session.close()  # Close the session when you're done
         else:
@@ -569,7 +564,7 @@ class IBL_Model:
             #print("New behavior added successfully!")
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback the transaction in case of an error
-            print(f"Error adding new behavior: {str(e)}")
+            print(f"Error adding new behavior: {str(e)} ->{self.mturkID}")
         finally:
             db.session.close()  # Close the session when you're done
 
@@ -671,7 +666,7 @@ class IBL_Model:
             
             print(f"\nAll data saved to CSV files for {self.mturkID}")
         except Exception as e:
-            print(f"Error saving data: {e}")
+            print(f"Error saving data: {e} ->{self.mturkID}")
 
     def writeOnFile(self,path, table, data):
         try:
@@ -688,4 +683,4 @@ class IBL_Model:
                                     for field in model_fields]
                         writer.writerow(row)
         except Exception as e:
-            print(f"Error saving data: {e}")
+            print(f"Error saving data: {e} ->{self.mturkID}")

@@ -2,13 +2,10 @@ import csv
 import os
 import numpy as np
 import random
-#import gc
 from pyibl import Agent
 from sqlalchemy import and_, func, inspect
-#from functools import lru_cache
 from pprint import pp
 import math
-#import sklearn.metrics
 from sqlalchemy import and_, func, inspect
 from sqlalchemy.exc import SQLAlchemyError
 from app import db
@@ -30,7 +27,6 @@ class Fitting_IBL:
         
 
     def initializeAgent(self, decay):
-        #self.runModel.cache_clear()
         
         self.decay = decay
 
@@ -62,7 +58,6 @@ class Fitting_IBL:
 
         self.data_objects = []
     
-    #@lru_cache(maxsize=128)
     def runModel(self, userChoice, userOutcomeStat, userOutcomeNonStat):
 
         # Create a list to store the data objects
@@ -258,6 +253,6 @@ class Fitting_IBL:
             #print("New behavior added successfully!")
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback the transaction in case of an error
-            print(f"Error adding RMSE data: {str(e)}")
+            print(f"Error adding RMSE data: {str(e)} ->{self.mturkID}")
         finally:
             db.session.close()  # Close the session when you're done
