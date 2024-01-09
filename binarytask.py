@@ -304,9 +304,6 @@ def task(mturk_id=None):
                     else:
                         print(f"=== Preparing Block 2 === ->{mturk_id}")
 
-                        session[f"{mturk_id}_condition"] = condition
-                        print(f"Condition recorded in Session {session.get(f'{{mturk_id}}_condition', None)} ->{mturk_id}")
-
                         return jsonify({'redirect': True, 'redirect_url': url_for('personalize.personalize', mturk_id=mturk_id)})
                         """ response = make_response(redirect(url_for('personalize.personalize', mturk_id=mturk_id)))
                         return response """
@@ -436,7 +433,7 @@ def task(mturk_id=None):
 def personalize(mturk_id=None):
     #print("personalize")
 
-    condition = session.get(f"{mturk_id}_condition", None)
+    condition, points = get_user_ConditionPoints(mturk_id)
 
     print(f"In personalize received the condition {condition} ->{mturk_id}")
 
