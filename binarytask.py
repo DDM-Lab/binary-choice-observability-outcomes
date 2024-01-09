@@ -64,7 +64,7 @@ def home(mturk_id=None):
             if request.method == 'POST':
 
                 condition = request.form.get('condition')
-                session.pop(f"{mturk_id}_condition", None)
+                #session.pop(f"{mturk_id}_condition", None)
 
 
                 """ for user in UserDetails_Model.query.all():
@@ -130,6 +130,8 @@ def home(mturk_id=None):
 
                 
                 condition = choose_balanced_condition(available_conditions)
+
+                session[f"{mturk_id}_condition"] = condition
                 #condition = session.get(f"{mturk_id}_condition", None)
 
 
@@ -303,6 +305,7 @@ def task(mturk_id=None):
                         print(f"=== Preparing Block 2 === ->{mturk_id}")
 
                         session[f"{mturk_id}_condition"] = condition
+                        print(f"Condition recorded in Session {session.get(f'{{mturk_id}}_condition', None)} ->{mturk_id}")
 
                         return jsonify({'redirect': True, 'redirect_url': url_for('personalize.personalize', mturk_id=mturk_id)})
                         """ response = make_response(redirect(url_for('personalize.personalize', mturk_id=mturk_id)))
@@ -434,6 +437,8 @@ def personalize(mturk_id=None):
     #print("personalize")
 
     condition = session.get(f"{mturk_id}_condition", None)
+
+    print(f"In personalize received the condition {condition} ->{mturk_id}")
 
     if "IBLTD_" in condition:
         proceed = True
