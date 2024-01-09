@@ -156,6 +156,7 @@ class IBL_Model:
             self.trial += 1
             self.update_trial_RiskyOutcome_for_mturkID()
 
+
             self.lastChoiceModel = self.choiceModel
             self.lastChoiceUser = userChoice
 
@@ -165,7 +166,8 @@ class IBL_Model:
                 self.saveBehavior(user_Behavior)
                 if self.block == 2:
                     self.save_all_data_to_files("")
-
+            
+            
             return bl_A, bl_B
         
     def runNO_Model(self, userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat):

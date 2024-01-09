@@ -285,9 +285,12 @@ def task(mturk_id=None):
 
 
                 current_trial += 1
+
                 if current_trial > totalTrials:
                     if block == 2:
+                        
                         print(f"=== Trials are over === ->{mturk_id}")
+                        
                         if mturk_id in participants_pool:
                             del participants_pool[mturk_id]
                         else:
@@ -696,7 +699,7 @@ def add_new_user_details(mturk_id, participant_id, ip_address, condition, button
         # Commit the session to persist the changes
         db.session.commit()
 
-        print(f"New user details added successfully! ->{mturk_id}")
+        #print(f"New user details added successfully! ->{mturk_id}")
     except SQLAlchemyError as e:
         db.session.rollback()  # Rollback the transaction in case of an error
         print(f"Error adding new user details: {str(e)} ->{mturk_id}")
