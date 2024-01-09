@@ -131,7 +131,7 @@ def home(mturk_id=None):
                 
                 condition = choose_balanced_condition(available_conditions)
 
-                session[f"{mturk_id}_condition"] = condition
+                #session[f"{mturk_id}_condition"] = condition
                 #condition = session.get(f"{mturk_id}_condition", None)
 
 
@@ -490,7 +490,7 @@ def thank_you(mturk_id=None):
     response = make_response(render_template('thank_you.html', points=pointsUser, mturk_id=mturk_id, condition=conditionUser))
 
     session.pop(mturk_id, None)
-    session.pop(f"{mturk_id}_condition", None)
+    #session.pop(f"{mturk_id}_condition", None)
 
     return response
 
@@ -500,7 +500,7 @@ def attention_check_failed(mturk_id=None):
     external_url = f"https://cmu.ca1.qualtrics.com/jfe/form/SV_6xLCTn7xswBxTb8?uid={mturk_id}"
 
     session.pop(mturk_id, None)
-    session.pop(f"{mturk_id}_condition", None)
+    #session.pop(f"{mturk_id}_condition", None)
     
     return redirect(external_url)
 
