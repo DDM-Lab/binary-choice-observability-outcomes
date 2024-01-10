@@ -33,14 +33,13 @@
 
             // Create an object to hold data to be sent with the request
             var requestData = {
-                mturk_id: mturk_id,
                 proceed: proceed
             };
 
             // Make an AJAX request
             $.ajax({
                 type: "GET",
-                url: "/process_decays",
+                url: "/process_decays/" + mturk_id,
                 data: requestData,
                 success: function(response) {
                     // Handle the response from the server

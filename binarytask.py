@@ -450,11 +450,11 @@ def personalize(mturk_id=None):
     response = make_response(render_template('personalize.html', mturk_id=mturk_id, proceed=proceed))
     return response
 
-@process_decays_bp.route('/process_decays', methods=['GET','POST'])
-def process_decays():
+@process_decays_bp.route('/process_decays/<mturk_id>', methods=['GET','POST'])
+def process_decays(mturk_id=None):
     #print("process_decays")
 
-    mturk_id = request.args.get('mturk_id')
+    #mturk_id = request.args.get('mturk_id')
     proceed = request.args.get('proceed')
 
     ## get an array with the trial and user decision from Block 1

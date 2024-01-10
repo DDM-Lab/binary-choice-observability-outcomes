@@ -165,42 +165,44 @@ class Fitting_IBL:
         step = 0.01
         d_values = [round(start + i * step, 2) for i in range(int((end - start) / step) + 1)]
 
+        try:
+            for d_value in d_values:
+                # p is the data for each participant
+                
+                # Initialize a dictionary for each decay value
+                
+                for p in range(0,len(data)):
+                    trial = int(data[p][0])
+                    
+                    if trial == 1:## start a new trial for a new participant
+                    
+                        #gc.collect()
+
+                        participantData = [[] for _ in range(100)]
+                    
+                        self.initializeAgent(decay=d_value)
+
+                    userChoice = data[p][1]
+                    userOutcomeStat = data[p][2]
+                    userOutcomeNonStat = data[p][3]
+
+                    
+
+                    trialRes = self.runModel(userChoice, userOutcomeStat, userOutcomeNonStat)
+                    #print(trialRes)
+
+
+                    # Calculate the difference between modelchoice and userchoice
+                    diff = trialRes[1] - trialRes[3]
+
+                    ## range starts in 0
+                    participantData [trial-1] = [self.mturkID, d_value, trial, trialRes[0], trialRes[1], trialRes[2], trialRes[3], trialRes[4],trialRes[5],trialRes[6], trialRes[7],trialRes[8], diff]
+
+                    if trial == 100:
+                        decay_data.append(participantData)
+        except Exception as e:
+            print(f"Error retrieving runFiting: {e} ->{self.mturkID}")
         
-        for d_value in d_values:
-            # p is the data for each participant
-            
-            # Initialize a dictionary for each decay value
-            
-            for p in range(0,len(data)):
-                trial = int(data[p][0])
-                
-                if trial == 1:## start a new trial for a new participant
-                   
-                    #gc.collect()
-
-                    participantData = [[] for _ in range(100)]
-                
-                    self.initializeAgent(decay=d_value)
-
-                userChoice = data[p][1]
-                userOutcomeStat = data[p][2]
-                userOutcomeNonStat = data[p][3]
-
-                
-
-                trialRes = self.runModel(userChoice, userOutcomeStat, userOutcomeNonStat)
-                #print(trialRes)
-
-
-                # Calculate the difference between modelchoice and userchoice
-                diff = trialRes[1] - trialRes[3]
-
-                ## range starts in 0
-                participantData [trial-1] = [self.mturkID, d_value, trial, trialRes[0], trialRes[1], trialRes[2], trialRes[3], trialRes[4],trialRes[5],trialRes[6], trialRes[7],trialRes[8], diff]
-
-                if trial == 100:
-                    decay_data.append(participantData)
-
         best_decay_value = self.calculateRMSE(decay_data)
         return best_decay_value
 
@@ -210,38 +212,44 @@ class Fitting_IBL:
         min_rmse = 2 ## starts with a big value that will never be experienced
         best_decay_value = None
 
-        for data in decay_data:
-            # Extract decay value
-            
-            decay_value = data[0][1]  # Assuming decay is constant for each file
-            
-            # Extract the relevant columns
-            user_choice_coded = [row[4] for row in data]
-            model_choice_coded = [row[6] for row in data]
-            
-            # Calculate MSE for each decay
-            #mse = sklearn.metrics.mean_squared_error(user_choice_coded, model_choice_coded)
-            mse = self.mean_squared_error(user_choice_coded, model_choice_coded)
-            rmse = math.sqrt(mse)
-            
-            # Append results to the list
-            results.append(RMSE_Model(MturkID=self.mturkID, Decay_value=decay_value, MSE=mse, RMSE=rmse))
-            test.append([decay_value, rmse])
-            # Update minimum RMSE and corresponding decay value if a new minimum is found
-            if rmse <= min_rmse:
-                min_rmse = rmse
-                best_decay_value = decay_value
+        try:
+            for data in decay_data:
+                # Extract decay value
+                
+                decay_value = data[0][1]  # Assuming decay is constant for each file
+                
+                # Extract the relevant columns
+                user_choice_coded = [row[4] for row in data]
+                model_choice_coded = [row[6] for row in data]
+                
+                # Calculate MSE for each decay
+                #mse = sklearn.metrics.mean_squared_error(user_choice_coded, model_choice_coded)
+                mse = self.mean_squared_error(user_choice_coded, model_choice_coded)
+                rmse = math.sqrt(mse)
+                
+                # Append results to the list
+                results.append(RMSE_Model(MturkID=self.mturkID, Decay_value=decay_value, MSE=mse, RMSE=rmse))
+                test.append([decay_value, rmse])
+                # Update minimum RMSE and corresponding decay value if a new minimum is found
+                if rmse <= min_rmse:
+                    min_rmse = rmse
+                    best_decay_value = decay_value
+        except Exception as e:
+            print(f"Error retrieving calculateRMSE: {e} ->{self.mturkID}")
         
         self.saveRMSE(results)
         return best_decay_value
     
     def mean_squared_error(self, y_true, y_pred):
-        # Calculate the squared differences between true and predicted values
-        squared_diff = [(true - pred)**2 for true, pred in zip(y_true, y_pred)]
-    
-        # Calculate the mean of squared differences
-        mse = sum(squared_diff) / len(squared_diff)
-    
+        try:    
+            # Calculate the squared differences between true and predicted values
+            squared_diff = [(true - pred)**2 for true, pred in zip(y_true, y_pred)]
+        
+            # Calculate the mean of squared differences
+            mse = sum(squared_diff) / len(squared_diff)
+        except Exception as e:
+            print(f"Error retrieving mean_squared_error: {e} ->{self.mturkID}")
+
         return mse
         
     def saveRMSE(self, rmseData):
