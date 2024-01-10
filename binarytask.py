@@ -113,20 +113,22 @@ def home(mturk_id=None):
 
                 return response
             else:
-                """ available_conditions = ['IBLTP_DCIDCI_FP', 
+                available_conditions = ['IBLTP_DCIDCI_FP', 
                                         'IBLTP_DCIDCD_FP', 
                                         'IBLTP_DCDDCD_FP', 
                                         'IBLTP_DCDDCI_FP',
                                         'IBLTD_DCIDCI_FP', 
                                         'IBLTD_DCIDCD_FP', 
                                         'IBLTD_DCDDCD_FP', 
-                                        'IBLTD_DCDDCI_FP']  # List of available conditions """
+                                        'IBLTD_DCDDCI_FP']  # List of available conditions
+                
                 """ available_conditions = ['IBLTP_DCIDCI_FP',  
                                         'IBLTP_DCDDCI_FP',
                                         'IBLTD_DCIDCI_FP', 
-                                        'IBLTD_DCDDCI_FP']  # List of available conditions """
-                available_conditions = ['IBLTP_DCIDCI_FP',  
-                                        'IBLTP_DCDDCI_FP']  # List of available conditions
+                                        'IBLTD_DCDDCI_FP']   """
+                
+                """ available_conditions = ['IBLTP_DCIDCI_FP',  
+                                        'IBLTP_DCDDCI_FP']  # List of available conditions """
 
                 
                 condition = choose_balanced_condition(available_conditions)
