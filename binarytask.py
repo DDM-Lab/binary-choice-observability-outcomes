@@ -259,7 +259,6 @@ def task(mturk_id=None):
                 
                 if block == 1:# we are in block 1 where no model is run regardless of the condition
                    participants_pool[mturk_id].runNO_Model(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
-                
                 else:
                     ## we are in block 2 and the IBL model either is tracing the user in a personalized way or with default decay
                     bla, blb = participants_pool[mturk_id].runModel(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
@@ -462,10 +461,12 @@ def process_decays(mturk_id=None):
 
     if proceed == 'true':
         bestDecay = 0.5
+        print(f"Default Decay ={bestDecay} ->{mturk_id}")
     else:
         ## run the fitting
         ## get the lowest RMSE pair with higher decay
         bestDecay = fitting_pool[mturk_id].runFiting(userDecisions)
+        print(f"Best Decay ={bestDecay} ->{mturk_id}")
 
     
     user_id, condition, nonStationaryPos = getuserID_Condition_NonStaPos(mturk_id)
