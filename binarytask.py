@@ -807,7 +807,8 @@ def get_user_details(mturk_id):
         print(f"Error retrieving user details: {e} ->{mturk_id}")
         #return None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None
         return None, None, None, None, None, None, None, None, None, None, None, None, None, None
-
+    finally:
+        db.session.close()  # Close the session when you're done
 
 def get_user_ConditionPoints(mturk_id):
     try:
@@ -823,7 +824,8 @@ def get_user_ConditionPoints(mturk_id):
     except Exception as e:
         print(f"Error retrieving user details: {e} ->{mturk_id}")
         return None, None
-
+    finally:
+        db.session.close()  # Close the session when you're done
 
 
 def get_acc(mturk_id, trial, block_num):
@@ -845,8 +847,8 @@ def get_acc(mturk_id, trial, block_num):
     except Exception as e:
         print(f"Error retrieving modelAcc: {e} ->{mturk_id}")
         return None, None
-    
-
+    finally:
+        db.session.close()  # Close the session when you're done
 
 
 def getACC_values(mturk_id, trial, block_num):
@@ -881,7 +883,8 @@ def getACC_values(mturk_id, trial, block_num):
     except Exception as e:
         print(f"Error retrieving modelAcc: {e} ->{mturk_id}")
         return None, None
-
+    finally:
+        db.session.close()  # Close the session when you're done
 
 
     return modelWasSyncUser, modelChooseMax
@@ -924,7 +927,8 @@ def getUserModelThreshold(mturk_id, trial, block_num):
             hasData = True
     except Exception as e:
         print(f"Error saving data: {e} ->{mturk_id}")
-    
+    finally:
+        db.session.close()  # Close the session when you're done
     return hasData
 
 
@@ -936,7 +940,8 @@ def getuserID_Condition_NonStaPos(mturk_id):
     except Exception as e:
         print(f"Error saving data: {e} ->{mturk_id}")
         return None,None,None
-    
+    finally:
+        db.session.close()  # Close the session when you're done
     return userdetails.participantID, userdetails.condition, userdetails.nonStationaryPosition
 
 

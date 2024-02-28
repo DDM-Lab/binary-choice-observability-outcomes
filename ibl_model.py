@@ -360,6 +360,9 @@ class IBL_Model:
         std_modelChooseMax =round(np.std(modelChooseMax), 3) if len(modelChooseMax) > 0 else None
         std_userMaximized =round(np.std(userMaximized), 3) if len(userMaximized) > 0 else None
 
+
+        db.session.close()  # Close the session when you're done
+
         return avg_modelWasSyncUser, avg_modelChooseMax, avg_userMaximized, std_modelWasSyncUser, std_modelChooseMax, std_userMaximized
         #return round(np.mean(modelWasSyncUser), 3), round(np.mean(modelChooseMax), 3), round(np.mean(userMaximized), 3), round(np.std(modelWasSyncUser), 3),round(np.std(modelChooseMax), 3), round(np.std(userMaximized), 3)
         """ else:
@@ -517,6 +520,8 @@ class IBL_Model:
                 user_max_choices.append(user_max)
                 #print(f"Mturk ID: {mturk_id}, Trial: {trial}, User Max Choices: {user_max_choices}")
         
+        db.session.close()  # Close the session when you're done
+
         return user_max_choices
 
     def calculateUserMaximizingValues(self,dataMaxValues, half):
@@ -669,6 +674,8 @@ class IBL_Model:
             print(f"\nAll data saved to CSV files for {self.mturkID}")
         except Exception as e:
             print(f"Error saving data: {e} ->{self.mturkID}")
+        finally:
+            db.session.close()  # Close the session when you're done
 
     def writeOnFile(self,path, table, data):
         try:
