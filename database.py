@@ -147,6 +147,9 @@ class IBLdata_Model(db.Model):
     modelAcc_Max = db.Column(db.Float)
     modelAcc_Max_STD = db.Column(db.Float)
 
+    blendedValueA = db.Column(db.Float)
+    blendedValueB = db.Column(db.Float)
+
     # Create indexes for 'mturkID' and 'trial' columns
     __table_args__ = (
         Index('idx_mturkID_IBLdata', 'mturkID'),  # Index on mturkID column
@@ -165,7 +168,7 @@ class IBLdata_Model(db.Model):
                  ModelAcc_Sync_STD,ModelAcc_Max_STD): """
     def __init__(self, MturkID, StatOutcome,NonStatOutcome, ProbStat, ProbNonStat, Block, Trial, AgentTime,
                  ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice, ModelAltRate, 
-                 EV_Stat, EV_NonStat, ModelAcc_Sync,ModelAcc_Max, ModelAcc_Sync_STD,ModelAcc_Max_STD):
+                 EV_Stat, EV_NonStat, ModelAcc_Sync,ModelAcc_Max, ModelAcc_Sync_STD,ModelAcc_Max_STD, BL_A, BL_B):
         self.datetime = datetime.now()
         self.mturkID = MturkID
         self.statOutcome = StatOutcome
@@ -193,6 +196,9 @@ class IBLdata_Model(db.Model):
         self.modelAcc_Max = ModelAcc_Max
         self.modelAcc_Sync_STD = ModelAcc_Sync_STD
         self.modelAcc_Max_STD = ModelAcc_Max_STD
+
+        self.blendedValueA = BL_A
+        self.blendedValueB = BL_B
 
 class UserBehavior_Model(db.Model):
     __tablename__ = 'user_behavior'

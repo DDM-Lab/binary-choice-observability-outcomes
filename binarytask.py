@@ -775,6 +775,7 @@ def update_points(mturk_id, current_points):
     finally:
         db.session.close()  # Close the session when you're done
 
+
 def get_user_details(mturk_id):
     try:
         user = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()

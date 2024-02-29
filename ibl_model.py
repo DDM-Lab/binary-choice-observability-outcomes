@@ -32,6 +32,7 @@ class IBL_Model:
         self.agent = Agent(f"BT_AB", default_utility=DEFAULT_UTILITY,decay=decayValue, noise=NOISE, default_utility_populates=True)     
 
         self.agent.details = True
+        self.agent.aggregate_details = True
         self.agent.reset()
 
         #self.agent.trace = True
@@ -134,7 +135,7 @@ class IBL_Model:
                 #self.saveIBLBlendingValues(self.choice, userChoice, modelWasSyncUser, model_max_rate, model_AltRate, ev_Static, ev_NonStatic, None, None, None, None)
             self.saveIBLdata(None, None, None, None,
                                 self.choiceModel, userChoice, modelWasSyncUser, model_max_rate, 
-                                model_AltRate, ev_Static, ev_NonStatic)
+                                model_AltRate, ev_Static, ev_NonStatic, bl_A, bl_B)
             """ else:## general model
                 #self.saveIBLBlendingValues(self.choice, userChoice, modelWasSyncUser, model_max_rate, model_AltRate, ev_Static, ev_NonStatic, outcomeStat, outcomeNonStat, probStat, probNonStat)
                 self.saveIBLdata(outcomeStat,outcomeNonStat,probStat, probNonStat,
@@ -251,7 +252,7 @@ class IBL_Model:
 
     def saveIBLdata(self, StatOutcome, NonStatOutcome, ProbStat,ProbNonStat,
                     ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice,ModeAltRate,
-                    EV_Stat, EV_NonStat):
+                    EV_Stat, EV_NonStat, BL_A, BL_B):
         try:
             new_element = IBLdata_Model(
                 MturkID=self.mturkID,
@@ -284,7 +285,9 @@ class IBL_Model:
                 ModelAcc_Sync=None,
                 ModelAcc_Max=None,
                 ModelAcc_Sync_STD=None,
-                ModelAcc_Max_STD=None
+                ModelAcc_Max_STD=None,
+                BL_A=BL_A,
+                BL_B=BL_B
             )
             
             db.session.add(new_element)
@@ -626,15 +629,17 @@ class IBL_Model:
                 parent_folder_blendedValues = os.path.join(parent_folder, "BlendedValues")
                 os.makedirs(parent_folder_blendedValues, exist_ok=True)
 
-                with open(f"{parent_folder_blendedValues}/{self.condition}_BV_{self.userID}.txt", 'w') as file:
-                    # Redirect stdout to the file
-                    sys.stdout = file
+                file_path = f"{parent_folder_blendedValues}/{self.condition}_BV_{self.userID}.txt"
+                # Save the DataFrame to a text file
+                self.agent.aggregate_details.to_csv(file_path,  index=False)
 
-                    # Pretty-print the data to the file
-                    pp(self.agent.details)
+                #with open(f"{parent_folder_blendedValues}/{self.condition}_BV_{self.userID}.txt", 'w') as file:
+                    # Redirect stdout to the file
+                    
+                    #pp(self.agent.details)
 
                 # Restore stdout to the console
-                sys.stdout = sys.__stdout__
+                #sys.stdout = sys.__stdout__
 
 
 
