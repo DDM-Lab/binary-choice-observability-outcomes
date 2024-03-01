@@ -113,22 +113,21 @@ def home(mturk_id=None):
 
                 return response
             else:
-                available_conditions = ['IBLTP_DCIDCI_FP', 
+                """ available_conditions = ['IBLTP_DCIDCI_FP', 
                                         'IBLTP_DCIDCD_FP', 
                                         'IBLTP_DCDDCD_FP', 
                                         'IBLTP_DCDDCI_FP',
                                         'IBLTD_DCIDCI_FP', 
                                         'IBLTD_DCIDCD_FP', 
                                         'IBLTD_DCDDCD_FP', 
-                                        'IBLTD_DCDDCI_FP']  # List of available conditions
+                                        'IBLTD_DCDDCI_FP']  # List of available conditions """
                 
                 """ available_conditions = ['IBLTP_DCIDCI_FP',  
                                         'IBLTP_DCDDCI_FP',
                                         'IBLTD_DCIDCI_FP', 
                                         'IBLTD_DCDDCI_FP']   """
                 
-                """ available_conditions = ['IBLTP_DCIDCI_FP',  
-                                        'IBLTP_DCDDCI_FP']  # List of available conditions """
+                available_conditions = ['IBLTP_DCIDCI_FP']  # List of available conditions
 
                 
                 condition = choose_balanced_condition(available_conditions)
@@ -187,7 +186,7 @@ def task(mturk_id=None):
             return 'Processing complete!'
         
 
-        #user_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck, points = get_user_details(mturk_id)
+        #user_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck, points = get_user_details(mturk_id)
         user_id, condition, button_names, dynamicOutcome, block, trialModel, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck, points = get_user_details(mturk_id)
 
 
@@ -787,8 +786,6 @@ def get_user_details(mturk_id):
             dynamicOutcome = user.outcome_risky_high
             block = user.block
             trialModel = user.trialModel
-            #current_round = user.currentRound
-            #current_trial = user.currentTrial
             att1_trial = user.att1_trial
             att1_option = user.att1_option
             att1_choice= user.att1_choice
