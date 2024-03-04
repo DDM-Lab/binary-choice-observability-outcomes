@@ -127,9 +127,9 @@ def home(mturk_id=None):
                                         'IBLTD_DCIDCI_FP', 
                                         'IBLTD_DCDDCI_FP']   """
                 
-                available_conditions = ['IBLTP_DCIDCI_FP']  # List of available conditions
+                #available_conditions = ['IBLTP_DCIDCI_FP']  # List of available conditions ## PERSONALIZED
+                available_conditions = ['IBLTD_DCIDCI_FP']  # List of available conditions ## DEFAULT
 
-                
                 condition = choose_balanced_condition(available_conditions)
 
                 #session[f"{mturk_id}_condition"] = condition
