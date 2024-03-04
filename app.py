@@ -15,8 +15,8 @@ def create_app():
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///BinaryTaskExp2.db'
 
     app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
-        'pool_size': 30,
-        'max_overflow':20,
+        'pool_size': 35,
+        'max_overflow':25,
         'pool_recycle': 120,
         'pool_timeout': 120,
         'pool_pre_ping': True
@@ -54,8 +54,8 @@ def create_app():
 
 
         # Printing configurations
-    print("Application Configurations:")
-    for key, value in app.config.items():
-        print(f"{key}: {value}")
+    #print("Application Configurations:")
+    #for key, value in app.config.items():
+    #    print(f"{key}: {value}")
 
     return app
