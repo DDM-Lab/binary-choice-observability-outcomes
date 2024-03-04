@@ -529,7 +529,7 @@ class IBL_Model:
 
     def calculateUserMaximizingValues(self,dataMaxValues, half):
         # Split the data into first half and second half
-        first_half_data = np.array(dataMaxValues)[:half]
+        first_half_data = np.array(dataMaxValues)[:half-1]### exclude value of trial 50 from my list
         second_half_data = np.array(dataMaxValues)[half:]
 
         # Calculate the mean in the first half
