@@ -1,5 +1,154 @@
+
+
+class UserDetails_Model:
+    def __init__(self):
+        self.userDetails_data = {}
+
+    def insert_data(self, mturkID, data):
+        if mturkID not in self.userDetails_data:
+            self.userDetails_data[mturkID] = data
+
+
+    def update_data(self, mturkID, new_data):
+        if mturkID in self.userDetails_data:
+            self.userDetails_data[mturkID].update(new_data)
+            
+    def search_data(self, mturkID):
+        return self.userDetails_data.get(mturkID, None)
+
+
+class UserData_Model:
+    def __init__(self):
+        self.user_data = {}
+
+    def insert_data(self, mturkID, block_trial, data):
+        if mturkID not in self.user_data:
+            self.user_data[mturkID] = {}
+        
+        self.user_data[mturkID][block_trial] = data
+
+    def update_data(self, mturkID, block_trial, new_data):
+        if mturkID in self.user_data:
+            self.user_data[mturkID][block_trial].update(new_data)
+            return True
+        else:
+            return False  # User does not exist
+
+    def search_data(self, mturkID, block_trial):
+        if block_trial != None:
+            return self.user_data[mturkID].get(block_trial, None)
+        else:
+            return self.user_data.get(mturkID, None)
+
+    def search_by_range(self, mturkID, start_key, end_key):
+        result = []
+        if mturkID in self.user_data:
+            for key in range(start_key, end_key):
+                block_trial_key = "block_trial_" + str(key)
+                if block_trial_key in self.user_data[mturkID]:
+                    result.append(self.user_data[mturkID][block_trial_key])
+        return result	
+
+class IBLdata_Model:
+    def __init__(self):
+        self.ibl_data = {}
+
+    def insert_data(self, mturkID, block_trial, data):
+        if mturkID not in self.ibl_data:
+            self.ibl_data[mturkID] = {}
+
+        self.ibl_data[mturkID][block_trial] = data
+
+    def update_data(self, mturkID, block_trial, new_data):
+        if mturkID in self.ibl_data:
+            self.ibl_data[mturkID][block_trial].update(new_data)
+            
+
+    def search_data(self, mturkID, block_trial):
+        if block_trial != None:
+            return self.ibl_data[mturkID].get(block_trial, None)
+        else:
+            return self.ibl_data.get(mturkID, None)
+		
+class UserBehavior_Model:
+    def __init__(self):
+        self.UserBehavior_data = {}
+
+    def insert_data(self, mturkID, block, data):
+        if mturkID not in self.UserBehavior_data:
+            self.UserBehavior_data[mturkID] = {}
+        
+        self.UserBehavior_data[mturkID][block] = data
+
+    #def update_data(self, mturkID, phase, new_data):
+    #    if mturkID in self.UserBehavior_data:
+    #        self.UserBehavior_data[mturkID][block].update(new_data)
+
+
+    def search_data(self, mturkID, block):
+        if block != None:
+            return self.UserBehavior_data[mturkID].get(block, None)
+        else:
+            return self.UserBehavior_data.get(mturkID, None)
+		
+
+class DynamicThreshold_Model:
+    def __init__(self):
+        self.dynamicThreshold_data = {}
+
+    def insert_data(self, mturkID, block_trial, data):
+        if mturkID not in self.dynamicThreshold_data:
+            self.dynamicThreshold_data[mturkID] = {}
+
+        self.dynamicThreshold_data[mturkID][block_trial] = data
+
+    #def update_data(self, mturkID, block_trial, new_data):
+    #    if mturkID in self.dynamicThreshold_data:
+    #        self.dynamicThreshold_data[mturkID][block_trial].update(new_data)
+            
+
+    def search_data(self, mturkID, block_trial):
+        if block_trial != None:
+            return self.dynamicThreshold_data[mturkID].get(block_trial, None)
+        else:
+            return self.dynamicThreshold_data.get(mturkID, None)
+		
+class RMSE_Model:
+    def __init__(self):
+        self.rmse_data = {}
+
+    def insert_data(self, mturkID, decay_value, data):
+        if mturkID not in self.rmse_data:
+            self.rmse_data[mturkID] = {}
+        
+        self.rmse_data[mturkID][decay_value] = data
+
+    #def update_data(self, mturkID, new_data):
+    #    if mturkID in self.rmse_data:
+    #        self.rmse_data[mturkID].update(new_data)
+    #        return True
+    #    else:
+    #        return False  # User does not exist
+
+    def search_data(self, mturkID):
+        return self.rmse_data.get(mturkID, None)
+		
+
+
+
+
+
+
+
+
+
+
+
+
+###################### DATABASE implementation ######################
+
 #from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import Boolean,Index
+""" from sqlalchemy import Boolean,Index
 from sqlalchemy.orm import relationship
 from app import db
 from datetime import datetime
@@ -133,13 +282,13 @@ class IBLdata_Model(db.Model):
     modelWasSyncUser = db.Column(db.Integer)
     modelChoosedMaxChoice = db.Column(db.Integer)
     modelAltRate = db.Column(db.Integer)
-    """ option = db.Column(db.String(50))
-    outcome = db.Column(db.Integer)
-    blendedValue = db.Column(db.Float)
-    base_level_activation = db.Column(db.Float)
-    activation_noise = db.Column(db.Float)
-    activation = db.Column(db.Float)
-    retrieval_probability = db.Column(db.Float) """
+    #option = db.Column(db.String(50))
+    #outcome = db.Column(db.Integer)
+    #blendedValue = db.Column(db.Float)
+    #base_level_activation = db.Column(db.Float)
+    #activation_noise = db.Column(db.Float)
+    #activation = db.Column(db.Float)
+    #retrieval_probability = db.Column(db.Float)
     eV_Stat = db.Column(db.Float)
     eV_NonStat = db.Column(db.Float)
     modelAcc_Sync = db.Column(db.Float)
@@ -161,11 +310,11 @@ class IBLdata_Model(db.Model):
     # Establish relationship with UserDetails_Model
     user_detail  = db.relationship('UserDetails_Model', back_populates='ibl_data_entries')
 
-    """ def __init__(self, MturkID, StatOutcome,NonStatOutcome, ProbStat, ProbNonStat, Trial, AgentTime,
-                 ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice, ModelAltRate, Option, 
-                 Outcome, BlendedValue, base_level_activation,activation_noise, activation, 
-                 retrieval_probability, EV_Stat, EV_NonStat, ModelAcc_Sync,ModelAcc_Max,
-                 ModelAcc_Sync_STD,ModelAcc_Max_STD): """
+    #def __init__(self, MturkID, StatOutcome,NonStatOutcome, ProbStat, ProbNonStat, Trial, AgentTime,
+        #         ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice, ModelAltRate, Option, 
+        #         Outcome, BlendedValue, base_level_activation,activation_noise, activation, 
+        #         retrieval_probability, EV_Stat, EV_NonStat, ModelAcc_Sync,ModelAcc_Max,
+        #         ModelAcc_Sync_STD,ModelAcc_Max_STD):
     def __init__(self, MturkID, StatOutcome,NonStatOutcome, ProbStat, ProbNonStat, Block, Trial, AgentTime,
                  ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice, ModelAltRate, 
                  EV_Stat, EV_NonStat, ModelAcc_Sync,ModelAcc_Max, ModelAcc_Sync_STD,ModelAcc_Max_STD, BL_A, BL_B):
@@ -183,13 +332,13 @@ class IBLdata_Model(db.Model):
         self.modelWasSyncUser = ModelWasSyncUser
         self.modelChoosedMaxChoice = ModelChoosedMaxChoice
         self.modelAltRate = ModelAltRate
-        """ self.option = Option
-        self.outcome = Outcome
-        self.blendedValue = BlendedValue
-        self.base_level_activation = base_level_activation
-        self.activation_noise = activation_noise
-        self.activation = activation
-        self.retrieval_probability = retrieval_probability """
+        #self.option = Option
+        #self.outcome = Outcome
+        #self.blendedValue = BlendedValue
+        #self.base_level_activation = base_level_activation
+        #self.activation_noise = activation_noise
+        #self.activation = activation
+        #self.retrieval_probability = retrieval_probability
         self.eV_Stat = EV_Stat
         self.eV_NonStat = EV_NonStat
         self.modelAcc_Sync = ModelAcc_Sync
@@ -280,3 +429,4 @@ class RMSE_Model(db.Model):
         self.decay_value = Decay_value
         self.mse = MSE
         self.rmse = RMSE
+ """
