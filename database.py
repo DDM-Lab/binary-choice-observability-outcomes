@@ -15,6 +15,18 @@ class UserDetails_Model:
             
     def search_data(self, mturkID):
         return self.userDetails_data.get(mturkID, None)
+    
+    def get_distinct_conditions_counts(self):
+        # Initialize a dictionary to store the counts of participants per condition
+        distinct_conditions_counts = {}
+        
+        # Iterate through the stored data
+        for mturkID, data in self.userDetails_data.items():
+            condition = data.get('condition')
+            # Increment the count for the condition
+            distinct_conditions_counts[condition] = distinct_conditions_counts.get(condition, 0) + 1
+        
+        return distinct_conditions_counts
 
 
 class UserData_Model:
@@ -69,7 +81,18 @@ class IBLdata_Model:
             return self.ibl_data[mturkID].get(block_trial, None)
         else:
             return self.ibl_data.get(mturkID, None)
-		
+	
+    def search_data(self, mturkID, block_trial_start, block_trial_end):
+        # Retrieve data within the specified block_trial interval
+        data_within_interval = {
+            block_trial: data 
+            for block_trial, data in self.ibl_data[mturkID].items()
+            if block_trial_start <= block_trial <= block_trial_end
+        }
+        return data_within_interval
+
+
+
 class UserBehavior_Model:
     def __init__(self):
         self.UserBehavior_data = {}

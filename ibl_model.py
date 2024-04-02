@@ -254,23 +254,22 @@ class IBL_Model:
                     ModelChoice, UserChoice, ModelWasSyncUser, ModelChoosedMaxChoice,ModeAltRate,
                     EV_Stat, EV_NonStat, BL_A, BL_B):
         try:
-            new_element = IBLdata_Model(
-                MturkID=self.mturkID,
-                StatOutcome=StatOutcome,
-                NonStatOutcome=NonStatOutcome,
-                ProbStat=ProbStat,
-                ProbNonStat=ProbNonStat,
-                Block=self.block,
-                Trial=self.trial,
+            new_element = {
+                'StatOutcome':StatOutcome,
+                'NonStatOutcome':NonStatOutcome,
+                'ProbStat':ProbStat,
+                'ProbNonStat':ProbNonStat,
+                'Block':self.block,
+                'Trial':self.trial,
 
-                AgentTime=self.agent.time,
+                'AgentTime':self.agent.time,
 
-                ModelChoice=ModelChoice,
-                UserChoice=UserChoice,
-                ModelWasSyncUser=ModelWasSyncUser,
-                ModelChoosedMaxChoice=ModelChoosedMaxChoice,
+                'ModelChoice':ModelChoice,
+                'UserChoice':UserChoice,
+                'ModelWasSyncUser':ModelWasSyncUser,
+                'ModelChoosedMaxChoice':ModelChoosedMaxChoice,
 
-                ModelAltRate=ModeAltRate,
+                'ModelAltRate':ModeAltRate,
 
                 # Option=Option,
                 # Outcome=Outcome,
@@ -280,27 +279,23 @@ class IBL_Model:
                 # activation=activation,
                 # retrieval_probability=retrieval_probability,
 
-                EV_Stat=EV_Stat,
-                EV_NonStat=EV_NonStat, 
-                ModelAcc_Sync=None,
-                ModelAcc_Max=None,
-                ModelAcc_Sync_STD=None,
-                ModelAcc_Max_STD=None,
-                BL_A=BL_A,
-                BL_B=BL_B
-            )
-            
-            db.session.add(new_element)
-            db.session.commit()
-            #print('IBL Data inserted successfully!')
-        except SQLAlchemyError as e:
-            db.session.rollback()  # Rollback the transaction in case of an error
-            print(f'IBL Data Error: {str(e)} ->{self.mturkID}')
-        finally:
-            db.session.close()  # Close the session when you're done
-        
-        
+                'EV_Stat':EV_Stat,
+                'EV_NonStat':EV_NonStat, 
+                'ModelAcc_Sync':None,
+                'ModelAcc_Max':None,
+                'ModelAcc_Sync_STD':None,
+                'ModelAcc_Max_STD':None,
+                'BL_A':BL_A,
+                'BL_B':BL_B
+            }
 
+            IBLdata_Model.insert_data(mturkID=self.mturkID, block_trial=None, data=new_element)
+            
+            
+            #print('IBL Data inserted successfully!')
+        except Exception as e:
+            print(f'IBL Data Error: {str(e)} ->{self.mturkID}')
+         
 
     def calculateACC(self):
         if self.trial > 10: ## trial number starts in 1

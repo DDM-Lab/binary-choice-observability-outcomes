@@ -47,100 +47,91 @@ fitting_pool = {}
 def home(mturk_id=None):
 
     if mturk_id:
+
         try:
-            existing_user = UserDetails_Model.query.filter_by(mturkID=mturk_id).one()
-            # If the user already exists, you might want to handle this case
-            return render_template('user_exists.html')
-        except NoResultFound:
-            random.shuffle(button_names)
-            form = ButtonFormHome(mturk_id=mturk_id)
-            # Calculate the expiration time (30 minutes from now)
-            expiration_time = datetime.utcnow() + timedelta(minutes=50)
+            existing_user = UserDetails_Model.search_data(mturk_id)
+            if existing_user is None:
+                random.shuffle(button_names)
+                form = ButtonFormHome(mturk_id=mturk_id)
+                # Calculate the expiration time (50 minutes from now)
+                expiration_time = datetime.utcnow() + timedelta(minutes=50)
 
-            if mturk_id not in session:
-                session[mturk_id] = mturk_id
-            print(f"\nmturk_id: {session[mturk_id]}")
-            
-            if request.method == 'POST':
-
-                condition = request.form.get('condition')
-                #session.pop(f"{mturk_id}_condition", None)
-
-
-                """ for user in UserDetails_Model.query.all():
-                    print(f"{user.datetime};{user.mturkID};{user.participantID};{user.ipAddress};{user.condition};{user.button_names};{user.nonStationaryPosition};{user.outcome_risky_high};{user.block};{user.trialModel};{user.att1_trial};{user.att1_option};{user.att1_choice};{user.att2_trial};{user.att2_option};{user.att2_choice};{user.time_att_questions};{user.points}")
- """
-                user_id = generate_new_user_id()
-                ipaddress = request.remote_addr
-
-            
-                #currentRound = 1
-                #currentTrial = 1
-
-                nonStationaryPos = 'Left' if button_names[0] == 'B' else 'Right'
-                block = 1
-                trialModel = 1                
+                if mturk_id not in session:
+                    session[mturk_id] = mturk_id
+                print(f"\nmturk_id: {session[mturk_id]}")
                 
-                outcome_risky_high = 10 if '_DCI' in condition else 1000
-               
+                if request.method == 'POST':
 
-                #att1_trial = 5
-                #att2_trial = 12
+                    condition = request.form.get('condition')
 
-                att1_trial = random.randrange(61,90)
-                att2_trial = random.randrange(61,90)
-                att1_option= random.choice(button_names)
-                att2_option = random.choice(button_names)
-                att1_choice = None
-                att2_choice = None
-                time_att = False
-                points = 0
+                    user_id = generate_new_user_id()
+                    ipaddress = request.remote_addr
 
-                add_new_user_details(mturk_id, user_id, ipaddress, condition, button_names, nonStationaryPos, outcome_risky_high, block,
-                                     trialModel, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, time_att, points)
+                    nonStationaryPos = 'Left' if button_names[0] == 'B' else 'Right'
+                    block = 1
+                    trialModel = 1                
+                    
+                    outcome_risky_high = 10 if '_DCI' in condition else 1000
 
+                    att1_trial = random.randrange(61,90)
+                    att2_trial = random.randrange(61,90)
+                    att1_option= random.choice(button_names)
+                    att2_option = random.choice(button_names)
+                    att1_choice = None
+                    att2_choice = None
+                    time_att = False
+                    points = 0
 
-                participants_pool[mturk_id] = IBL_Model(mturkID=mturk_id, userID=user_id, totalTrials=TRIALS, block=block, trial=1, condition=condition,
-                                                        nonStationaryPos=nonStationaryPos, outcome_risky_high=outcome_risky_high, decayValue=0.5)
-                
-                fitting_pool[mturk_id] = Fitting_IBL(mturkID=mturk_id, userID=user_id,totalTrials=TRIALS,condition=condition,
-                                                     nonStationaryPos=nonStationaryPos)
-                
-
-                # Set user_id cookie with session data
-                response = make_response(redirect(url_for('task.task',mturk_id=mturk_id)))
-                response.set_cookie('user_id', expires=expiration_time, httponly=True)
-
-                return response
-            else:
-                """ available_conditions = ['IBLTP_DCIDCI_FP', 
-                                        'IBLTP_DCIDCD_FP', 
-                                        'IBLTP_DCDDCD_FP', 
-                                        'IBLTP_DCDDCI_FP',
-                                        'IBLTD_DCIDCI_FP', 
-                                        'IBLTD_DCIDCD_FP', 
-                                        'IBLTD_DCDDCD_FP', 
-                                        'IBLTD_DCDDCI_FP']  # List of available conditions """
-                
-                """ available_conditions = ['IBLTP_DCIDCI_FP',  
-                                        'IBLTP_DCDDCI_FP',
-                                        'IBLTD_DCIDCI_FP', 
-                                        'IBLTD_DCDDCI_FP']   """
-                
-                #available_conditions = ['IBLTP_DCIDCI_FP']  # List of available conditions ## PERSONALIZED
-                available_conditions = ['IBLTD_DCIDCI_FP']  # List of available conditions ## DEFAULT
-
-                condition = choose_balanced_condition(available_conditions)
-
-                #session[f"{mturk_id}_condition"] = condition
-                #condition = session.get(f"{mturk_id}_condition", None)
+                    add_new_user_details(mturk_id, user_id, ipaddress, condition, button_names, nonStationaryPos, outcome_risky_high, block,
+                                        trialModel, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, time_att, points)
 
 
-                if condition is None:
-                    print(f"No suitable condition found. ->{mturk_id}")
+                    participants_pool[mturk_id] = IBL_Model(mturkID=mturk_id, userID=user_id, totalTrials=TRIALS, block=block, trial=1, condition=condition,
+                                                            nonStationaryPos=nonStationaryPos, outcome_risky_high=outcome_risky_high, decayValue=0.5)
+                    
+                    fitting_pool[mturk_id] = Fitting_IBL(mturkID=mturk_id, userID=user_id,totalTrials=TRIALS,condition=condition,
+                                                        nonStationaryPos=nonStationaryPos)
+                    
+
+                    # Set user_id cookie with session data
+                    response = make_response(redirect(url_for('task.task',mturk_id=mturk_id)))
+                    response.set_cookie('user_id', expires=expiration_time, httponly=True)
+
+                    return response
                 else:
-                    print(f"Chosen condition: {condition} ->{mturk_id}")
-                
+                    """ available_conditions = ['IBLTP_DCIDCI_FP', 
+                                            'IBLTP_DCIDCD_FP', 
+                                            'IBLTP_DCDDCD_FP', 
+                                            'IBLTP_DCDDCI_FP',
+                                            'IBLTD_DCIDCI_FP', 
+                                            'IBLTD_DCIDCD_FP', 
+                                            'IBLTD_DCDDCD_FP', 
+                                            'IBLTD_DCDDCI_FP']  # List of available conditions """
+                    
+                    """ available_conditions = ['IBLTP_DCIDCI_FP',  
+                                            'IBLTP_DCDDCI_FP',
+                                            'IBLTD_DCIDCI_FP', 
+                                            'IBLTD_DCDDCI_FP']   """
+                    
+                    #available_conditions = ['IBLTP_DCIDCI_FP']  # List of available conditions ## PERSONALIZED
+                    available_conditions = ['IBLTD_DCIDCI_FP']  # List of available conditions ## DEFAULT
+
+                    condition = choose_balanced_condition(available_conditions)
+
+                    #session[f"{mturk_id}_condition"] = condition
+                    #condition = session.get(f"{mturk_id}_condition", None)
+
+
+                    if condition is None:
+                        print(f"No suitable condition found. ->{mturk_id}")
+                    else:
+                        print(f"Chosen condition: {condition} ->{mturk_id}")
+            
+            else:
+                return render_template('user_exists.html')
+        except Exception as e:
+            # Handle any exceptions that might occur during the search_data call
+            print("An error occurred in if mturk_id: ", e)
 
     else:
         return render_template('no_mturk.html')
@@ -677,46 +668,39 @@ def add_new_user_details(mturk_id, participant_id, ip_address, condition, button
     try:
         # Create a new UserDetails_Model instance
        
-        new_user = UserDetails_Model(
-            MturkID=mturk_id,
-            ParticipantID=participant_id,
-            IpAddress=ip_address,
-            Condition=condition,
-            Button_names=','.join(button_names),
-            NonStationaryPosition=non_stationary_position,
-            Outcome_risky_high=outcome_risky_high,
-            Block = block,
-            TrialModel=trialModel,
-            Att1_trial= att1_trial,
-            Att1_option = att1_option,
-            Att1_choice = att1_choice,
-            Att2_trial= att2_trial,
-            Att2_option = att2_option,
-            Att2_choice = att2_choice, 
-            Time_att=time_att,
-            Points=points
-        )
+        new_user = {
+            'ParticipantID':participant_id,
+            'IpAddress':ip_address,
+            'Condition':condition,
+            'Button_names':','.join(button_names),
+            'NonStationaryPosition':non_stationary_position,
+            'Outcome_risky_high':outcome_risky_high,
+            'Block' : block,
+            'TrialModel':trialModel,
+            'Att1_trial': att1_trial,
+            'Att1_option': att1_option,
+            'Att1_choice': att1_choice,
+            'Att2_trial': att2_trial,
+            'Att2_option': att2_option,
+            'Att2_choice': att2_choice, 
+            'Time_att':time_att,
+            'Points':points
+        }
 
-        # Add the instance to the database session
-        db.session.add(new_user)
 
-        # Commit the session to persist the changes
-        db.session.commit()
+        UserDetails_Model.insert_data(mturkID=mturk_id, data=new_user)
 
         #print(f"New user details added successfully! ->{mturk_id}")
-    except SQLAlchemyError as e:
-        db.session.rollback()  # Rollback the transaction in case of an error
+    except Exception as e:
         print(f"Error adding new user details: {str(e)} ->{mturk_id}")
-    finally:
-        db.session.close()  # Close the session when you're done
-
+    
 
 def choose_balanced_condition(available_conditions):
     # Get the counts of distinct conditions
-    distinct_conditions_counts = db.session.query(UserDetails_Model.condition, func.count(UserDetails_Model.condition)).group_by(UserDetails_Model.condition).all()
-
     # Create a dictionary to store the counts of conditions in the database
-    condition_counts = {condition: count for condition, count in distinct_conditions_counts}
+
+    condition_counts = UserDetails_Model.get_distinct_conditions_counts()
+    #condition_counts = {condition: count for condition, count in distinct_conditions_counts}
 
     if not condition_counts:
         # If there are no conditions in the database, choose randomly from available_conditions
@@ -743,57 +727,55 @@ def choose_balanced_condition(available_conditions):
 
 def update_Block_Trial(mturk_id, condition):
     try:
-        user = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
+        user = UserDetails_Model.search_data(mturkID=mturk_id)
         if user:
-            user.block = 2
-            user.trialModel = 1
-            user.outcome_risky_high = 10 if 'DCI_' in condition else 1000
-            db.session.commit()
+            update_data = {'Outcome_risky_high':10 if 'DCI_' in condition else 1000,
+            'Block' : 2,
+            'TrialModel':1}
+
+            UserDetails_Model.update_data(mturkID=mturk_id, new_data=update_data)
+
             #print(f"Updated current round, trial and points for {mturk_id}")
         else:
             print(f"User with MturkID {mturk_id} not found.")
     except Exception as e:
-        db.session.rollback()
         print(f"Error updating current block and trial: {e} ->{mturk_id}")
-    finally:
-        db.session.close()  # Close the session when you're done
 
 #def update_round_trial_points(mturk_id, current_round, current_trial, current_points):
 def update_points(mturk_id, current_points):
     try:
-        user = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
+        user = UserDetails_Model.search_data(mturkID=mturk_id)
         if user:
-            user.points = current_points
-            db.session.commit()
+            update_data = {'Points':current_points}
+
+            UserDetails_Model.update_data(mturkID=mturk_id, new_data=update_data)
             #print(f"Updated current round, trial and points for {mturk_id}")
         else:
             print(f"User with MturkID {mturk_id} not found.")
     except Exception as e:
-        db.session.rollback()
         print(f"Error updating current round, trial and points: {e} ->{mturk_id}")
-    finally:
-        db.session.close()  # Close the session when you're done
+
 
 
 def get_user_details(mturk_id):
     try:
-        user = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
+        user = UserDetails_Model.search_data(mturkID=mturk_id)
         if user:
-            participant_id = user.participantID
+            participant_id = user.get('ParticipantID')
             #ipaddress = user.ipAddress
-            condition = user.condition
-            button_names = user.button_names.split(',') if user.button_names else []
-            dynamicOutcome = user.outcome_risky_high
-            block = user.block
-            trialModel = user.trialModel
-            att1_trial = user.att1_trial
-            att1_option = user.att1_option
-            att1_choice= user.att1_choice
-            att2_trial = user.att2_trial
-            att2_option = user.att2_option
-            att2_choice= user.att2_choice
-            timeOFAttentionCheck = user.time_att_questions
-            points = user.points
+            condition = user.get('Condition')
+            button_names = user.get('Button_names').split(',') if user.get('Button_names') else []
+            dynamicOutcome = user.get('Outcome_risky_high')
+            block = user.get('Block')
+            trialModel = user.get('TrialModel')
+            att1_trial = user.get('Att1_trial')
+            att1_option = user.get('Att1_option')
+            att1_choice= user.get('Att1_choice')
+            att2_trial = user.get('Att2_trial')
+            att2_option = user.get('Att2_option')
+            att2_choice= user.get('Att2_choice')
+            timeOFAttentionCheck = user.get('Time_att')
+            points = user.get('Points')
 
             #return participant_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, timeOFAttentionCheck, points
             return participant_id, condition, button_names, dynamicOutcome, block, trialModel, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, timeOFAttentionCheck, points
@@ -810,10 +792,10 @@ def get_user_details(mturk_id):
 
 def get_user_ConditionPoints(mturk_id):
     try:
-        user = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
+        user = UserDetails_Model.search_data(mturkID=mturk_id)
         if user:
-            condition = user.condition
-            points = user.points
+            condition = user.get('Condition')
+            points = user.get('Points')
 
             return condition, points
         else:
@@ -822,32 +804,18 @@ def get_user_ConditionPoints(mturk_id):
     except Exception as e:
         print(f"Error retrieving user details: {e} ->{mturk_id}")
         return None, None
-    finally:
-        db.session.close()  # Close the session when you're done
-
+   
 
 def get_acc(mturk_id, trial, block_num):
     try:
-        acc = IBLdata_Model.query.filter_by(mturkID=mturk_id, trial=trial, block=block_num).first()
+        acc = IBLdata_Model.search_data(mturkID=mturk_id, block_trial=f'{block_num}_{trial}')
         
-        
-        acc2 = db.session.query(IBLdata_Model.trial, IBLdata_Model.modelAcc_Sync, 
-                                            IBLdata_Model.modelAcc_Max).filter(
-                                                and_(IBLdata_Model.mturkID == mturk_id,
-                                                     IBLdata_Model.block == block_num)).distinct().order_by(
-                                                         IBLdata_Model.trial).all()
-
-        #for ac in acc2:
-            #print(f"trial: {ac.trial}, modelAcc_Sync: {ac.modelAcc_Sync}, modelAcc_Max: {ac.modelAcc_Max}")
-        
-        return acc.modelAcc_Sync, acc.modelAcc_Max
+        return acc.get('ModelAcc_Sync'), acc.get('ModelAcc_Max')
         
     except Exception as e:
         print(f"Error retrieving modelAcc: {e} ->{mturk_id}")
         return None, None
-    finally:
-        db.session.close()  # Close the session when you're done
-
+    
 
 def getACC_values(mturk_id, trial, block_num):
     if trial > 10: ## trial number starts in 1
@@ -862,14 +830,86 @@ def getACC_values(mturk_id, trial, block_num):
     modelChooseMax = []
     unique_trial_model = {}
 
+
     try:
-        model_values = db.session.query(IBLdata_Model.trial, IBLdata_Model.modelWasSyncUser, 
-                                        IBLdata_Model.modelChoosedMaxChoice).filter(
-                                            and_(IBLdata_Model.mturkID == mturk_id, 
-                                                    IBLdata_Model.trial >= start_trial, 
-                                                    IBLdata_Model.trial <= end_trial,
-                                                    IBLdata_Model.block==block_num)).order_by(
-                                                        IBLdata_Model.trial).all()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        model_values = IBLdata_Model.search_data(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         for trial, model_Sync, model_Max in model_values:
             if trial not in unique_trial_model and model_Sync != None and model_Max != None:
@@ -881,9 +921,6 @@ def getACC_values(mturk_id, trial, block_num):
     except Exception as e:
         print(f"Error retrieving modelAcc: {e} ->{mturk_id}")
         return None, None
-    finally:
-        db.session.close()  # Close the session when you're done
-
 
     return modelWasSyncUser, modelChooseMax
 
