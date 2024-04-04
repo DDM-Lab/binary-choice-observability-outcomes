@@ -833,85 +833,14 @@ def getACC_values(mturk_id, trial, block_num):
 
     try:
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         model_values = IBLdata_Model.search_data(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
 
+        #for trial, model_Sync, model_Max in model_values:
+        for trial_block, data in model_values.items():
+            trial = data.get('Trial', None)
+            model_Sync = data.get('ModelAcc_Sync', None)
+            model_Max = data.get('ModelAcc_Max', None)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        for trial, model_Sync, model_Max in model_values:
             if trial not in unique_trial_model and model_Sync != None and model_Max != None:
                 unique_trial_model[trial] = model_Sync
                 #if "NUPIBL_" not in self.condition:
@@ -957,27 +886,33 @@ def getACC_values(mturk_id, trial, block_num):
 def getUserModelThreshold(mturk_id, trial, block_num):
     hasData = False
     try:
-        thresold_value = DynamicThreshold_Model.query.filter_by(mturkID=mturk_id, trial=trial, block=block_num).first()
+        #thresold_value = DynamicThreshold_Model.query.filter_by(mturkID=mturk_id, trial=trial, block=block_num).first()
+        thresold_value = DynamicThreshold_Model.search_data(mturkID=mturk_id, block_trial=f'{block_num}_{trial}')
+       
         if thresold_value:
             hasData = True
     except Exception as e:
         print(f"Error saving data: {e} ->{mturk_id}")
-    finally:
-        db.session.close()  # Close the session when you're done
+    
     return hasData
 
 
 
 def getuserID_Condition_NonStaPos(mturk_id):
     try:
-        userdetails = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
+        userdetails = UserDetails_Model.search_data(mturkID=mturk_id)
+        if userdetails:
+            # Accessing specific keys from the userdetails dictionary
+            participantID = userdetails.get('participantID', None)
+            condition = userdetails.get('condition', None)
+            nonStationaryPosition = userdetails.get('nonStationaryPosition', None)
+            # Access other keys as needed
         #print(f"got user details = {userdetails.participantID} ->{mturk_id}")
     except Exception as e:
         print(f"Error saving data: {e} ->{mturk_id}")
         return None,None,None
-    finally:
-        db.session.close()  # Close the session when you're done
-    return userdetails.participantID, userdetails.condition, userdetails.nonStationaryPosition
+    
+    return participantID, condition, nonStationaryPosition
 
 
             

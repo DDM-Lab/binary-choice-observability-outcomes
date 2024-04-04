@@ -289,7 +289,7 @@ class IBL_Model:
                 'BL_B':BL_B
             }
 
-            IBLdata_Model.insert_data(mturkID=self.mturkID, block_trial=None, data=new_element)
+            IBLdata_Model.insert_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', data=new_element)
             
             
             #print('IBL Data inserted successfully!')
@@ -436,7 +436,7 @@ class IBL_Model:
             db.session.add(new_element)
             db.session.commit()
             #print('User Data inserted successfully!')
-        except SQLAlchemyError as e:
+        except Exception as e:
             db.session.rollback()  # Rollback the transaction in case of an error
             print(f'Error updating user data per round: {str(e)} ->{self.mturkID}')
         finally:
@@ -446,21 +446,16 @@ class IBL_Model:
     def saveUserModelThreshold(self, model_acc, user_acc):
         try:
             new_element = DynamicThreshold_Model(
-                MturkID=self.mturkID,
-                Trial=self.trial,
-                Model_Acc=model_acc,
-                User_Acc=user_acc,
-                Block=self.block)
+                'Trial':self.trial,
+                'Model_Acc':model_acc,
+                'User_Acc':user_acc,
+                'Block':self.block)
 
-            db.session.add(new_element)
-            db.session.commit()
+            DynamicThreshold_Model.insert_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', data=new_element)
             #print('Data inserted successfully!')
-        except SQLAlchemyError as e:
-            db.session.rollback()  # Rollback the transaction in case of an error
+        except Exception as e:
             print(f'Error: {str(e)} ->{self.mturkID}')
-        finally:
-            db.session.close()  # Close the session when you're done
-
+        
     def update_trial_RiskyOutcome_for_mturkID(self):
         # Retrieve the UserDetails_Model instance for the given mturkID
         user_detail_instance = UserDetails_Model.query.filter_by(mturkID=self.mturkID).first()
@@ -473,7 +468,7 @@ class IBL_Model:
             try:
                 db.session.commit()  # Commit the change to the database
                 #print("Trial number and outcome high updated successfully!")
-            except SQLAlchemyError as e:
+            except Exception as e:
                 db.session.rollback()  # Rollback the transaction in case of an error
                 print(f"Error updating trial number and outcome high: {str(e)} ->{self.mturkID}")
             finally:
