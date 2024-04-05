@@ -314,16 +314,14 @@ class IBL_Model:
 
         
         # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
-        model_values = db.session.query(IBLdata_Model.trial, IBLdata_Model.modelWasSyncUser, 
-                                        IBLdata_Model.modelChoosedMaxChoice).filter(
-                                            and_(IBLdata_Model.mturkID == self.mturkID, 
-                                                    IBLdata_Model.trial >= start_trial, 
-                                                    IBLdata_Model.trial <= end_trial, 
-                                                    IBLdata_Model.block == self.block)).order_by(
-                                                        IBLdata_Model.trial).all()
+        model_values = IBLdata_Model.search_data(mturkID=self.mturkID, block_trial_start=f'{self.block}_{start_trial}', block_trial_end=f'{self.block}_{end_trial}')
+        
+        if len(model_values.items()) > 0:
+            for trial_block, data in model_values.items():
+                trial = data.get('Trial', None)
+                model_Sync = data.get('ModelAcc_Sync', None)
+                model_Max = data.get('ModelAcc_Max', None)
 
-        if len(model_values) > 0:
-            for trial, model_Sync, model_Max in model_values:
                 if trial not in unique_trial_model and model_Sync != None:
                     unique_trial_model[trial] = model_Sync
                     #if "NUPIBL_" not in self.condition:
@@ -331,16 +329,13 @@ class IBL_Model:
                     modelChooseMax.append(model_Max)
         
         # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
-        user_values = db.session.query(UserData_Model.trial, UserData_Model.userChoosedMaxChoice).filter(
-                                            and_(UserData_Model.mturkID == self.mturkID, 
-                                                    UserData_Model.trial >= start_trial, 
-                                                    UserData_Model.trial <= end_trial,
-                                                    UserData_Model.block == self.block)).order_by(
-                                                        UserData_Model.trial).all()
-
-        for trial, user_Max in user_values:
+        user_values = UserData_Model.search_data(mturkID=self.mturkID, block_trial_start=f'{self.block}_{start_trial}', block_trial_end=f'{self.block}_{end_trial}')
+        
+        for trial_block, data in user_values.items():
             #if trial not in unique_trial_user:
-                #unique_trial_user[trial] = user_Max
+            trial = data.get('Trial', None)
+            user_Max = data.get('UserChoosedMaxChoice', None)
+
             if user_Max != None:
                 userMaximized.append(user_Max) 
 
@@ -359,8 +354,6 @@ class IBL_Model:
         std_userMaximized =round(np.std(userMaximized), 3) if len(userMaximized) > 0 else None
 
 
-        db.session.close()  # Close the session when you're done
-
         return avg_modelWasSyncUser, avg_modelChooseMax, avg_userMaximized, std_modelWasSyncUser, std_modelChooseMax, std_userMaximized
         #return round(np.mean(modelWasSyncUser), 3), round(np.mean(modelChooseMax), 3), round(np.mean(userMaximized), 3), round(np.std(modelWasSyncUser), 3),round(np.std(modelChooseMax), 3), round(np.std(userMaximized), 3)
         """ else:
@@ -370,86 +363,58 @@ class IBL_Model:
 
     def saveModelAcc(self, modelACC_Sync, modelACC_Max, modelSyncSTD, modelMaxSTD):
 
-        iblData_instances = IBLdata_Model.query.filter(and_(IBLdata_Model.mturkID == self.mturkID, 
-                                                            IBLdata_Model.trial == self.trial,
-                                                            IBLdata_Model.block == self.block)).all()
+        element = {
+                'ModelAcc_Sync':modelACC_Sync,
+                'ModelAcc_Max':modelACC_Max,
+                'ModelAcc_Sync_STD':modelSyncSTD,
+                'ModelAcc_Max_STD':modelMaxSTD,
+            }
+        
+        IBLdata_Model.update_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', new_data=element)
 
-        if iblData_instances:
-            try:
-                for element in iblData_instances:
-                    element.modelAcc_Sync = modelACC_Sync
-                    element.modelAcc_Max = modelACC_Max
-                    element.modelAcc_Sync_STD = modelSyncSTD
-                    element.modelAcc_Max_STD = modelMaxSTD
-                
-                db.session.commit()  # Commit the change to the database
-                #print("Model ACC updated successfully!")
-            except SQLAlchemyError as e:
-                db.session.rollback()  # Rollback the transaction in case of an error
-                print(f"Error updating model ACC: {str(e)} ->{self.mturkID}")
-            finally:
-                db.session.close()  # Close the session when you're done
-        else:
-            print(f"No data found with mturkID: {self.mturkID} and trial: {self.trial}")
 
     def updateUserData(self, userACC, userSTD):
-        userData_instances = UserData_Model.query.filter(and_(UserData_Model.mturkID == self.mturkID, 
-                                                            UserData_Model.trial == self.trial),
-                                                            UserData_Model.block == self.block).all()
 
-        if userData_instances:
-            try:
-                for element in userData_instances:
-                    element.userAcc = userACC
-                    element.userAcc_STD = userSTD
-                
-                db.session.commit()  # Commit the change to the database
-                #print("User ACC updated successfully!")
-            except SQLAlchemyError as e:
-                db.session.rollback()  # Rollback the transaction in case of an error
-                print(f"Error updating user ACC: {str(e)} ->{self.mturkID}")
-            finally:
-                db.session.close()  # Close the session when you're done
-        else:
-            print(f"No data found with mturkID: {self.mturkID} and trial: {self.trial}")
+        element = {
+            'UserAcc':userACC, 
+            'UserAcc_STD':userSTD
+        }
+        
+        UserData_Model.update_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', new_data=element)
 
     def saveUserData(self,UserChoice,StatOutcome,NonStatOutcome,ProbStat,ProbNonStat,UserMaxRate,UserAltRate,eeva, eevb):
         try:
-            new_element = UserData_Model(
-                MturkID=self.mturkID,
-                Block=self.block,
-                Trial=self.trial,
-                UserChoice=UserChoice, 
-                StatOutcome=StatOutcome, 
-                NonStatOutcome=NonStatOutcome, 
-                ProbStat=ProbStat, 
-                ProbNonStat=ProbNonStat, 
-                UserChoosedMaxChoice=UserMaxRate,
-                UserAltRate=UserAltRate, 
-                UserAcc=None, 
-                UserAcc_STD=None,
-                EEV_A=eeva,
-                EEV_B=eevb
+            new_element = {
+                'Block':self.block,
+                'Trial':self.trial,
+                'UserChoice':UserChoice, 
+                'StatOutcome':StatOutcome, 
+                'NonStatOutcome':NonStatOutcome, 
+                'ProbStat':ProbStat, 
+                'ProbNonStat':ProbNonStat, 
+                'UserChoosedMaxChoice':UserMaxRate,
+                'UserAltRate':UserAltRate, 
+                'UserAcc':None, 
+                'UserAcc_STD':None,
+                'EEV_A':eeva,
+                'EEV_B':eevb
                 
-            )
+            }
             
-            db.session.add(new_element)
-            db.session.commit()
+            UserData_Model.insert_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}')
             #print('User Data inserted successfully!')
         except Exception as e:
-            db.session.rollback()  # Rollback the transaction in case of an error
             print(f'Error updating user data per round: {str(e)} ->{self.mturkID}')
-        finally:
-            db.session.close()  # Close the session when you're done
-        
+          
 
     def saveUserModelThreshold(self, model_acc, user_acc):
         try:
-            new_element = DynamicThreshold_Model(
+            new_element = {
                 'Trial':self.trial,
                 'Model_Acc':model_acc,
                 'User_Acc':user_acc,
-                'Block':self.block)
+                'Block':self.block
+                }
 
             DynamicThreshold_Model.insert_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', data=new_element)
             #print('Data inserted successfully!')
@@ -458,62 +423,31 @@ class IBL_Model:
         
     def update_trial_RiskyOutcome_for_mturkID(self):
         # Retrieve the UserDetails_Model instance for the given mturkID
-        user_detail_instance = UserDetails_Model.query.filter_by(mturkID=self.mturkID).first()
 
-        if user_detail_instance:
-            # Update the trial attribute with the new trial number
-            user_detail_instance.trialModel = self.trial
-            user_detail_instance.outcome_risky_high = self.outcome_risky_high
+        user_data = {
+            'Outcome_risky_high':self.outcome_risky_high,
+            'TrialModel':self.trial,
+        }
 
-            try:
-                db.session.commit()  # Commit the change to the database
-                #print("Trial number and outcome high updated successfully!")
-            except Exception as e:
-                db.session.rollback()  # Rollback the transaction in case of an error
-                print(f"Error updating trial number and outcome high: {str(e)} ->{self.mturkID}")
-            finally:
-                db.session.close()  # Close the session when you're done
-        else:
-            print(f"No user found with mturkID: {self.mturkID}")
+        UserDetails_Model.update_data(mturkID=self.mturkID, new_data=user_data)
 
-    """def getUserLastChoice(self):
-        user_choices = []
-        unique_trial_user_choices = {}
-
-        # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
-        user_lastchoices = db.session.query(UserData_Model.trial, 
-                                                   UserData_Model.userChoice).filter(
-                                                       and_(UserData_Model.mturkID == self.mturkID, 
-                                                            UserData_Model.trial == self.trial-1, 
-                                                       UserData_Model.block == self.block)).all()
-
-        for trial, user_choice in user_lastchoices:
-            if trial not in unique_trial_user_choices:
-                unique_trial_user_choices[trial] = user_choice
-                user_choices.append(user_choice)
-                #print(f"Mturk ID: {mturk_id}, Trial: {trial}, User Max Choices: {user_max_choices}")
-        
-        return user_choices[0] """
 
     def getUserMaxChoices(self):
         
         user_max_choices = []
         unique_trial_user_max_choices = {}
+        
+        user_max_choices_values = UserData_Model.search_data(mturkID=self.mturkID, block_trial=None)
 
-        # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
-        user_max_choices_values = db.session.query(UserData_Model.trial, 
-                                                   UserData_Model.userChoosedMaxChoice).filter(
-                                                       and_(UserData_Model.mturkID == self.mturkID), 
-                                                       UserData_Model.block == self.block).order_by(
-                                                           UserData_Model.trial).all()
+        for trial_block, data in user_max_choices_values.itens():
+            trial = data.get('Trial', None)
+            user_max = data.get('UserChoosedMaxChoice', None)
 
-        for trial, user_max in user_max_choices_values:
             if trial not in unique_trial_user_max_choices:
                 unique_trial_user_max_choices[trial] = user_max
                 user_max_choices.append(user_max)
                 #print(f"Mturk ID: {mturk_id}, Trial: {trial}, User Max Choices: {user_max_choices}")
         
-        db.session.close()  # Close the session when you're done
 
         return user_max_choices
 
@@ -550,23 +484,42 @@ class IBL_Model:
     def saveBehavior(self, userbehavior):
         try:
             # Create a new UserBehavior_Model instance
-            new_behavior = UserBehavior_Model(
-                mturkID=self.mturkID,
-                max_before=userbehavior[0],
-                max_after=userbehavior[1],
-                type_behavior=userbehavior[2],
-                block=self.block
-            )
+            new_behavior = {
+                'Max_Before':userbehavior[0],
+                'Max_After':userbehavior[1],
+                'Type_Behavior':userbehavior[2],
+                'Block':self.block
+            }
 
-            db.session.add(new_behavior)
-            db.session.commit()
+            UserBehavior_Model.insert_data(mturkID=self.mturkID, block=self.block, data=new_behavior)
 
             #print("New behavior added successfully!")
-        except SQLAlchemyError as e:
-            db.session.rollback()  # Rollback the transaction in case of an error
+        except Exception as e:
             print(f"Error adding new behavior: {str(e)} ->{self.mturkID}")
-        finally:
-            db.session.close()  # Close the session when you're done
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
     def save_all_data_to_files(self, excluded):

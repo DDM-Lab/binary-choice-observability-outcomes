@@ -3,12 +3,8 @@ import os
 import numpy as np
 import random
 from pyibl import Agent
-from sqlalchemy import and_, func, inspect
 from pprint import pp
 import math
-from sqlalchemy import and_, func, inspect
-from sqlalchemy.exc import SQLAlchemyError
-from app import db
 from database import RMSE_Model
 
 NOISE = False
@@ -218,18 +214,27 @@ class Fitting_IBL:
                 
                 decay_value = data[0][1]  # Assuming decay is constant for each file
                 
-                # Extract the relevant columns
-                user_choice_coded = [row[4] for row in data]
-                model_choice_coded = [row[6] for row in data]
+                # Extract the relevant columns: user_max_rate = 8 and model_max_rate = 10
+                user_ACC = self.CalculateACC([row[8] for row in data])
+                model_ACC = self.CalculateACC([row[10] for row in data])
                 
                 # Calculate MSE for each decay
-                #mse = sklearn.metrics.mean_squared_error(user_choice_coded, model_choice_coded)
-                mse = self.mean_squared_error(user_choice_coded, model_choice_coded)
+                mse = self.mean_squared_error(user_ACC, model_ACC)
                 rmse = math.sqrt(mse)
                 
                 # Append results to the list
-                results.append(RMSE_Model(MturkID=self.mturkID, Decay_value=decay_value, MSE=mse, RMSE=rmse))
-                test.append([decay_value, rmse])
+                results.append(RMSE_Model())
+
+                new_RMSE_data = {
+                    'MSE':mse, 
+                    'RMSE':rmse,
+                    'ACC_User': user_ACC,
+                    'ACC_Model': model_ACC
+                }
+
+                RMSE_Model.insert_data(mturkID=self.mturkID, decay_value=decay_value, data=new_RMSE_data)
+                
+                
                 # Update minimum RMSE and corresponding decay value if a new minimum is found
                 if rmse <= min_rmse:
                     min_rmse = rmse
@@ -237,7 +242,6 @@ class Fitting_IBL:
         except Exception as e:
             print(f"Error retrieving calculateRMSE: {e} ->{self.mturkID}")
         
-        self.saveRMSE(results)
         return best_decay_value
     
     def mean_squared_error(self, y_true, y_pred):
@@ -252,15 +256,6 @@ class Fitting_IBL:
 
         return mse
         
-    def saveRMSE(self, rmseData):
-        try:
-
-            db.session.add_all(rmseData)
-            db.session.commit()
-
-            #print("New behavior added successfully!")
-        except SQLAlchemyError as e:
-            db.session.rollback()  # Rollback the transaction in case of an error
-            print(f"Error adding RMSE data: {str(e)} ->{self.mturkID}")
-        finally:
-            db.session.close()  # Close the session when you're done
+    def CalculateACC(self, data):
+       acc =  sum(data) / len(data)
+       return acc

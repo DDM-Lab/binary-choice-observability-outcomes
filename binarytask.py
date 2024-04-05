@@ -15,7 +15,6 @@ import uuid
 import time
 #import pandas as pd
 
-from app import db
 
 #testing_bp = Blueprint('testing', __name__)
 home_bp = Blueprint('home', __name__)
@@ -526,19 +525,19 @@ def getUserDecisionsBlock1(mturk_id):
     dataBlock1 = []
     
     try:
-        user_data = db.session.query(UserData_Model.trial, UserData_Model.userChoice, UserData_Model.statOutcome, 
-                                            UserData_Model.nonStatOutcome).filter(
-                                                and_(UserData_Model.mturkID == mturk_id,
-                                                     UserData_Model.block == 1)).order_by(
-                                                         UserData_Model.trial).all()
         
-        for data in user_data:
-            trial = data.trial
-            userDecision = data.userChoice
-            statOutcome = data.statOutcome 
-            nonStatOutcome = data.nonStatOutcome
-            
-            dataBlock1.append([trial, userDecision,statOutcome, nonStatOutcome])
+        user_data = UserData_Model.search_data(mturkID=mturk_id, block_trial=None)
+
+        for trial_block, data in user_data.items():
+            trial = data.get('Trial', None)
+            userDecision = data.get('UserChoice', None)
+            statOutcome = data.get('StatOutcome', None)
+            nonStatOutcome = data.get('NonStatOutcome', None)
+            block = data.get('Block', None)
+
+            if block == 1:
+                dataBlock1.append([trial, userDecision,statOutcome, nonStatOutcome])
+        
         
     except Exception as e:
         print(f"Error retrieving user details: {e} ->{mturk_id}")
@@ -563,14 +562,15 @@ def getEEV_Values(mturk_id, trial, block_num):
     end_trial = trial 
 
     try:
-        user_values = db.session.query(UserData_Model.trial, UserData_Model.userChoice, UserData_Model.statOutcome, UserData_Model.nonStatOutcome).filter(
-                                            and_(UserData_Model.mturkID == mturk_id, 
-                                                    UserData_Model.trial >= start_trial, 
-                                                    UserData_Model.trial <= end_trial,
-                                                    UserData_Model.block == block_num)).order_by(
-                                                        UserData_Model.trial).all()
 
-        for trial, user_c, outcStat, outcNonStat in user_values:
+        user_values = UserData_Model.search_data(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
+
+        for trial_block, data in user_values.items():
+            trial = data.get('Trial', None)
+            user_c = data.get('UserChoice', None)
+            outcStat = data.get('StatOutcome', None)
+            outcNonStat = data.get('NonStatOutcome', None)
+
             #if trial not in unique_trial_user:
                 #unique_trial_user[trial] = user_Max
             if user_c == 'A':
@@ -595,8 +595,11 @@ def generate_new_user_id():
     while True:
         user_id = generate_user_id()
         try:
-            existing_userID = UserDetails_Model.query.filter_by(participantID=user_id).one()
-        except NoResultFound:
+            #existing_userID = UserDetails_Model.query.filter_by(participantID=user_id).one()
+            existing_userID = UserDetails_Model.search_by_participantID(participantID=user_id)
+            if existing_userID is None:
+                break
+        except Exception:
             break
 
     return user_id
@@ -615,13 +618,6 @@ def reset_and_redirect():
 
 def getExperienceEVLastOptions(mturk_id, trial_number, block_num):
 
-    """ user_choices_values = db.session.query(UserData_Model.trial, UserData_Model.experienceEV_A, UserData_Model.experienceEV_B).filter(
-        and_(UserData_Model.mturkID == mturk_id, UserData_Model.trial == trial_number)).first()
-
-    if user_choices_values:
-        return user_choices_values[1], user_choices_values[2]
-    else:
-        return None, None """  
     eev_a = []
     eev_b = []
     ev_a = None
@@ -638,15 +634,16 @@ def getExperienceEVLastOptions(mturk_id, trial_number, block_num):
     end_trial = trial_number
 
     try:
-        user_values = db.session.query(UserData_Model.trial, UserData_Model.userChoice, UserData_Model.statOutcome, UserData_Model.nonStatOutcome,
-                                        UserData_Model.experienceEV_A, UserData_Model.experienceEV_B).filter(
-                                            and_(UserData_Model.mturkID == mturk_id, 
-                                                    UserData_Model.trial >= start_trial, 
-                                                    UserData_Model.trial <= end_trial,
-                                                    UserData_Model.block == block_num)).order_by(
-                                                        UserData_Model.trial).all()
+        user_values = UserData_Model.search_data(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
 
-        for trial, user_c, outcStat, outcNonStat, eva, evb  in user_values:
+        for block_trial, data  in user_values.items():
+            trial= data.get('Trial', None)
+            user_c= data.get('UserChoice', None)
+            outcStat= data.get('StatOutcome', None)
+            outcNonStat= data.get('NonStatOutcome', None)
+            eva= data.get('EEV_A', None)
+            evb= data.get('EEV_B', None)
+
             if trial == trial_number:
                 ev_a= eva
                 ev_b = evb
@@ -727,31 +724,31 @@ def choose_balanced_condition(available_conditions):
 
 def update_Block_Trial(mturk_id, condition):
     try:
-        user = UserDetails_Model.search_data(mturkID=mturk_id)
-        if user:
-            update_data = {'Outcome_risky_high':10 if 'DCI_' in condition else 1000,
-            'Block' : 2,
-            'TrialModel':1}
+        #user = UserDetails_Model.search_data(mturkID=mturk_id)
+        #if user:
+        update_data = {'Outcome_risky_high':10 if 'DCI_' in condition else 1000,
+        'Block' : 2,
+        'TrialModel':1}
 
-            UserDetails_Model.update_data(mturkID=mturk_id, new_data=update_data)
+        UserDetails_Model.update_data(mturkID=mturk_id, new_data=update_data)
 
             #print(f"Updated current round, trial and points for {mturk_id}")
-        else:
-            print(f"User with MturkID {mturk_id} not found.")
+        #else:
+        #    print(f"User with MturkID {mturk_id} not found.")
     except Exception as e:
         print(f"Error updating current block and trial: {e} ->{mturk_id}")
 
 #def update_round_trial_points(mturk_id, current_round, current_trial, current_points):
 def update_points(mturk_id, current_points):
     try:
-        user = UserDetails_Model.search_data(mturkID=mturk_id)
-        if user:
-            update_data = {'Points':current_points}
+        #user = UserDetails_Model.search_data(mturkID=mturk_id)
+        #if user:
+        update_data = {'Points':current_points}
 
-            UserDetails_Model.update_data(mturkID=mturk_id, new_data=update_data)
-            #print(f"Updated current round, trial and points for {mturk_id}")
-        else:
-            print(f"User with MturkID {mturk_id} not found.")
+        UserDetails_Model.update_data(mturkID=mturk_id, new_data=update_data)
+        #print(f"Updated current round, trial and points for {mturk_id}")
+        #else:
+        #    print(f"User with MturkID {mturk_id} not found.")
     except Exception as e:
         print(f"Error updating current round, trial and points: {e} ->{mturk_id}")
 
@@ -787,9 +784,7 @@ def get_user_details(mturk_id):
         print(f"Error retrieving user details: {e} ->{mturk_id}")
         #return None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None
         return None, None, None, None, None, None, None, None, None, None, None, None, None, None
-    finally:
-        db.session.close()  # Close the session when you're done
-
+    
 def get_user_ConditionPoints(mturk_id):
     try:
         user = UserDetails_Model.search_data(mturkID=mturk_id)
@@ -852,36 +847,6 @@ def getACC_values(mturk_id, trial, block_num):
         return None, None
 
     return modelWasSyncUser, modelChooseMax
-
-
-
-
-
-""" def getModelDetails(mturk_id, trial, block_num):
-    try:
-        blA=0
-        blB=0
-        choice=""        
-        
-        modelData = db.session.query(IBLdata_Model.trial, IBLdata_Model.modelChoice, 
-                                            IBLdata_Model.option, IBLdata_Model.blendedValue).filter(
-                                                IBLdata_Model.mturkID == mturk_id, IBLdata_Model.trial == trial, IBLdata_Model.block==block_num).distinct().order_by(
-                                                         IBLdata_Model.option).all()
-
-        for t,c,o,b in modelData:
-            if o=="A":
-                blA = b
-            else:
-                blB = b
-            choice = c
-        
-        print(f"trial: {t}, model choice: {choice}, blended value A: {blA}, blended value B: {blB}")
-        
-        return blA, blB, choice
-            
-    except Exception as e:
-        print(f"Error retrieving modelAcc: {e}")
-        return None """
     
 def getUserModelThreshold(mturk_id, trial, block_num):
     hasData = False
@@ -918,33 +883,28 @@ def getuserID_Condition_NonStaPos(mturk_id):
             
 def update_attentionCheck(mturk_id, questiontoUpdate, userchoice):
     try:
-        user = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
+        user = UserDetails_Model.search_data(mturkID=mturk_id)
         if user:
             if questiontoUpdate == 1:
-                user.att1_choice = userchoice
+                update_data = {'Att1_choice':userchoice}
             else:
-                user.att2_choice = userchoice
-            db.session.commit()
+                update_data = {'Att2_choice':userchoice}
             #print(f"Updated user choice for attention check question ->{mturk_id}")
+             
+            UserDetails_Model.update_data(mturkID=mturk_id, new_data=update_data)
         else:
             print(f"User with MturkID {mturk_id} not found.")
     except Exception as e:
-        db.session.rollback()
         print(f"Error user choice for attention check question: {e} ->{mturk_id}")
-    finally:
-        db.session.close()  # Close the session when you're done
-
+   
 def  update_TimeAttentionCheck(mturk_id, timeOFAttentionCheck):
     try:
-        user = UserDetails_Model.query.filter_by(mturkID=mturk_id).first()
+        user = UserDetails_Model.search_data(mturkID=mturk_id)
         if user:
-            user.time_att_questions = timeOFAttentionCheck
-            db.session.commit()
+            update_data = {'Time_att':timeOFAttentionCheck}
+            UserDetails_Model.update_data(mturkID=mturk_id, new_data=update_data)
             #print(f"Updated time of attention check question ->{mturk_id}")
         else:
             print(f"User with MturkID {mturk_id} not found.")
     except Exception as e:
-        db.session.rollback()
         print(f"Error time of attention check question: {e} ->{mturk_id}")
-    finally:
-        db.session.close()  # Close the session when you're done

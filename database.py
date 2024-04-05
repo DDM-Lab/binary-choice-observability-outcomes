@@ -1,4 +1,4 @@
-
+import pandas as pd
 
 class UserDetails_Model:
     def __init__(self):
@@ -51,15 +51,55 @@ class UserData_Model:
             return self.user_data[mturkID].get(block_trial, None)
         else:
             return self.user_data.get(mturkID, None)
+        
+    def search_by_participantID(self, participantID):
+        for mturkID in self.user_data:
+            for block_trial, data in self.user_data[mturkID].items():
+                if data.get('ParticipantID') == participantID:
+                    return mturkID
+        return None  # Return None if participantID is not found
 
-    def search_by_range(self, mturkID, start_key, end_key):
+    """def search_by_range(self, mturkID, start_key, end_key):
         result = []
         if mturkID in self.user_data:
             for key in range(start_key, end_key):
                 block_trial_key = "block_trial_" + str(key)
                 if block_trial_key in self.user_data[mturkID]:
                     result.append(self.user_data[mturkID][block_trial_key])
-        return result	
+        return result """
+
+    def search_data(self, mturkID, block_trial_start, block_trial_end):
+        # Retrieve data within the specified block_trial interval
+        data_within_interval = {
+            block_trial: data 
+            for block_trial, data in self.user_data[mturkID].items()
+            if block_trial_start <= block_trial <= block_trial_end
+        }
+        return data_within_interval	
+    
+
+
+
+
+
+
+
+
+
+    def user_data_to_dataframe(self, mturkID):
+        if mturkID in self.user_data:
+            user_records = self.user_data[mturkID].values()
+            df = pd.DataFrame(user_records)
+            # Add mturkID column to the DataFrame
+            df['mturkID'] = mturkID
+            return df
+        else:
+            return None  # User does not exist
+    
+
+
+
+
 
 class IBLdata_Model:
     def __init__(self):
