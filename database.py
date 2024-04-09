@@ -28,6 +28,33 @@ class UserDetails_Model:
         
         return distinct_conditions_counts
 
+    def save_Data_CSV(self, mturkID, csv_filename):
+        if mturkID in self.userDetails_data:
+            try:
+                # Convert user_data to a list of dictionaries containing only rounds information for a specific mturkID
+                data_list = [{key: value for key, value in round_data.items()}
+                            for rounds in self.userDetails_data.get(mturkID, {}).values() for round_data in rounds.values()]
+
+                # Create a DataFrame from the list of dictionaries
+                df = pd.DataFrame(data_list)
+                # Add a new column 'MturkID' containing the value from mturkID
+                df['MturkID'] = mturkID
+
+                # Write DataFrame to CSV
+                df.to_csv(csv_filename, index=False)
+                return df['ParticipantID'][0]
+            except Exception as e:
+                print(f"An error occurred saving UserDetails_Model to CSV: {e} ->{self.mturkID}")
+                return ''
+        else:
+            return ''  # User does not exist	
+
+    def delete_participant_data(self, mturkID):
+        if mturkID in self.userDetails_data:
+            self.userDetails_data.pop(mturkID)
+            return True
+        else:
+            return False  # Participant data does not exist
 
 class UserData_Model:
     def __init__(self):
@@ -78,26 +105,31 @@ class UserData_Model:
         return data_within_interval	
     
 
-
-
-
-
-
-
-
-
-    def user_data_to_dataframe(self, mturkID):
+    def save_Data_CSV(self, mturkID, csv_filename):
         if mturkID in self.user_data:
-            user_records = self.user_data[mturkID].values()
-            df = pd.DataFrame(user_records)
-            # Add mturkID column to the DataFrame
-            df['mturkID'] = mturkID
-            return df
+            try:
+                user_records = self.user_data[mturkID].values()
+                df = pd.DataFrame(user_records)
+                
+                # Add mturkID column to the DataFrame
+                df['mturkID'] = mturkID
+                
+                # Write DataFrame to CSV
+                df.to_csv(csv_filename, index=False)
+                return True
+            except Exception as e:
+                print(f"An error occurred saving UserData_Model to CSV: {e} ->{self.mturkID}")
+                return False
         else:
-            return None  # User does not exist
+            return False  # User does not exist
     
 
-
+    def delete_participant_data(self, mturkID):
+        if mturkID in self.user_data:
+            self.user_data.pop(mturkID)
+            return True
+        else:
+            return False  # Participant data does not exist
 
 
 
@@ -124,14 +156,41 @@ class IBLdata_Model:
 	
     def search_data(self, mturkID, block_trial_start, block_trial_end):
         # Retrieve data within the specified block_trial interval
-        data_within_interval = {
-            block_trial: data 
-            for block_trial, data in self.ibl_data[mturkID].items()
-            if block_trial_start <= block_trial <= block_trial_end
-        }
-        return data_within_interval
+        if mturkID in self.ibl_data:
+            data_within_interval = {
+                block_trial: data 
+                for block_trial, data in self.ibl_data[mturkID].items()
+                if block_trial_start <= block_trial <= block_trial_end
+            }
+            return data_within_interval
+        else:
+            return None
 
+    def save_Data_CSV(self, mturkID, csv_filename):
+        if mturkID in self.ibl_data:
+            try:
+                user_records = self.ibl_data[mturkID].values()
+                df = pd.DataFrame(user_records)
+                
+                # Add mturkID column to the DataFrame
+                df['mturkID'] = mturkID
+                
+                # Write DataFrame to CSV
+                df.to_csv(csv_filename, index=False)
+                return True
+            except Exception as e:
+                print(f"An error occurred saving IBLdata_Model to CSV: {e} ->{self.mturkID}")
+                return False
+        else:
+            return False  # User does not exist
+    
 
+    def delete_participant_data(self, mturkID):
+        if mturkID in self.ibl_data:
+            self.ibl_data.pop(mturkID)
+            return True
+        else:
+            return False  # Participant data does not exist
 
 class UserBehavior_Model:
     def __init__(self):
@@ -153,7 +212,32 @@ class UserBehavior_Model:
             return self.UserBehavior_data[mturkID].get(block, None)
         else:
             return self.UserBehavior_data.get(mturkID, None)
-		
+
+    def save_Data_CSV(self, mturkID, csv_filename):
+        if mturkID in self.UserBehavior_data:
+            try:
+                user_records = self.UserBehavior_data[mturkID].values()
+                df = pd.DataFrame(user_records)
+                
+                # Add mturkID column to the DataFrame
+                df['mturkID'] = mturkID
+                
+                # Write DataFrame to CSV
+                df.to_csv(csv_filename, index=False)
+                return True
+            except Exception as e:
+                print(f"An error occurred saving UserBehavior_Model to CSV: {e} ->{self.mturkID}")
+                return False
+        else:
+            return False  # User does not exist
+    
+
+    def delete_participant_data(self, mturkID):
+        if mturkID in self.UserBehavior_data:
+            self.UserBehavior_data.pop(mturkID)
+            return True
+        else:
+            return False  # Participant data does not exist	
 
 class DynamicThreshold_Model:
     def __init__(self):
@@ -171,11 +255,40 @@ class DynamicThreshold_Model:
             
 
     def search_data(self, mturkID, block_trial):
-        if block_trial != None:
-            return self.dynamicThreshold_data[mturkID].get(block_trial, None)
+        if mturkID in self.dynamicThreshold_data:
+            if block_trial != None:
+                return self.dynamicThreshold_data[mturkID].get(block_trial, None)
+            else:
+                return self.dynamicThreshold_data.get(mturkID, None)
         else:
-            return self.dynamicThreshold_data.get(mturkID, None)
-		
+            return None
+    
+    def save_Data_CSV(self, mturkID, csv_filename):
+        if mturkID in self.dynamicThreshold_data:
+            try:
+                user_records = self.dynamicThreshold_data[mturkID].values()
+                df = pd.DataFrame(user_records)
+                
+                # Add mturkID column to the DataFrame
+                df['mturkID'] = mturkID
+                
+                # Write DataFrame to CSV
+                df.to_csv(csv_filename, index=False)
+                return True
+            except Exception as e:
+                print(f"An error occurred saving DynamicThreshold_Model to CSV: {e} ->{self.mturkID}")
+                return False
+        else:
+            return False  # User does not exist
+    
+
+    def delete_participant_data(self, mturkID):
+        if mturkID in self.dynamicThreshold_data:
+            self.dynamicThreshold_data.pop(mturkID)
+            return True
+        else:
+            return False  # Participant data does not exist
+        	
 class RMSE_Model:
     def __init__(self):
         self.rmse_data = {}
@@ -197,7 +310,31 @@ class RMSE_Model:
         return self.rmse_data.get(mturkID, None)
 		
 
+    def save_Data_CSV(self, mturkID, csv_filename):
+        if mturkID in self.rmse_data:
+            try:
+                user_records = self.rmse_data[mturkID].values()
+                df = pd.DataFrame(user_records)
+                
+                # Add mturkID column to the DataFrame
+                df['mturkID'] = mturkID
+                
+                # Write DataFrame to CSV
+                df.to_csv(csv_filename, index=False)
+                return True
+            except Exception as e:
+                print(f"An error occurred saving RMSE_Model to CSV: {e} ->{self.mturkID}")
+                return False
+        else:
+            return False  # User does not exist
+    
 
+    def delete_participant_data(self, mturkID):
+        if mturkID in self.rmse_data:
+            self.rmse_data.pop(mturkID)
+            return True
+        else:
+            return False  # Participant data does not exist
 
 
 

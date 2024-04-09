@@ -1,36 +1,26 @@
 from flask import Flask, Response
 from flask_session import Session
-#from flask_sqlalchemy import SQLAlchemy
-#from sqlalchemy.pool import QueuePool
-
+from database import UserDetails_Model, UserData_Model, IBLdata_Model,UserBehavior_Model,DynamicThreshold_Model, RMSE_Model
 
 import os
 
-#db = SQLAlchemy()
+
+# Instantiat e UserDetails_Model 
+user_details_model = UserDetails_Model()
+user_data_model = UserData_Model()
+ibl_data_model = IBLdata_Model()
+user_behavior_data_model = UserBehavior_Model()
+dynamic_threshold_data_model = DynamicThreshold_Model()
+rmse_data_model = RMSE_Model()
 
 def create_app():
     app = Flask(__name__)
-
-    # Configure Flask-Session
-    #app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///BinaryTaskExp2.db'
-
-    #app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
-    #    'pool_size': 35,
-    #    'max_overflow':25,
-    #    'pool_recycle': 120,
-    #    'pool_timeout': 120,
-    #    'pool_pre_ping': True
-    #    }
-
 
     app.config['SECRET_KEY'] = os.urandom(32)
     app.config['SESSION_TYPE'] = 'filesystem'
     app.config['SESSION_PERMANENT'] = False
     
     app.config['SESSION_COOKIE_SAMESITE'] = 'None'
-
-    #db.init_app(app)
-
 
 
     from binarytask import home_bp, task_bp, attention_failed_bp, thank_you_bp, personalize_bp, process_decays_bp
@@ -42,20 +32,15 @@ def create_app():
     app.register_blueprint(attention_failed_bp)
     app.register_blueprint(thank_you_bp)
 
+
+   
+
+
     # Handle favicon.ico requests
     @app.route('/favicon.ico')
     def favicon():
         return Response(status=200)
 
     Session(app)
-
-    #with app.app_context():
-        #db.create_all()
-
-
-        # Printing configurations
-    #print("Application Configurations:")
-    #for key, value in app.config.items():
-    #    print(f"{key}: {value}")
 
     return app

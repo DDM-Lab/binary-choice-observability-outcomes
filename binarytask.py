@@ -1,9 +1,6 @@
-from flask import Blueprint, render_template, request, redirect, url_for, make_response, session, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, make_response, session, jsonify, current_app
 from forms import ButtonFormHome, ButtonFormTask, DropdownForm
-#from sqlalchemy import and_, func, inspect
-#from sqlalchemy.exc import SQLAlchemyError
-#from sqlalchemy.orm.exc import NoResultFound
-from database import UserDetails_Model, UserData_Model, IBLdata_Model,DynamicThreshold_Model
+#from database import  UserData_Model, IBLdata_Model,DynamicThreshold_Model
 from datetime import datetime, timedelta
 from ibl_model import IBL_Model
 from fitting_decay import Fitting_IBL
@@ -14,6 +11,8 @@ import random
 import uuid
 import time
 #import pandas as pd
+
+from app import user_details_model, user_data_model, ibl_data_model,dynamic_threshold_data_model
 
 
 #testing_bp = Blueprint('testing', __name__)
@@ -28,9 +27,9 @@ thank_you_bp = Blueprint('thank_you', __name__)
 NOISE = 0.25
 DECAY = 0.5
 DEFAULT_UTILITY = 30    
-TRIALS = 100    
+TRIALS = 5    
 #totalRounds = 5
-totalTrials = 100
+totalTrials = 5
 
 button_names = ['A', 'B']
 
@@ -38,6 +37,7 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 
 participants_pool ={}
 fitting_pool = {}
+
 
 
 @home_bp.route('/', defaults={'mturk_id': None}, methods=['GET', 'POST'])
@@ -48,7 +48,8 @@ def home(mturk_id=None):
     if mturk_id:
 
         try:
-            existing_user = UserDetails_Model.search_data(mturk_id)
+            #existing_user = user_details_model.search_data(mturk_id)
+            existing_user = search_UserExist(mturk_id)
             if existing_user is None:
                 random.shuffle(button_names)
                 form = ButtonFormHome(mturk_id=mturk_id)
@@ -526,7 +527,7 @@ def getUserDecisionsBlock1(mturk_id):
     
     try:
         
-        user_data = UserData_Model.search_data(mturkID=mturk_id, block_trial=None)
+        user_data = user_data_model.search_data(mturkID=mturk_id, block_trial=None)
 
         for trial_block, data in user_data.items():
             trial = data.get('Trial', None)
@@ -563,7 +564,7 @@ def getEEV_Values(mturk_id, trial, block_num):
 
     try:
 
-        user_values = UserData_Model.search_data(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
+        user_values = user_data_model.search_data(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
 
         for trial_block, data in user_values.items():
             trial = data.get('Trial', None)
@@ -596,7 +597,7 @@ def generate_new_user_id():
         user_id = generate_user_id()
         try:
             #existing_userID = UserDetails_Model.query.filter_by(participantID=user_id).one()
-            existing_userID = UserDetails_Model.search_by_participantID(participantID=user_id)
+            existing_userID = user_details_model.search_by_participantID(participantID=user_id)
             if existing_userID is None:
                 break
         except Exception:
@@ -634,7 +635,7 @@ def getExperienceEVLastOptions(mturk_id, trial_number, block_num):
     end_trial = trial_number
 
     try:
-        user_values = UserData_Model.search_data(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
+        user_values = user_data_model.search_data(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
 
         for block_trial, data  in user_values.items():
             trial= data.get('Trial', None)
@@ -685,7 +686,7 @@ def add_new_user_details(mturk_id, participant_id, ip_address, condition, button
         }
 
 
-        UserDetails_Model.insert_data(mturkID=mturk_id, data=new_user)
+        user_details_model.insert_data(mturkID=mturk_id, data=new_user)
 
         #print(f"New user details added successfully! ->{mturk_id}")
     except Exception as e:
@@ -696,7 +697,7 @@ def choose_balanced_condition(available_conditions):
     # Get the counts of distinct conditions
     # Create a dictionary to store the counts of conditions in the database
 
-    condition_counts = UserDetails_Model.get_distinct_conditions_counts()
+    condition_counts = user_details_model.get_distinct_conditions_counts()
     #condition_counts = {condition: count for condition, count in distinct_conditions_counts}
 
     if not condition_counts:
@@ -730,7 +731,7 @@ def update_Block_Trial(mturk_id, condition):
         'Block' : 2,
         'TrialModel':1}
 
-        UserDetails_Model.update_data(mturkID=mturk_id, new_data=update_data)
+        user_details_model.update_data(mturkID=mturk_id, new_data=update_data)
 
             #print(f"Updated current round, trial and points for {mturk_id}")
         #else:
@@ -745,7 +746,7 @@ def update_points(mturk_id, current_points):
         #if user:
         update_data = {'Points':current_points}
 
-        UserDetails_Model.update_data(mturkID=mturk_id, new_data=update_data)
+        user_details_model.update_data(mturkID=mturk_id, new_data=update_data)
         #print(f"Updated current round, trial and points for {mturk_id}")
         #else:
         #    print(f"User with MturkID {mturk_id} not found.")
@@ -756,7 +757,7 @@ def update_points(mturk_id, current_points):
 
 def get_user_details(mturk_id):
     try:
-        user = UserDetails_Model.search_data(mturkID=mturk_id)
+        user = user_details_model.search_data(mturkID=mturk_id)
         if user:
             participant_id = user.get('ParticipantID')
             #ipaddress = user.ipAddress
@@ -787,7 +788,7 @@ def get_user_details(mturk_id):
     
 def get_user_ConditionPoints(mturk_id):
     try:
-        user = UserDetails_Model.search_data(mturkID=mturk_id)
+        user = user_details_model.search_data(mturkID=mturk_id)
         if user:
             condition = user.get('Condition')
             points = user.get('Points')
@@ -803,7 +804,7 @@ def get_user_ConditionPoints(mturk_id):
 
 def get_acc(mturk_id, trial, block_num):
     try:
-        acc = IBLdata_Model.search_data(mturkID=mturk_id, block_trial=f'{block_num}_{trial}')
+        acc = ibl_data_model.search_data(mturkID=mturk_id, block_trial=f'{block_num}_{trial}')
         
         return acc.get('ModelAcc_Sync'), acc.get('ModelAcc_Max')
         
@@ -828,19 +829,20 @@ def getACC_values(mturk_id, trial, block_num):
 
     try:
 
-        model_values = IBLdata_Model.search_data(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
+        model_values = ibl_data_model.search_data(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
 
+        if model_values is not None:
         #for trial, model_Sync, model_Max in model_values:
-        for trial_block, data in model_values.items():
-            trial = data.get('Trial', None)
-            model_Sync = data.get('ModelAcc_Sync', None)
-            model_Max = data.get('ModelAcc_Max', None)
+            for trial_block, data in model_values.items():
+                trial = data.get('Trial', None)
+                model_Sync = data.get('ModelAcc_Sync', None)
+                model_Max = data.get('ModelAcc_Max', None)
 
-            if trial not in unique_trial_model and model_Sync != None and model_Max != None:
-                unique_trial_model[trial] = model_Sync
-                #if "NUPIBL_" not in self.condition:
-                modelWasSyncUser.append(model_Sync)
-                modelChooseMax.append(model_Max)
+                if trial not in unique_trial_model and model_Sync != None and model_Max != None:
+                    unique_trial_model[trial] = model_Sync
+                    #if "NUPIBL_" not in self.condition:
+                    modelWasSyncUser.append(model_Sync)
+                    modelChooseMax.append(model_Max)
         
     except Exception as e:
         print(f"Error retrieving modelAcc: {e} ->{mturk_id}")
@@ -852,12 +854,12 @@ def getUserModelThreshold(mturk_id, trial, block_num):
     hasData = False
     try:
         #thresold_value = DynamicThreshold_Model.query.filter_by(mturkID=mturk_id, trial=trial, block=block_num).first()
-        thresold_value = DynamicThreshold_Model.search_data(mturkID=mturk_id, block_trial=f'{block_num}_{trial}')
+        thresold_value = dynamic_threshold_data_model.search_data(mturkID=mturk_id, block_trial=f'{block_num}_{trial}')
        
-        if thresold_value:
+        if thresold_value is not None:
             hasData = True
     except Exception as e:
-        print(f"Error saving data: {e} ->{mturk_id}")
+        print(f"Error getUserModelThreshold data: {e} ->{mturk_id}")
     
     return hasData
 
@@ -865,7 +867,7 @@ def getUserModelThreshold(mturk_id, trial, block_num):
 
 def getuserID_Condition_NonStaPos(mturk_id):
     try:
-        userdetails = UserDetails_Model.search_data(mturkID=mturk_id)
+        userdetails = user_details_model.search_data(mturkID=mturk_id)
         if userdetails:
             # Accessing specific keys from the userdetails dictionary
             participantID = userdetails.get('participantID', None)
@@ -874,7 +876,7 @@ def getuserID_Condition_NonStaPos(mturk_id):
             # Access other keys as needed
         #print(f"got user details = {userdetails.participantID} ->{mturk_id}")
     except Exception as e:
-        print(f"Error saving data: {e} ->{mturk_id}")
+        print(f"Error getuserID_Condition_NonStaPos data: {e} ->{mturk_id}")
         return None,None,None
     
     return participantID, condition, nonStationaryPosition
@@ -883,7 +885,7 @@ def getuserID_Condition_NonStaPos(mturk_id):
             
 def update_attentionCheck(mturk_id, questiontoUpdate, userchoice):
     try:
-        user = UserDetails_Model.search_data(mturkID=mturk_id)
+        user = user_details_model.search_data(mturkID=mturk_id)
         if user:
             if questiontoUpdate == 1:
                 update_data = {'Att1_choice':userchoice}
@@ -891,7 +893,7 @@ def update_attentionCheck(mturk_id, questiontoUpdate, userchoice):
                 update_data = {'Att2_choice':userchoice}
             #print(f"Updated user choice for attention check question ->{mturk_id}")
              
-            UserDetails_Model.update_data(mturkID=mturk_id, new_data=update_data)
+            user_details_model.update_data(mturkID=mturk_id, new_data=update_data)
         else:
             print(f"User with MturkID {mturk_id} not found.")
     except Exception as e:
@@ -899,12 +901,23 @@ def update_attentionCheck(mturk_id, questiontoUpdate, userchoice):
    
 def  update_TimeAttentionCheck(mturk_id, timeOFAttentionCheck):
     try:
-        user = UserDetails_Model.search_data(mturkID=mturk_id)
+        user = user_details_model.search_data(mturkID=mturk_id)
         if user:
             update_data = {'Time_att':timeOFAttentionCheck}
-            UserDetails_Model.update_data(mturkID=mturk_id, new_data=update_data)
+            user_details_model.update_data(mturkID=mturk_id, new_data=update_data)
             #print(f"Updated time of attention check question ->{mturk_id}")
         else:
             print(f"User with MturkID {mturk_id} not found.")
     except Exception as e:
         print(f"Error time of attention check question: {e} ->{mturk_id}")
+
+def search_UserExist(mturk_id):
+
+    root_folder = "Maria-binary-choice-Exp2"
+    for root, dirs, files in os.walk(root_folder):
+        for filename in files:
+            if mturk_id in filename:
+                return mturk_id
+    
+    ## if it doesnt find the mturkId in the recorded data then looks at the active participants data
+    return user_details_model.search_data(mturkID=mturk_id)

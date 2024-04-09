@@ -5,7 +5,9 @@ import random
 from pyibl import Agent
 from pprint import pp
 import math
-from database import RMSE_Model
+
+from app import rmse_data_model
+
 
 NOISE = False
 DEFAULT_UTILITY = 30   
@@ -204,7 +206,6 @@ class Fitting_IBL:
 
     def calculateRMSE(self, decay_data):
         results = []
-        test = []
         min_rmse = 2 ## starts with a big value that will never be experienced
         best_decay_value = None
 
@@ -222,17 +223,16 @@ class Fitting_IBL:
                 mse = self.mean_squared_error(user_ACC, model_ACC)
                 rmse = math.sqrt(mse)
                 
-                # Append results to the list
-                results.append(RMSE_Model())
 
                 new_RMSE_data = {
+                    'decay_value':decay_value,
                     'MSE':mse, 
                     'RMSE':rmse,
                     'ACC_User': user_ACC,
                     'ACC_Model': model_ACC
                 }
 
-                RMSE_Model.insert_data(mturkID=self.mturkID, decay_value=decay_value, data=new_RMSE_data)
+                rmse_data_model.insert_data(mturkID=self.mturkID, decay_value=decay_value, data=new_RMSE_data)
                 
                 
                 # Update minimum RMSE and corresponding decay value if a new minimum is found

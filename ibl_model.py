@@ -3,12 +3,14 @@ import os
 import numpy as np
 import random
 from pyibl import Agent
-from sqlalchemy import and_, func, inspect
-from sqlalchemy.exc import SQLAlchemyError
-from app import db
-from database import UserDetails_Model, UserData_Model, IBLdata_Model,UserBehavior_Model,DynamicThreshold_Model,RMSE_Model
+#from database import UserDetails_Model, UserData_Model, IBLdata_Model,UserBehavior_Model,DynamicThreshold_Model,RMSE_Model
 from pprint import pp
 import sys
+
+
+from app import user_details_model, user_data_model, ibl_data_model,dynamic_threshold_data_model, rmse_data_model, user_behavior_data_model
+
+
 
 NOISE = False
 #DECAY = 0.5
@@ -289,7 +291,7 @@ class IBL_Model:
                 'BL_B':BL_B
             }
 
-            IBLdata_Model.insert_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', data=new_element)
+            ibl_data_model.insert_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', data=new_element)
             
             
             #print('IBL Data inserted successfully!')
@@ -314,9 +316,9 @@ class IBL_Model:
 
         
         # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
-        model_values = IBLdata_Model.search_data(mturkID=self.mturkID, block_trial_start=f'{self.block}_{start_trial}', block_trial_end=f'{self.block}_{end_trial}')
+        model_values = ibl_data_model.search_data(mturkID=self.mturkID, block_trial_start=f'{self.block}_{start_trial}', block_trial_end=f'{self.block}_{end_trial}')
         
-        if len(model_values.items()) > 0:
+        if model_values is not None:
             for trial_block, data in model_values.items():
                 trial = data.get('Trial', None)
                 model_Sync = data.get('ModelAcc_Sync', None)
@@ -329,7 +331,7 @@ class IBL_Model:
                     modelChooseMax.append(model_Max)
         
         # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
-        user_values = UserData_Model.search_data(mturkID=self.mturkID, block_trial_start=f'{self.block}_{start_trial}', block_trial_end=f'{self.block}_{end_trial}')
+        user_values = user_data_model.search_data(mturkID=self.mturkID, block_trial_start=f'{self.block}_{start_trial}', block_trial_end=f'{self.block}_{end_trial}')
         
         for trial_block, data in user_values.items():
             #if trial not in unique_trial_user:
@@ -370,7 +372,7 @@ class IBL_Model:
                 'ModelAcc_Max_STD':modelMaxSTD,
             }
         
-        IBLdata_Model.update_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', new_data=element)
+        ibl_data_model.update_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', new_data=element)
 
 
     def updateUserData(self, userACC, userSTD):
@@ -380,7 +382,7 @@ class IBL_Model:
             'UserAcc_STD':userSTD
         }
         
-        UserData_Model.update_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', new_data=element)
+        user_data_model.update_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', new_data=element)
 
     def saveUserData(self,UserChoice,StatOutcome,NonStatOutcome,ProbStat,ProbNonStat,UserMaxRate,UserAltRate,eeva, eevb):
         try:
@@ -401,7 +403,7 @@ class IBL_Model:
                 
             }
             
-            UserData_Model.insert_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}')
+            user_data_model.insert_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', data=new_element)
             #print('User Data inserted successfully!')
         except Exception as e:
             print(f'Error updating user data per round: {str(e)} ->{self.mturkID}')
@@ -416,7 +418,7 @@ class IBL_Model:
                 'Block':self.block
                 }
 
-            DynamicThreshold_Model.insert_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', data=new_element)
+            dynamic_threshold_data_model.insert_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', data=new_element)
             #print('Data inserted successfully!')
         except Exception as e:
             print(f'Error: {str(e)} ->{self.mturkID}')
@@ -429,7 +431,7 @@ class IBL_Model:
             'TrialModel':self.trial,
         }
 
-        UserDetails_Model.update_data(mturkID=self.mturkID, new_data=user_data)
+        user_details_model.update_data(mturkID=self.mturkID, new_data=user_data)
 
 
     def getUserMaxChoices(self):
@@ -437,7 +439,7 @@ class IBL_Model:
         user_max_choices = []
         unique_trial_user_max_choices = {}
         
-        user_max_choices_values = UserData_Model.search_data(mturkID=self.mturkID, block_trial=None)
+        user_max_choices_values = user_data_model.search_data(mturkID=self.mturkID, block_trial=None)
 
         for trial_block, data in user_max_choices_values.itens():
             trial = data.get('Trial', None)
@@ -491,7 +493,7 @@ class IBL_Model:
                 'Block':self.block
             }
 
-            UserBehavior_Model.insert_data(mturkID=self.mturkID, block=self.block, data=new_behavior)
+            user_behavior_data_model.insert_data(mturkID=self.mturkID, block=self.block, data=new_behavior)
 
             #print("New behavior added successfully!")
         except Exception as e:
@@ -524,45 +526,14 @@ class IBL_Model:
 
     def save_all_data_to_files(self, excluded):
         try:
-            user_details = UserDetails_Model.query.filter_by(mturkID=self.mturkID).all()
-            user_acc = db.session.query(UserData_Model, UserDetails_Model.condition, 
-                                        UserDetails_Model.participantID).\
-            join(UserDetails_Model, UserData_Model.mturkID == UserDetails_Model.mturkID).\
-            filter(UserData_Model.mturkID == self.mturkID).all()
-            
-            ibl_data = db.session.query(IBLdata_Model, UserDetails_Model.condition, 
-                                        UserDetails_Model.participantID).\
-            join(UserDetails_Model, IBLdata_Model.mturkID == UserDetails_Model.mturkID).\
-            filter(IBLdata_Model.mturkID == self.mturkID).all()
-            
-            behavior_data = db.session.query(UserBehavior_Model, UserDetails_Model.condition, 
-                                             UserDetails_Model.participantID).\
-            join(UserDetails_Model, UserBehavior_Model.mturkID == UserDetails_Model.mturkID).\
-            filter(UserBehavior_Model.mturkID == self.mturkID).all()
-
-            threshold_data = db.session.query(DynamicThreshold_Model, UserDetails_Model.condition, 
-                                              UserDetails_Model.participantID).\
-            join(UserDetails_Model, DynamicThreshold_Model.mturkID == UserDetails_Model.mturkID).\
-            filter(DynamicThreshold_Model.mturkID == self.mturkID).all()
-
-            rmse_data = db.session.query(RMSE_Model, UserDetails_Model.condition, 
-                                              UserDetails_Model.participantID).\
-            join(UserDetails_Model, RMSE_Model.mturkID == UserDetails_Model.mturkID).\
-            filter(RMSE_Model.mturkID == self.mturkID).all()
-
-
-
-            
-
-
-
+         
             parent_folder = "Maria-binary-choice-Exp2"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":
                 parent_folder_condition = os.path.join(parent_folder, "ExcludedParticipants")
             else:
-                parent_folder_condition = os.path.join(parent_folder, user_details[0].condition)
+                parent_folder_condition = os.path.join(parent_folder, self.condition)
             
             os.makedirs(parent_folder_condition, exist_ok=True)
 
@@ -591,41 +562,36 @@ class IBL_Model:
             for folder in data_folders:
                 folder_path = os.path.join(parent_folder_condition, folder)
                 os.makedirs(folder_path, exist_ok=True)
-
-            with open(f"{parent_folder_condition}/User_Details/{self.mturkID}_user_details.csv", "w", 
-                      newline='') as fileUser:
-                writer = csv.writer(fileUser)
-                model_fields = inspect(UserDetails_Model).columns.keys()
-                writer.writerow(model_fields)  # Write headers
-                datetime_field_name = 'datetime'
-                for data_entry in user_details:
-                    participantID = data_entry.participantID
-                    #row = [getattr(data_entry, field) for field in model_fields]
-                    row = [getattr(data_entry, field).strftime('%Y-%m-%d %H:%M:%S')
-                                    if field == datetime_field_name
-                                    else getattr(data_entry, field)
-                                    for field in model_fields]
-                    writer.writerow(row)
             
-            self.writeOnFile(f"{parent_folder_condition}/User_Data/{participantID}_user_data.csv", 
-                             UserData_Model.__table__.columns, user_acc)
-            self.writeOnFile(f"{parent_folder_condition}/IBL_Data/{participantID}_ibl_data.csv", 
-                             IBLdata_Model.__table__.columns, ibl_data)
-            self.writeOnFile(f"{parent_folder_condition}/User_Behavior/{participantID}_user_behavior_data.csv", 
-                             UserBehavior_Model.__table__.columns, behavior_data)
-            self.writeOnFile(f"{parent_folder_condition}/Dynamic_Threshold/{participantID}_threshold_data.csv", 
-                             DynamicThreshold_Model.__table__.columns, threshold_data)
-            self.writeOnFile(f"{parent_folder_condition}/RMSE_Model/{participantID}_rmse_data.csv", 
-                             RMSE_Model.__table__.columns, rmse_data)
+            ## Save all the data for the mturkID participant
 
-            
-            print(f"\nAll data saved to CSV files for {self.mturkID}")
+            participantID = user_details_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/User_Details/{self.mturkID}_user_details.csv")
+
+            if participantID != '':
+
+                user_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/User_Data/{participantID}_user_data.csv")
+                ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/IBL_Data/{participantID}_ibl_data.csv")
+                user_behavior_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/User_Behavior/{participantID}_user_behavior_data.csv")
+                dynamic_threshold_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/Dynamic_Threshold/{participantID}_threshold_data.csv")
+                rmse_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/RMSE_Model/{participantID}_rmse_data.csv")
+
+                print(f"\nAll data saved to CSV files for {self.mturkID}")
+            else:
+                print(f"Error saving data no participantID information: {e} ->{self.mturkID}")
         except Exception as e:
             print(f"Error saving data: {e} ->{self.mturkID}")
         finally:
-            db.session.close()  # Close the session when you're done
+            ## Delete all the data for the mturkID participant
 
-    def writeOnFile(self,path, table, data):
+            user_details_model.delete_participant_data(self.mturkID)
+            user_data_model.delete_participant_data(self.mturkID)
+            ibl_data_model.delete_participant_data(self.mturkID)
+            user_behavior_data_model.delete_participant_data(self.mturkID)
+            dynamic_threshold_data_model.delete_participant_data(self.mturkID)
+            rmse_data_model.delete_participant_data(self.mturkID)
+            
+
+    """ def writeOnFile(self,path, table, data):
         try:
             with open(path, "w", newline='') as file:
                     writer = csv.writer(file)
@@ -640,4 +606,4 @@ class IBL_Model:
                                     for field in model_fields]
                         writer.writerow(row)
         except Exception as e:
-            print(f"Error saving data: {e} ->{self.mturkID}")
+            print(f"Error saving data: {e} ->{self.mturkID}") """
