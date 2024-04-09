@@ -222,6 +222,24 @@ class IBL_Model:
             self.lastChoiceUser = userChoice
 
             if self.trial > self.TRIALS:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
                 user_max_choice = self.getUserMaxChoices()
                 user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
                 self.saveBehavior(user_Behavior)
