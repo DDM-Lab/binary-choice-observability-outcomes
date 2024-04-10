@@ -222,24 +222,6 @@ class IBL_Model:
             self.lastChoiceUser = userChoice
 
             if self.trial > self.TRIALS:
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                
                 user_max_choice = self.getUserMaxChoices()
                 user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
                 self.saveBehavior(user_Behavior)
@@ -334,7 +316,7 @@ class IBL_Model:
 
         
         # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
-        model_values = ibl_data_model.search_data(mturkID=self.mturkID, block_trial_start=f'{self.block}_{start_trial}', block_trial_end=f'{self.block}_{end_trial}')
+        model_values = ibl_data_model.search_data_StartEnd(mturkID=self.mturkID, block_trial_start=f'{self.block}_{start_trial}', block_trial_end=f'{self.block}_{end_trial}')
         
         if model_values is not None:
             for trial_block, data in model_values.items():
@@ -349,7 +331,7 @@ class IBL_Model:
                     modelChooseMax.append(model_Max)
         
         # Query for IBLdata_Model instances with trial within the specified range, ordered by trial
-        user_values = user_data_model.search_data(mturkID=self.mturkID, block_trial_start=f'{self.block}_{start_trial}', block_trial_end=f'{self.block}_{end_trial}')
+        user_values = user_data_model.search_data_StartEnd(mturkID=self.mturkID, block_trial_start=f'{self.block}_{start_trial}', block_trial_end=f'{self.block}_{end_trial}')
         
         for trial_block, data in user_values.items():
             #if trial not in unique_trial_user:
@@ -457,16 +439,17 @@ class IBL_Model:
         user_max_choices = []
         unique_trial_user_max_choices = {}
         
-        user_max_choices_values = user_data_model.search_data(mturkID=self.mturkID, block_trial=None)
+        user_max_choices_values = user_data_model.search_data_block(mturkID=self.mturkID, block_trial=None)
 
-        for trial_block, data in user_max_choices_values.itens():
-            trial = data.get('Trial', None)
-            user_max = data.get('UserChoosedMaxChoice', None)
+        if user_max_choices_values is not None:
+            for trial_block, data in user_max_choices_values.items():
+                trial = data.get('Trial', None)
+                user_max = data.get('UserChoosedMaxChoice', None)
 
-            if trial not in unique_trial_user_max_choices:
-                unique_trial_user_max_choices[trial] = user_max
-                user_max_choices.append(user_max)
-                #print(f"Mturk ID: {mturk_id}, Trial: {trial}, User Max Choices: {user_max_choices}")
+                if trial not in unique_trial_user_max_choices:
+                    unique_trial_user_max_choices[trial] = user_max
+                    user_max_choices.append(user_max)
+                    #print(f"Mturk ID: {mturk_id}, Trial: {trial}, User Max Choices: {user_max_choices}")
         
 
         return user_max_choices
@@ -587,27 +570,18 @@ class IBL_Model:
 
             if participantID != '':
 
-                user_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/User_Data/{participantID}_user_data.csv")
-                ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/IBL_Data/{participantID}_ibl_data.csv")
-                user_behavior_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/User_Behavior/{participantID}_user_behavior_data.csv")
-                dynamic_threshold_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/Dynamic_Threshold/{participantID}_threshold_data.csv")
-                rmse_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/RMSE_Model/{participantID}_rmse_data.csv")
+                user_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/User_Data/{participantID}_user_data.csv", participant_ID=participantID)
+                ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/IBL_Data/{participantID}_ibl_data.csv",participant_ID=participantID)
+                user_behavior_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/User_Behavior/{participantID}_user_behavior_data.csv",participant_ID=participantID)
+                dynamic_threshold_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/Dynamic_Threshold/{participantID}_threshold_data.csv",participant_ID=participantID)
+                rmse_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/RMSE_Model/{participantID}_rmse_data.csv",participant_ID=participantID)
 
                 print(f"\nAll data saved to CSV files for {self.mturkID}")
             else:
-                print(f"Error saving data no participantID information: {e} ->{self.mturkID}")
+                print(f"Error saving data no participantID information: ->{self.mturkID}")
         except Exception as e:
             print(f"Error saving data: {e} ->{self.mturkID}")
-        finally:
-            ## Delete all the data for the mturkID participant
-
-            user_details_model.delete_participant_data(self.mturkID)
-            user_data_model.delete_participant_data(self.mturkID)
-            ibl_data_model.delete_participant_data(self.mturkID)
-            user_behavior_data_model.delete_participant_data(self.mturkID)
-            dynamic_threshold_data_model.delete_participant_data(self.mturkID)
-            rmse_data_model.delete_participant_data(self.mturkID)
-            
+                    
 
     """ def writeOnFile(self,path, table, data):
         try:

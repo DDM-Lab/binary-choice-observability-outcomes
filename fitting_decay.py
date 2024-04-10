@@ -196,7 +196,7 @@ class Fitting_IBL:
                     ## range starts in 0
                     participantData [trial-1] = [self.mturkID, d_value, trial, trialRes[0], trialRes[1], trialRes[2], trialRes[3], trialRes[4],trialRes[5],trialRes[6], trialRes[7],trialRes[8], diff]
 
-                    if trial == 100:
+                    if trial == self.TRIALS:
                         decay_data.append(participantData)
         except Exception as e:
             print(f"Error retrieving runFiting: {e} ->{self.mturkID}")

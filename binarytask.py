@@ -12,7 +12,7 @@ import uuid
 import time
 #import pandas as pd
 
-from app import user_details_model, user_data_model, ibl_data_model,dynamic_threshold_data_model
+from app import user_details_model, user_data_model, ibl_data_model,dynamic_threshold_data_model, user_behavior_data_model, rmse_data_model
 
 
 #testing_bp = Blueprint('testing', __name__)
@@ -113,8 +113,8 @@ def home(mturk_id=None):
                                             'IBLTD_DCIDCI_FP', 
                                             'IBLTD_DCDDCI_FP']   """
                     
-                    #available_conditions = ['IBLTP_DCIDCI_FP']  # List of available conditions ## PERSONALIZED
-                    available_conditions = ['IBLTD_DCIDCI_FP']  # List of available conditions ## DEFAULT
+                    available_conditions = ['IBLTP_DCIDCI_FP']  # List of available conditions ## PERSONALIZED
+                    #available_conditions = ['IBLTD_DCIDCI_FP']  # List of available conditions ## DEFAULT
 
                     condition = choose_balanced_condition(available_conditions)
 
@@ -197,12 +197,12 @@ def task(mturk_id=None):
               
         if trialModel == 1:
             button_clicked = None
-            form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
+            form.dynamic_text_Cue.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p><p>TEST</p><p>TEST</p></div>"
   
             if '_FF' in condition:
-                form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
+                form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p></div>"
             else:
-                form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p></div>"
+                form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p></div>"
 
         if timeOFAttentionCheck == False:
             form.question.data = "Please pick one of the buttons below."
@@ -260,17 +260,17 @@ def task(mturk_id=None):
                     update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
                     form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att1O}</b>.</span>"
                     if '_FF' in condition:
-                        form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
+                        form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p></div>"
                     else:
-                        form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p></div>"
+                        form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p></div>"
                 elif trialModel + 1 == att2T and att2C is None and block == 2:
                     timeOFAttentionCheck=True
                     update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
                     form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att2O}</b>.</span>"
                     if '_FF' in condition:
-                        form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
+                        form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p></div>"
                     else:
-                        form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p></div>"
+                        form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p></div>"
 
 
                 #### END Mesages to be shown in the next play ####
@@ -384,9 +384,9 @@ def task(mturk_id=None):
 
                     else:
                         #print(f"Acc above threshold {acc_value}")
-                        form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
+                        form.dynamic_text_Cue.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p><p>TEST</p><p>TEST</p></div>"
             else:
-                form.dynamic_text_Cue.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
+                form.dynamic_text_Cue.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p><p>TEST</p><p>TEST</p></div>"
             
             # Send JSON response with updated data
             response_data = {
@@ -479,6 +479,8 @@ def thank_you(mturk_id=None):
 
     conditionUser, pointsUser = get_user_ConditionPoints(mturk_id)
 
+    deleteUserData(mturk_id)
+
     # Clear the user_id cookie by setting its expiration time to a past value
     response = make_response(render_template('thank_you.html', points=pointsUser, mturk_id=mturk_id, condition=conditionUser))
 
@@ -518,8 +520,17 @@ def attention_check_failed(mturk_id=None):
 
 
 
-
-
+def deleteUserData(mturk_id):
+    ## Delete all the data for the mturkID participant
+    try:
+        user_details_model.delete_participant_data(mturk_id)
+        user_data_model.delete_participant_data(mturk_id)
+        ibl_data_model.delete_participant_data(mturk_id)
+        user_behavior_data_model.delete_participant_data(mturk_id)
+        dynamic_threshold_data_model.delete_participant_data(mturk_id)
+        rmse_data_model.delete_participant_data(mturk_id)
+    except Exception as e:
+            print(f"Error while deleteUserData: {e} ->{mturk_id}")
 
 def getUserDecisionsBlock1(mturk_id):
 
@@ -527,7 +538,7 @@ def getUserDecisionsBlock1(mturk_id):
     
     try:
         
-        user_data = user_data_model.search_data(mturkID=mturk_id, block_trial=None)
+        user_data = user_data_model.search_data_block(mturkID=mturk_id, block_trial=None)
 
         for trial_block, data in user_data.items():
             trial = data.get('Trial', None)
@@ -564,7 +575,7 @@ def getEEV_Values(mturk_id, trial, block_num):
 
     try:
 
-        user_values = user_data_model.search_data(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
+        user_values = user_data_model.search_data_StartEnd(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
 
         for trial_block, data in user_values.items():
             trial = data.get('Trial', None)
@@ -635,7 +646,7 @@ def getExperienceEVLastOptions(mturk_id, trial_number, block_num):
     end_trial = trial_number
 
     try:
-        user_values = user_data_model.search_data(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
+        user_values = user_data_model.search_data_StartEnd(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
 
         for block_trial, data  in user_values.items():
             trial= data.get('Trial', None)
@@ -778,7 +789,7 @@ def get_user_details(mturk_id):
             #return participant_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, timeOFAttentionCheck, points
             return participant_id, condition, button_names, dynamicOutcome, block, trialModel, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, timeOFAttentionCheck, points
         else:
-            print(f"User with MturkID {mturk_id} not found.")
+            print(f"User with MturkID {mturk_id} not found, get_user_details.")
             #return None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None
             return None, None, None, None, None, None, None, None, None, None, None, None, None, None
     except Exception as e:
@@ -795,7 +806,7 @@ def get_user_ConditionPoints(mturk_id):
 
             return condition, points
         else:
-            print(f"User with MturkID {mturk_id} not found.")
+            print(f"User with MturkID {mturk_id} not found, get_user_ConditionPoints.")
             return None, None
     except Exception as e:
         print(f"Error retrieving user details: {e} ->{mturk_id}")
@@ -804,7 +815,7 @@ def get_user_ConditionPoints(mturk_id):
 
 def get_acc(mturk_id, trial, block_num):
     try:
-        acc = ibl_data_model.search_data(mturkID=mturk_id, block_trial=f'{block_num}_{trial}')
+        acc = ibl_data_model.search_data_StartEnd(mturkID=mturk_id, block_trial=f'{block_num}_{trial}')
         
         return acc.get('ModelAcc_Sync'), acc.get('ModelAcc_Max')
         
@@ -829,7 +840,7 @@ def getACC_values(mturk_id, trial, block_num):
 
     try:
 
-        model_values = ibl_data_model.search_data(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
+        model_values = ibl_data_model.search_data_StartEnd(mturkID=mturk_id, block_trial_start=f'{block_num}_{start_trial}', block_trial_end=f'{block_num}_{end_trial}')
 
         if model_values is not None:
         #for trial, model_Sync, model_Max in model_values:
@@ -870,9 +881,9 @@ def getuserID_Condition_NonStaPos(mturk_id):
         userdetails = user_details_model.search_data(mturkID=mturk_id)
         if userdetails:
             # Accessing specific keys from the userdetails dictionary
-            participantID = userdetails.get('participantID', None)
-            condition = userdetails.get('condition', None)
-            nonStationaryPosition = userdetails.get('nonStationaryPosition', None)
+            participantID = userdetails.get('ParticipantID', None)
+            condition = userdetails.get('Condition', None)
+            nonStationaryPosition = userdetails.get('NonStationaryPosition', None)
             # Access other keys as needed
         #print(f"got user details = {userdetails.participantID} ->{mturk_id}")
     except Exception as e:
@@ -895,7 +906,7 @@ def update_attentionCheck(mturk_id, questiontoUpdate, userchoice):
              
             user_details_model.update_data(mturkID=mturk_id, new_data=update_data)
         else:
-            print(f"User with MturkID {mturk_id} not found.")
+            print(f"User with MturkID {mturk_id} not found, update_attentionCheck.")
     except Exception as e:
         print(f"Error user choice for attention check question: {e} ->{mturk_id}")
    
@@ -907,7 +918,7 @@ def  update_TimeAttentionCheck(mturk_id, timeOFAttentionCheck):
             user_details_model.update_data(mturkID=mturk_id, new_data=update_data)
             #print(f"Updated time of attention check question ->{mturk_id}")
         else:
-            print(f"User with MturkID {mturk_id} not found.")
+            print(f"User with MturkID {mturk_id} not found, update_TimeAttentionCheck.")
     except Exception as e:
         print(f"Error time of attention check question: {e} ->{mturk_id}")
 
@@ -916,7 +927,7 @@ def search_UserExist(mturk_id):
     root_folder = "Maria-binary-choice-Exp2"
     for root, dirs, files in os.walk(root_folder):
         for filename in files:
-            if mturk_id in filename:
+            if f"{mturk_id}_" in filename:
                 return mturk_id
     
     ## if it doesnt find the mturkId in the recorded data then looks at the active participants data
