@@ -5,9 +5,7 @@ import random
 from pyibl import Agent
 from pprint import pp
 import math
-
 from app import rmse_data_model
-
 
 NOISE = False
 DEFAULT_UTILITY = 30   
@@ -176,7 +174,7 @@ class Fitting_IBL:
                     
                         #gc.collect()
 
-                        participantData = [[] for _ in range(100)]
+                        participantData = [[] for _ in range(self.TRIALS)]
                     
                         self.initializeAgent(decay=d_value)
 
@@ -205,7 +203,7 @@ class Fitting_IBL:
         return best_decay_value
 
     def calculateRMSE(self, decay_data):
-        results = []
+
         min_rmse = 2 ## starts with a big value that will never be experienced
         best_decay_value = None
 
@@ -223,7 +221,6 @@ class Fitting_IBL:
                 mse = self.mean_squared_error(user_ACC, model_ACC)
                 rmse = math.sqrt(mse)
                 
-
                 new_RMSE_data = {
                     'decay_value':decay_value,
                     'MSE':mse, 
@@ -247,10 +244,10 @@ class Fitting_IBL:
     def mean_squared_error(self, y_true, y_pred):
         try:    
             # Calculate the squared differences between true and predicted values
-            squared_diff = [(true - pred)**2 for true, pred in zip(y_true, y_pred)]
+            squared_diff = (y_true - y_pred)**2
         
             # Calculate the mean of squared differences
-            mse = sum(squared_diff) / len(squared_diff)
+            mse = squared_diff
         except Exception as e:
             print(f"Error retrieving mean_squared_error: {e} ->{self.mturkID}")
 

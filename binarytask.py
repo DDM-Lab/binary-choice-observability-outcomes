@@ -27,9 +27,9 @@ thank_you_bp = Blueprint('thank_you', __name__)
 NOISE = 0.25
 DECAY = 0.5
 DEFAULT_UTILITY = 30    
-TRIALS = 5    
+TRIALS = 100   
 #totalRounds = 5
-totalTrials = 5
+totalTrials = 100
 
 button_names = ['A', 'B']
 

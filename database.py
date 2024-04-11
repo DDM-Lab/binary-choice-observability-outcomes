@@ -1,4 +1,5 @@
 import pandas as pd
+from datetime import datetime
 
 class UserDetails_Model:
     def __init__(self):
@@ -6,6 +7,9 @@ class UserDetails_Model:
 
     def insert_data(self, mturkID, data):
         if mturkID not in self.userDetails_data:
+            # Adding a new item to the dictionary
+            data['dste_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+
             self.userDetails_data[mturkID] = data
 
 
@@ -66,6 +70,9 @@ class UserData_Model:
         if mturkID not in self.user_data:
             self.user_data[mturkID] = {}
         
+        # Adding a new item to the dictionary
+        data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+
         self.user_data[mturkID][block_trial] = data
 
     def update_data(self, mturkID, block_trial, new_data):
@@ -103,13 +110,35 @@ class UserData_Model:
             data_within_interval = {
                 block_trial: data 
                 for block_trial, data in self.user_data[mturkID].items()
-                if block_trial_start <= block_trial <= block_trial_end
+                if self.is_within_range(block_trial_start, block_trial, block_trial_end)
             }
             return data_within_interval	
         else:
             return None
+        
+    def is_within_range(self, block_trial_start, block_trial, block_trial_end):
 
-    def save_Data_CSV(self, mturkID, csv_filename, participant_ID):
+        split_values = block_trial.split('_')
+        block_data = int(split_values[0])
+        trial_data = int(split_values[1])
+
+        split_values = block_trial_start.split('_')
+        block_start = int(split_values[0])
+        trial_start = int(split_values[1])
+
+        split_values = block_trial_end.split('_')
+        block_end = int(split_values[0])
+        trial_end = int(split_values[1])
+
+        # Check if block_data is equal to block_start and block_end
+        block_check = block_data == block_start == block_end
+        # Check if trial_data is within the trial_start and trial_end range
+        trial_check = trial_start <= trial_data <= trial_end
+
+        # Check if Block and Trial are within the specified range
+        return block_check and trial_check
+
+    def save_Data_CSV(self, mturkID, csv_filename, participant_ID, condition):
         if mturkID in self.user_data:
             try:
                 user_records = self.user_data[mturkID]
@@ -118,8 +147,9 @@ class UserData_Model:
                 df = pd.DataFrame.from_dict(user_records, orient='index')
                 print(df)
                 
-                # Add participanID column to the DataFrame
+                # Add participanID and , condition columns to the DataFrame
                 df['participanID'] = participant_ID
+                df['Conditon'] = condition
                 
                 # Write DataFrame to CSV
                 df.to_csv(csv_filename, index=False)
@@ -146,6 +176,9 @@ class IBLdata_Model:
         if mturkID not in self.ibl_data:
             self.ibl_data[mturkID] = {}
 
+        # Adding a new item to the dictionary
+        data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+
         self.ibl_data[mturkID][block_trial] = data
 
     def update_data(self, mturkID, block_trial, new_data):
@@ -165,21 +198,44 @@ class IBLdata_Model:
             data_within_interval = {
                 block_trial: data 
                 for block_trial, data in self.ibl_data[mturkID].items()
-                if block_trial_start <= block_trial <= block_trial_end
+                if self.is_within_range(block_trial_start, block_trial, block_trial_end)
             }
-            return data_within_interval
+            return data_within_interval	
         else:
             return None
+        
+    def is_within_range(self, block_trial_start, block_trial, block_trial_end):
 
-    def save_Data_CSV(self, mturkID, csv_filename, participant_ID):
+        split_values = block_trial.split('_')
+        block_data = int(split_values[0])
+        trial_data = int(split_values[1])
+
+        split_values = block_trial_start.split('_')
+        block_start = int(split_values[0])
+        trial_start = int(split_values[1])
+
+        split_values = block_trial_end.split('_')
+        block_end = int(split_values[0])
+        trial_end = int(split_values[1])
+
+        # Check if block_data is equal to block_start and block_end
+        block_check = block_data == block_start == block_end
+        # Check if trial_data is within the trial_start and trial_end range
+        trial_check = trial_start <= trial_data <= trial_end
+
+        # Check if Block and Trial are within the specified range
+        return block_check and trial_check
+
+    def save_Data_CSV(self, mturkID, csv_filename, participant_ID, condition):
         if mturkID in self.ibl_data:
             try:
                 user_records = self.ibl_data[mturkID]
                 df = pd.DataFrame.from_dict(user_records, orient='index')
                 print(df)
                 
-                # Add participanID column to the DataFrame
+                # Add participanID and , condition columns to the DataFrame
                 df['participanID'] = participant_ID
+                df['Conditon'] = condition
                 
                 # Write DataFrame to CSV
                 df.to_csv(csv_filename, index=False)
@@ -206,6 +262,9 @@ class UserBehavior_Model:
         if mturkID not in self.UserBehavior_data:
             self.UserBehavior_data[mturkID] = {}
         
+        # Adding a new item to the dictionary
+        data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+
         self.UserBehavior_data[mturkID][block] = data
 
     #def update_data(self, mturkID, phase, new_data):
@@ -219,15 +278,16 @@ class UserBehavior_Model:
         else:
             return self.UserBehavior_data.get(mturkID, None)
 
-    def save_Data_CSV(self, mturkID, csv_filename, participant_ID):
+    def save_Data_CSV(self, mturkID, csv_filename, participant_ID, condition):
         if mturkID in self.UserBehavior_data:
             try:
                 user_records = self.UserBehavior_data[mturkID]
                 df = pd.DataFrame.from_dict(user_records, orient='index')
                 print(df)
                 
-                # Add participanID column to the DataFrame
+                # Add participanID and , condition columns to the DataFrame
                 df['participanID'] = participant_ID
+                df['Conditon'] = condition
                 
                 # Write DataFrame to CSV
                 df.to_csv(csv_filename, index=False)
@@ -254,6 +314,9 @@ class DynamicThreshold_Model:
         if mturkID not in self.dynamicThreshold_data:
             self.dynamicThreshold_data[mturkID] = {}
 
+        # Adding a new item to the dictionary
+        data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+
         self.dynamicThreshold_data[mturkID][block_trial] = data
 
     #def update_data(self, mturkID, block_trial, new_data):
@@ -270,15 +333,16 @@ class DynamicThreshold_Model:
         else:
             return None
     
-    def save_Data_CSV(self, mturkID, csv_filename, participant_ID):
+    def save_Data_CSV(self, mturkID, csv_filename, participant_ID, condition):
         if mturkID in self.dynamicThreshold_data:
             try:
                 user_records = self.dynamicThreshold_data[mturkID]
                 df = pd.DataFrame.from_dict(user_records, orient='index')
                 print(df)
                 
-                # Add participanID column to the DataFrame
+                # Add participanID and , condition columns to the DataFrame
                 df['participanID'] = participant_ID
+                df['Conditon'] = condition
                 
                 # Write DataFrame to CSV
                 df.to_csv(csv_filename, index=False)
@@ -305,6 +369,9 @@ class RMSE_Model:
         if mturkID not in self.rmse_data:
             self.rmse_data[mturkID] = {}
         
+        # Adding a new item to the dictionary
+        data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+
         self.rmse_data[mturkID][decay_value] = data
 
     #def update_data(self, mturkID, new_data):
@@ -318,7 +385,7 @@ class RMSE_Model:
         return self.rmse_data.get(mturkID, None)
 		
 
-    def save_Data_CSV(self, mturkID, csv_filename, participant_ID):
+    def save_Data_CSV(self, mturkID, csv_filename, participant_ID, condition):
         if mturkID in self.rmse_data:
             try:
                 user_records = self.rmse_data[mturkID]
@@ -327,8 +394,9 @@ class RMSE_Model:
                 df = pd.DataFrame.from_dict(user_records, orient='index')
                 print(df)
                 
-                # Add participanID column to the DataFrame
+                # Add participanID and , condition columns to the DataFrame
                 df['participanID'] = participant_ID
+                df['Conditon'] = condition
                 
                 # Write DataFrame to CSV
                 df.to_csv(csv_filename, index=False)

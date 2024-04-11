@@ -321,8 +321,9 @@ class IBL_Model:
         if model_values is not None:
             for trial_block, data in model_values.items():
                 trial = data.get('Trial', None)
-                model_Sync = data.get('ModelAcc_Sync', None)
-                model_Max = data.get('ModelAcc_Max', None)
+                model_Sync = data.get('ModelWasSyncUser', None)
+                model_Max = data.get('ModelChoosedMaxChoice', None)
+
 
                 if trial not in unique_trial_model and model_Sync != None:
                     unique_trial_model[trial] = model_Sync
@@ -570,11 +571,11 @@ class IBL_Model:
 
             if participantID != '':
 
-                user_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/User_Data/{participantID}_user_data.csv", participant_ID=participantID)
-                ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/IBL_Data/{participantID}_ibl_data.csv",participant_ID=participantID)
-                user_behavior_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/User_Behavior/{participantID}_user_behavior_data.csv",participant_ID=participantID)
-                dynamic_threshold_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/Dynamic_Threshold/{participantID}_threshold_data.csv",participant_ID=participantID)
-                rmse_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/RMSE_Model/{participantID}_rmse_data.csv",participant_ID=participantID)
+                user_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/User_Data/{participantID}_user_data.csv", participant_ID=participantID, condition=self.condition)
+                ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/IBL_Data/{participantID}_ibl_data.csv",participant_ID=participantID, condition=self.condition)
+                user_behavior_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/User_Behavior/{participantID}_user_behavior_data.csv",participant_ID=participantID, condition=self.condition)
+                dynamic_threshold_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/Dynamic_Threshold/{participantID}_threshold_data.csv",participant_ID=participantID, condition=self.condition)
+                rmse_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/RMSE_Model/{participantID}_rmse_data.csv",participant_ID=participantID, condition=self.condition)
 
                 print(f"\nAll data saved to CSV files for {self.mturkID}")
             else:
