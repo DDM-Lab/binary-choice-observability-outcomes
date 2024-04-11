@@ -8,7 +8,7 @@ class UserDetails_Model:
     def insert_data(self, mturkID, data):
         if mturkID not in self.userDetails_data:
             # Adding a new item to the dictionary
-            data['dste_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+            data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
 
             self.userDetails_data[mturkID] = data
 

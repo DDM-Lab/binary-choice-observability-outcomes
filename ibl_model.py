@@ -413,10 +413,10 @@ class IBL_Model:
     def saveUserModelThreshold(self, model_acc, user_acc):
         try:
             new_element = {
+                'Block':self.block,
                 'Trial':self.trial,
                 'Model_Acc':model_acc,
-                'User_Acc':user_acc,
-                'Block':self.block
+                'User_Acc':user_acc
                 }
 
             dynamic_threshold_data_model.insert_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', data=new_element)
