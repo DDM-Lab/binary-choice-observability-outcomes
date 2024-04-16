@@ -51,13 +51,37 @@
                     <div id="text_feedback">{{ form.dynamic_text_Feedback.data | safe}}</div>
                 </td>
             </tr>
-            <tr>
+            <!-- <tr>
                 <td colspan="2" class="italic"><div id="text_cue">{{ form.dynamic_text_Cue.data | safe}}</div></td>
-            </tr>
+            </tr> -->
         </table>
     </form>
     <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
 
+    <!-- Bootstrap Modal -->
+    <div class="modal fade" id="popupModal" tabindex="-1" role="dialog" aria-labelledby="popupModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="popupModalLabel">Relative Benefits</h5>
+                    <!-- <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button> -->
+                </div>
+                <div class="modal-body">
+                    <div id="hasCue">{{ cue | safe }}</div>
+                </div>
+                <div class="modal-footer justify-content-center">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    
 
     <script>
 
@@ -66,6 +90,34 @@
         // Assign button label text to JavaScript variables
         var button1Label = "{{ form.button1.label.text }}";
         var button2Label = "{{ form.button2.label.text }}";
+
+        var text_check_exist = 'text-box-empty';
+        var dynamic_text_Cue = "{{ form.dynamic_text_Cue.data | safe }}"
+
+        // Create a temporary element
+        var tempElement = document.createElement("div");
+
+        // Set the innerHTML of the temporary element to the content of dynamic_text_Cue
+        tempElement.innerHTML = dynamic_text_Cue;
+
+        // Get the text content of the temporary element (will strip HTML tags)
+        var textContent = tempElement.textContent || tempElement.innerText;
+
+
+        // Print the text content to the console
+        //console.log("The Cue text is: ", textContent);
+
+        //var hasClue = "{{ dynamic_text_Cue_Exists}}";
+     
+        //if (hasClue === "Present") {
+        //    $('#popupModal').modal('show');
+        //    console.log("HAS Cue ", hasClue);
+        //}
+        //else{
+        //    console.log("NO Cue ", hasClue);
+        //}
+            
+   
 
         // Attach click event handlers to the buttons
         $("#button1").click(function() {
@@ -86,9 +138,20 @@
             $("#button1, #button2").prop("disabled", false);
         }
 
+        // Attach click event handler to close button inside the modal
+        $('.modal-footer .btn-secondary').click(function() {
+            $('#popupModal').modal('hide');
+        });
+
+        // Attach click event handler to handle modal close on backdrop click
+        $('#popupModal').on('hidden.bs.modal', function() {
+            // Clear the modal content when it's closed
+            $('#hasCue').html('');
+        });
+
         function handleButtonClick(buttonLabel) {
             // Disable buttons before submitting
-            disableButtons();
+            disableButtons();          
         
             // First AJAX call
             var requestData1 = {
@@ -104,11 +167,11 @@
                     //console.log(response);
                     // Handle the success response if needed
 
-                    // Enable buttons after 1.5 seconds
+                    // Enable buttons after 0.5 seconds
                     setTimeout(function() {
-                        //console.log("finish the 1.5 seconds delay?");
+                        //console.log("finish the 0.5 seconds delay?");
                         enableButtons();
-                    }, 1500); // 1500 milliseconds (1.5 seconds) delay
+                    }, 500); // 500 milliseconds (0.5 seconds) delay
 
 
                         //console.log("send next post message");
@@ -157,7 +220,7 @@
             // Update Feedback and Cue
             $('#text_question').html(data.question);
             $('#text_feedback').html(data.feedback);
-            $('#text_cue').html(data.cue);
+            //$('#text_cue').html(data.cue);
 
             // Update Trials and Block Counter
             $('#trials_counter').text(data.current_trial);
@@ -173,6 +236,15 @@
             // console.log("EEVA  = ", data.eva);
             // console.log("EEVB  = ", data.evb);
 
+            //triggers the popup
+            if (data.dynamic_text_Cue_Exists === "Present") {
+                $('#hasCue').html(data.cue);
+                $('#popupModal').modal('show');
+                //console.log("HAS Cue ", hasClue);
+            }
+            //else{
+            //    console.log("NO Cue ", hasClue);
+            //}
 
         }
 
@@ -188,5 +260,4 @@
         //console.log(" {{message5}}");
 
     </script>
-
 {% endblock %}

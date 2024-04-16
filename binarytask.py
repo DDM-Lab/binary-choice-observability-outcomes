@@ -376,10 +376,15 @@ def task(mturk_id=None):
                         else:
                             textEEVB = f"While you have selected option <b>B</b> <b>{len(lengthEEVB)}</b> times in the past 10 trials, and it has given you an average of <b>{eevB}</b> points."
 
-                        form.dynamic_text_Cue.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'>\
+                        
+                        """ form.dynamic_text_Cue.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'>\
                         <b>Relative Benefits:</b></p><p style='text-indent: 140px; text-align: justify;'>\
                         {textEEVA}</p>\
-                        <p style='text-indent: 140px; text-align: justify;'>{textEEVB}</p></div>"
+                        <p style='text-indent: 140px; text-align: justify;'>{textEEVB}</p></div>" """
+
+                        form.dynamic_text_Cue.data = f"<p style='text-align: justify;'>\
+                        {textEEVA}</p>\
+                        <p style='text-align: justify;'>{textEEVB}</p></div>"
 
                     else:
                         #print(f"Acc above threshold {acc_value}")
@@ -397,6 +402,7 @@ def task(mturk_id=None):
                 'question': form.question.data,
                 'feedback': form.dynamic_text_Feedback.data,
                 'cue': form.dynamic_text_Cue.data,
+                'dynamic_text_Cue_Exists': "Absent" if "TEST" in form.dynamic_text_Cue.data else "Present",
                 'message3': message1,
                 'message4': message2,
                 'eva':lengthEEVA,
@@ -409,7 +415,7 @@ def task(mturk_id=None):
             return jsonify(response_data) 
 
         return render_template('task.html', mturk_id=mturk_id, form=form, currentTrial=current_trial, currentBlock=block,
-                                    totalTrials=totalTrials, condition=condition, points=points)
+                                    totalTrials=totalTrials, condition=condition, points=points, dynamic_text_Cue_Exists= "Absent")
         """ return render_template('task.html', mturk_id=mturk_id, form=form, currentTrial=current_trial,
                                     totalTrials=totalTrials, condition=condition,
                                     general_ModelACC=general_ACC, personalized_ModelACC=personalized_ACC, 
