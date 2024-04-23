@@ -12,7 +12,7 @@ import uuid
 import time
 #import pandas as pd
 
-from app import user_details_model, user_data_model, ibl_data_model,dynamic_threshold_data_model, user_behavior_data_model, rmse_data_model
+from app import user_details_model, user_data_model, ibl_data_model,dynamic_threshold_data_model, user_behavior_data_model, rmse_data_model, trial_details_user
 
 
 #testing_bp = Blueprint('testing', __name__)
@@ -206,7 +206,7 @@ def task(mturk_id=None):
         if timeOFAttentionCheck == False:
             form.question.data = "Please pick one of the buttons below."
 
-
+        trial_details_user.update_data(mturkID=mturk_id, new_data={'Question':form.question.data})
  
         if request.method == 'POST' and request.json.get('test') == 2:
         #if request.method == 'POST' and form.validate_on_submit():
@@ -217,6 +217,7 @@ def task(mturk_id=None):
             button_side = 'Left' if button_clicked == button_names[0] else 'Right'
 
             form.question.data = "Please pick one of the buttons below."
+            trial_details_user.update_data(mturkID=mturk_id, new_data={'Question':form.question.data})
 
             if timeOFAttentionCheck == False:
 
@@ -244,7 +245,7 @@ def task(mturk_id=None):
                 else:
                     form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p><p> </p></div>"
 
-                
+                trial_details_user.update_data(mturkID=mturk_id, new_data={'Feedback':form.dynamic_text_Feedback.data})
                 
                 if block == 1:# we are in block 1 where no model is run regardless of the condition
                    participants_pool[mturk_id].runNO_Model(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
@@ -262,6 +263,7 @@ def task(mturk_id=None):
                         form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p></div>"
                     else:
                         form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p></div>"
+                    trial_details_user.update_data(mturkID=mturk_id, new_data={'Question':form.question.data})
                 elif trialModel + 1 == att2T and att2C is None and block == 2:
                     timeOFAttentionCheck=True
                     update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
@@ -270,13 +272,14 @@ def task(mturk_id=None):
                         form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p></div>"
                     else:
                         form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p></div>"
-
+                    trial_details_user.update_data(mturkID=mturk_id, new_data={'Question':form.question.data})
 
                 #### END Mesages to be shown in the next play ####
 
 
 
                 current_trial += 1
+                trial_details_user.update_data(mturkID=mturk_id, new_data={'CurrentTrial':current_trial})
 
                 if current_trial > totalTrials:
                     if block == 2:
@@ -307,7 +310,7 @@ def task(mturk_id=None):
                     form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
                 else:
                     form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p></div>"
-                
+                trial_details_user.update_data(mturkID=mturk_id, new_data={'Feedback':form.dynamic_text_Feedback.data})
             elif trialModel == att2T and timeOFAttentionCheck:
                 timeOFAttentionCheck=False
                 update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=False)
@@ -316,6 +319,7 @@ def task(mturk_id=None):
                     form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
                 else:
                     form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p></div>"
+                trial_details_user.update_data(mturkID=mturk_id, new_data={'Feedback':form.dynamic_text_Feedback.data})
 
                 if att1C != att1O and button_clicked != att2O:
                     participants_pool[mturk_id].save_all_data_to_files("excluded")
@@ -385,34 +389,46 @@ def task(mturk_id=None):
                         form.dynamic_text_Cue.data = f"<p style='text-align: justify;'>\
                         {textEEVA}</p>\
                         <p style='text-align: justify;'>{textEEVB}</p></div>"
+                        trial_details_user.update_data(mturkID=mturk_id, new_data={'Cue':form.dynamic_text_Cue.data})
 
                     else:
                         #print(f"Acc above threshold {acc_value}")
                         form.dynamic_text_Cue.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p><p>TEST</p><p>TEST</p></div>"
+                        trial_details_user.update_data(mturkID=mturk_id, new_data={'Cue':form.dynamic_text_Cue.data})
             else:
                 form.dynamic_text_Cue.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p><p>TEST</p><p>TEST</p></div>"
+                trial_details_user.update_data(mturkID=mturk_id, new_data={'Cue':form.dynamic_text_Cue.data})
             
             # Send JSON response with updated data
-            response_data = {
-                'mturk_id': mturk_id,
-                'current_block': block,
-                'current_trial': current_trial,
-                'totalTrials': totalTrials,
-                'points': points,
-                'question': form.question.data,
-                'feedback': form.dynamic_text_Feedback.data,
-                'cue': form.dynamic_text_Cue.data,
-                'dynamic_text_Cue_Exists': "Absent" if "TEST" in form.dynamic_text_Cue.data else "Present",
-                'message3': message1,
-                'message4': message2,
-                'eva':lengthEEVA,
-                'evb':lengthEEVB,
-                'bla':bla,
-                'blb':blb,
-                'redirect': False
-            }
+            try:
+                user_trial = trial_details_user.search_data(mturkID=mturk_id)
+                if user_trial is not None:
 
-            return jsonify(response_data) 
+                    response_data = {
+                        'mturk_id': mturk_id,
+                        'current_block': user_trial.get("CurrentBlock"),
+                        'current_trial': user_trial.get("CurrentTrial"),
+                        'totalTrials': totalTrials,
+                        'points': user_trial.get("Points"),
+                        'question': user_trial.get("Question"),
+                        'feedback': user_trial.get("Feedback"),
+                        'cue': user_trial.get("Cue"),
+                        'dynamic_text_Cue_Exists': "Absent" if "TEST" in user_trial.get("Cue") else "Present",
+                        'message3': message1,
+                        'message4': message2,
+                        'eva':lengthEEVA,
+                        'evb':lengthEEVB,
+                        'bla':bla,
+                        'blb':blb,
+                        'redirect': False
+                    }
+
+                    return jsonify(response_data) 
+                else:
+                    print(f"Task cant find user_trial data for mturkid -> {mturk_id}")
+            except Exception as e:
+                # Handle any exceptions that occur
+                print(f"Task cant find user_trial data for mturkid -> {mturk_id}", str(e))
 
         return render_template('task.html', mturk_id=mturk_id, form=form, currentTrial=current_trial, currentBlock=block,
                                     totalTrials=totalTrials, condition=condition, points=points, dynamic_text_Cue_Exists= "Absent")
@@ -534,6 +550,7 @@ def deleteUserData(mturk_id):
         user_behavior_data_model.delete_participant_data(mturk_id)
         dynamic_threshold_data_model.delete_participant_data(mturk_id)
         rmse_data_model.delete_participant_data(mturk_id)
+        trial_details_user.delete_participant_data(mturk_id)
     except Exception as e:
             print(f"Error while deleteUserData: {e} ->{mturk_id}")
 
@@ -704,6 +721,19 @@ def add_new_user_details(mturk_id, participant_id, ip_address, condition, button
 
         user_details_model.insert_data(mturkID=mturk_id, data=new_user)
 
+        new_user_trial = {
+            'ParticipantID':participant_id,
+            'CurrentBlock':block,
+            'CurrentTrial':trialModel,
+            'Points': points,
+            'Question':'',
+            'Feedback':'',
+            "Cue":''
+        }
+        
+        trial_details_user.insert_data(mturkID=mturk_id, data=new_user_trial)
+
+
         #print(f"New user details added successfully! ->{mturk_id}")
     except Exception as e:
         print(f"Error adding new user details: {str(e)} ->{mturk_id}")
@@ -749,6 +779,10 @@ def update_Block_Trial(mturk_id, condition):
 
         user_details_model.update_data(mturkID=mturk_id, new_data=update_data)
 
+        trial_data = {'CurrentBlock':2, 
+                      'CurrentTrial':1}
+        trial_details_user.update_data(mturkID=mturk_id, new_data=trial_data)
+
             #print(f"Updated current round, trial and points for {mturk_id}")
         #else:
         #    print(f"User with MturkID {mturk_id} not found.")
@@ -790,6 +824,16 @@ def get_user_details(mturk_id):
             att2_choice= user.get('Att2_choice')
             timeOFAttentionCheck = user.get('Time_att')
             points = user.get('Points')
+
+            trial_data = {
+                'CurrentBlock':block,
+                'CurrentTrial':trialModel,
+                'Points': points,
+                'Question':'',
+                'Feedback':'',
+                "Cue":''
+            }
+            trial_details_user.update_data(mturkID=mturk_id, new_data=trial_data)
 
             #return participant_id, ipaddress, condition, button_names, dynamicOutcome, trialModel, current_round, current_trial, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, timeOFAttentionCheck, points
             return participant_id, condition, button_names, dynamicOutcome, block, trialModel, att1_trial, att1_option, att1_choice, att2_trial, att2_option, att2_choice, timeOFAttentionCheck, points

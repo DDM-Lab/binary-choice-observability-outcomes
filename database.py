@@ -1,6 +1,30 @@
 import pandas as pd
 from datetime import datetime
 
+
+class TrialDetails_User:
+    def __init__(self):
+        self.trialDetails_data = {}
+
+    def insert_data(self, mturkID, data):
+        if mturkID not in self.trialDetails_data:
+            self.trialDetails_data[mturkID] = data
+
+
+    def update_data(self, mturkID, new_data):
+        if mturkID in self.trialDetails_data:
+            self.trialDetails_data[mturkID].update(new_data)
+
+    def search_data(self, mturkID):
+        return self.trialDetails_data.get(mturkID, None)
+    
+    def delete_participant_data(self, mturkID):
+        if mturkID in self.trialDetails_data:
+            self.trialDetails_data.pop(mturkID)
+            return True
+        else:
+            return False  # Participant data does not exist	
+
 class UserDetails_Model:
     def __init__(self):
         self.userDetails_data = {}
@@ -8,7 +32,9 @@ class UserDetails_Model:
     def insert_data(self, mturkID, data):
         if mturkID not in self.userDetails_data:
             # Adding a new item to the dictionary
-            data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+            #data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+            data['date'] = datetime.now().strftime("%m/%d/%Y")
+            data['time'] = datetime.now().strftime("%H:%M:%S.%f")
 
             self.userDetails_data[mturkID] = data
 
@@ -71,7 +97,9 @@ class UserData_Model:
             self.user_data[mturkID] = {}
         
         # Adding a new item to the dictionary
-        data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+        #data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+        data['date'] = datetime.now().strftime("%m/%d/%Y")
+        data['time'] = datetime.now().strftime("%H:%M:%S.%f")
 
         self.user_data[mturkID][block_trial] = data
 
@@ -177,7 +205,9 @@ class IBLdata_Model:
             self.ibl_data[mturkID] = {}
 
         # Adding a new item to the dictionary
-        data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+        #data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+        data['date'] = datetime.now().strftime("%m/%d/%Y")
+        data['time'] = datetime.now().strftime("%H:%M:%S.%f")
 
         self.ibl_data[mturkID][block_trial] = data
 
@@ -263,7 +293,9 @@ class UserBehavior_Model:
             self.UserBehavior_data[mturkID] = {}
         
         # Adding a new item to the dictionary
-        data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+        #data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+        data['date'] = datetime.now().strftime("%m/%d/%Y")
+        data['time'] = datetime.now().strftime("%H:%M:%S.%f")
 
         self.UserBehavior_data[mturkID][block] = data
 
@@ -315,7 +347,9 @@ class DynamicThreshold_Model:
             self.dynamicThreshold_data[mturkID] = {}
 
         # Adding a new item to the dictionary
-        data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+        #data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+        data['date'] = datetime.now().strftime("%m/%d/%Y")
+        data['time'] = datetime.now().strftime("%H:%M:%S.%f")
 
         self.dynamicThreshold_data[mturkID][block_trial] = data
 
@@ -370,7 +404,9 @@ class RMSE_Model:
             self.rmse_data[mturkID] = {}
         
         # Adding a new item to the dictionary
-        data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+        #data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+        data['date'] = datetime.now().strftime("%m/%d/%Y")
+        data['time'] = datetime.now().strftime("%H:%M:%S.%f")
 
         self.rmse_data[mturkID][decay_value] = data
 
