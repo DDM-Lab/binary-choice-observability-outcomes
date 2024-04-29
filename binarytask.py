@@ -14,6 +14,7 @@ import time
 
 from app import user_details_model, user_data_model, ibl_data_model,dynamic_threshold_data_model, user_behavior_data_model, rmse_data_model, trial_details_user
 
+import asyncio
 
 #testing_bp = Blueprint('testing', __name__)
 home_bp = Blueprint('home', __name__)
@@ -139,7 +140,7 @@ def home(mturk_id=None):
 
 @task_bp.route('/task/', defaults={'mturk_id': None}, methods=['GET', 'POST'])
 @task_bp.route('/task/<mturk_id>', methods=['GET', 'POST'])
-def task(mturk_id=None):
+async def task(mturk_id=None):
     global totalTrials#, button_names, user_id, agent, totalRounds
 
     
@@ -461,7 +462,7 @@ def personalize(mturk_id=None):
     return response
 
 @process_decays_bp.route('/process_decays/<mturk_id>', methods=['GET','POST'])
-def process_decays(mturk_id=None):
+async def process_decays(mturk_id=None):
     #print("process_decays")
 
     #mturk_id = request.args.get('mturk_id')
