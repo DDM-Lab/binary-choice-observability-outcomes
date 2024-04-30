@@ -108,12 +108,39 @@ class Fitting_IBL:
                 user_AltRate = None
 
 
+
+            #### BEGIN When doing tracing
+
             if self.choice != userChoice:
                 modelWasSyncUser = 0
                 self.agent.respond(outcome, userChoice)
             else:
                 modelWasSyncUser = 1
                 self.agent.respond(outcome)
+
+             #### END When doing tracing
+
+
+            
+            
+            
+            
+            
+            """ ## BEGIN when running without tracing
+
+            if self.choice != userChoice:
+                modelWasSyncUser = 0  
+            else:
+                modelWasSyncUser = 1
+            
+            self.agent.respond(userOutcomeStat if self.choice == 'A' else userOutcomeNonStat)
+
+             ## END when running without tracing """
+
+
+
+
+
 
             # Check Expected Value for each option and see if participant choosed the one with higer value or not
             ev_Static = (500*0.5) + (0*0.5)
@@ -168,7 +195,7 @@ class Fitting_IBL:
                 # Initialize a dictionary for each decay value
                 
                 for p in range(0,len(data)):
-                    trial = int(data[p][0])
+                    trial = int(data[p].iloc[0])
                     
                     if trial == 1:## start a new trial for a new participant
                     
@@ -178,9 +205,9 @@ class Fitting_IBL:
                     
                         self.initializeAgent(decay=d_value)
 
-                    userChoice = data[p][1]
-                    userOutcomeStat = data[p][2]
-                    userOutcomeNonStat = data[p][3]
+                    userChoice = data[p].iloc[1]
+                    userOutcomeStat = data[p].iloc[2]
+                    userOutcomeNonStat = data[p].iloc[3]
 
                     
 
@@ -199,49 +226,53 @@ class Fitting_IBL:
         except Exception as e:
             print(f"Error retrieving runFiting: {e} ->{self.mturkID}")
         
-        best_decay_value = self.calculateRMSE(decay_data)
+        best_decay_value = self.calculateFittingMetric(decay_data)
         return best_decay_value
 
-    def calculateRMSE(self, decay_data):
+    def calculateFittingMetric(self, decay_data):
 
-        min_rmse = 2 ## starts with a big value that will never be experienced
+        max_syncRate = -1 ## starts with a negative value that will never be experienced
         best_decay_value = None
 
         try:
             for data in decay_data:
                 # Extract decay value
                 
-                decay_value = data[0][1]  # Assuming decay is constant for each file
+                decay_value = data[0].iloc[1]  # Assuming decay is constant for each file
                 
                 # Extract the relevant columns: user_max_rate = 8 and model_max_rate = 10
-                user_ACC = self.CalculateACC([row[8] for row in data])
-                model_ACC = self.CalculateACC([row[10] for row in data])
+                #user_ACC = self.CalculateACC([row[8] for row in data])
+                #model_ACC = self.CalculateACC([row[10] for row in data])
+
+                model_user_SyncRate  = [row[11] for row in data]
+                SyncRate = sum(model_user_SyncRate) / len(model_user_SyncRate)
                 
                 # Calculate MSE for each decay
-                mse = self.mean_squared_error(user_ACC, model_ACC)
-                rmse = math.sqrt(mse)
+                #mse = self.mean_squared_error(user_ACC, model_ACC)
+                #rmse = math.sqrt(mse)
                 
-                new_RMSE_data = {
+                new_MaxSyncRate_data = {
                     'decay_value':decay_value,
-                    'MSE':mse, 
-                    'RMSE':rmse,
-                    'ACC_User': user_ACC,
-                    'ACC_Model': model_ACC
+                    'SyncRate': SyncRate
+                    ##'MSE':mse, 
+                    ##'RMSE':rmse,
+                    ##'ACC_User': user_ACC,
+                    ##'ACC_Model': model_ACC
                 }
 
-                rmse_data_model.insert_data(mturkID=self.mturkID, decay_value=decay_value, data=new_RMSE_data)
+                rmse_data_model.insert_data(mturkID=self.mturkID, decay_value=decay_value, data=new_MaxSyncRate_data)
                 
                 
                 # Update minimum RMSE and corresponding decay value if a new minimum is found
-                if rmse <= min_rmse:
-                    min_rmse = rmse
+                if SyncRate >= max_syncRate:
+                    max_syncRate = SyncRate
                     best_decay_value = decay_value
         except Exception as e:
             print(f"Error retrieving calculateRMSE: {e} ->{self.mturkID}")
         
         return best_decay_value
     
-    def mean_squared_error(self, y_true, y_pred):
+"""     def mean_squared_error(self, y_true, y_pred):
         try:    
             # Calculate the squared differences between true and predicted values
             squared_diff = (y_true - y_pred)**2
@@ -255,4 +286,4 @@ class Fitting_IBL:
         
     def CalculateACC(self, data):
        acc =  sum(data) / len(data)
-       return acc
+       return acc """

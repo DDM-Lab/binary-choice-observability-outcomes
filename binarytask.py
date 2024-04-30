@@ -477,8 +477,12 @@ async def process_decays(mturk_id=None):
     else:
         ## run the fitting
         ## get the lowest RMSE pair with higher decay
-        bestDecay = fitting_pool[mturk_id].runFiting(userDecisions)
-        print(f"Best Decay ={bestDecay} ->{mturk_id}")
+        ######bestDecay = fitting_pool[mturk_id].runFiting(userDecisions)
+        ######print(f"Best Decay ={bestDecay} ->{mturk_id}")
+        loop = asyncio.get_event_loop()
+        bestDecay = await loop.run_in_executor(None, fitting_pool[mturk_id].runFiting, userDecisions)
+        print(f"Best Decay = {bestDecay} -> {mturk_id}")
+
 
     
     user_id, condition, nonStationaryPos = getuserID_Condition_NonStaPos(mturk_id)

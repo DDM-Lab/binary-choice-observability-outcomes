@@ -63,14 +63,14 @@ class UserDetails_Model:
             try:
                 # Convert user_data to a list of dictionaries containing only rounds information for a specific mturkID
                 data_list = [self.userDetails_data[mturkID]]
-                print(data_list)
+                #print(data_list)
                 # Create a DataFrame from the list of dictionaries
                 df = pd.DataFrame.from_dict(data_list)
                 
                 # Add a new column 'MturkID' containing the value from mturkID
                 df['MturkID'] = mturkID
 
-                print(df)
+                #print(df)
 
                 # Write DataFrame to CSV
                 df.to_csv(csv_filename, index=False)
@@ -173,7 +173,7 @@ class UserData_Model:
 
                 #nameColumns = ['Block','Trial','UserChoice','StatOutcome']
                 df = pd.DataFrame.from_dict(user_records, orient='index')
-                print(df)
+                #print(df)
                 
                 # Add participanID and , condition columns to the DataFrame
                 df['participanID'] = participant_ID
@@ -261,7 +261,7 @@ class IBLdata_Model:
             try:
                 user_records = self.ibl_data[mturkID]
                 df = pd.DataFrame.from_dict(user_records, orient='index')
-                print(df)
+                #print(df)
                 
                 # Add participanID and , condition columns to the DataFrame
                 df['participanID'] = participant_ID
@@ -315,7 +315,7 @@ class UserBehavior_Model:
             try:
                 user_records = self.UserBehavior_data[mturkID]
                 df = pd.DataFrame.from_dict(user_records, orient='index')
-                print(df)
+                #print(df)
                 
                 # Add participanID and , condition columns to the DataFrame
                 df['participanID'] = participant_ID
@@ -372,7 +372,7 @@ class DynamicThreshold_Model:
             try:
                 user_records = self.dynamicThreshold_data[mturkID]
                 df = pd.DataFrame.from_dict(user_records, orient='index')
-                print(df)
+                #print(df)
                 
                 # Add participanID and , condition columns to the DataFrame
                 df['participanID'] = participant_ID
@@ -428,7 +428,7 @@ class RMSE_Model:
 
                 
                 df = pd.DataFrame.from_dict(user_records, orient='index')
-                print(df)
+                #print(df)
                 
                 # Add participanID and , condition columns to the DataFrame
                 df['participanID'] = participant_ID
