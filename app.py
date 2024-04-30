@@ -1,6 +1,6 @@
 from flask import Flask, Response
 from flask_session import Session
-from database import UserDetails_Model, UserData_Model, IBLdata_Model,UserBehavior_Model,DynamicThreshold_Model, RMSE_Model, TrialDetails_User
+from database import UserDetails_Model, UserData_Model, IBLdata_Model,UserBehavior_Model,DynamicThreshold_Model, FittingMetric_Model, TrialDetails_User
 
 import os
 
@@ -11,7 +11,7 @@ user_data_model = UserData_Model()
 ibl_data_model = IBLdata_Model()
 user_behavior_data_model = UserBehavior_Model()
 dynamic_threshold_data_model = DynamicThreshold_Model()
-rmse_data_model = RMSE_Model()
+fitting_data_model = FittingMetric_Model()
 trial_details_user = TrialDetails_User()
 
 def create_app():

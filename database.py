@@ -395,20 +395,20 @@ class DynamicThreshold_Model:
         else:
             return False  # Participant data does not exist
         	
-class RMSE_Model:
+class FittingMetric_Model:
     def __init__(self):
-        self.rmse_data = {}
+        self.fittingMetric_data = {}
 
     def insert_data(self, mturkID, decay_value, data):
-        if mturkID not in self.rmse_data:
-            self.rmse_data[mturkID] = {}
+        if mturkID not in self.fittingMetric_data:
+            self.fittingMetric_data[mturkID] = {}
         
         # Adding a new item to the dictionary
         #data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
         data['date'] = datetime.now().strftime("%m/%d/%Y")
         data['time'] = datetime.now().strftime("%H:%M:%S.%f")
 
-        self.rmse_data[mturkID][decay_value] = data
+        self.fittingMetric_data[mturkID][decay_value] = data
 
     #def update_data(self, mturkID, new_data):
     #    if mturkID in self.rmse_data:
@@ -418,13 +418,13 @@ class RMSE_Model:
     #        return False  # User does not exist
 
     def search_data(self, mturkID):
-        return self.rmse_data.get(mturkID, None)
+        return self.fittingMetric_data.get(mturkID, None)
 		
 
     def save_Data_CSV(self, mturkID, csv_filename, participant_ID, condition):
-        if mturkID in self.rmse_data:
+        if mturkID in self.fittingMetric_data:
             try:
-                user_records = self.rmse_data[mturkID]
+                user_records = self.fittingMetric_data[mturkID]
 
                 
                 df = pd.DataFrame.from_dict(user_records, orient='index')
@@ -445,8 +445,8 @@ class RMSE_Model:
     
 
     def delete_participant_data(self, mturkID):
-        if mturkID in self.rmse_data:
-            self.rmse_data.pop(mturkID)
+        if mturkID in self.fittingMetric_data:
+            self.fittingMetric_data.pop(mturkID)
             return True
         else:
             return False  # Participant data does not exist

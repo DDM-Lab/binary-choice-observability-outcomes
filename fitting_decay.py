@@ -5,7 +5,7 @@ import random
 from pyibl import Agent
 from pprint import pp
 import math
-from app import rmse_data_model
+from app import fitting_data_model
 
 NOISE = False
 DEFAULT_UTILITY = 30   
@@ -22,7 +22,9 @@ class Fitting_IBL:
         self.TRIALS = totalTrials
         
 
-    def initializeAgent(self, decay):
+    def initializeAgent(self, decay, hasTracing):
+        
+        self.hasTracing = hasTracing
         
         self.decay = decay
 
@@ -108,34 +110,28 @@ class Fitting_IBL:
                 user_AltRate = None
 
 
+            if  self.hasTracing:
+                #### BEGIN When doing tracing
 
-            #### BEGIN When doing tracing
+                if self.choice != userChoice:
+                    modelWasSyncUser = 0
+                    self.agent.respond(outcome, userChoice)
+                else:
+                    modelWasSyncUser = 1
+                    self.agent.respond(outcome)
 
-            if self.choice != userChoice:
-                modelWasSyncUser = 0
-                self.agent.respond(outcome, userChoice)
+                #### END When doing tracing
             else:
-                modelWasSyncUser = 1
-                self.agent.respond(outcome)
+                ## BEGIN when running without tracing
 
-             #### END When doing tracing
+                if self.choice != userChoice:
+                    modelWasSyncUser = 0  
+                else:
+                    modelWasSyncUser = 1
+                
+                self.agent.respond(userOutcomeStat if self.choice == 'A' else userOutcomeNonStat)
 
-
-            
-            
-            
-            
-            
-            """ ## BEGIN when running without tracing
-
-            if self.choice != userChoice:
-                modelWasSyncUser = 0  
-            else:
-                modelWasSyncUser = 1
-            
-            self.agent.respond(userOutcomeStat if self.choice == 'A' else userOutcomeNonStat)
-
-             ## END when running without tracing """
+                ## END when running without tracing
 
 
 
@@ -176,7 +172,7 @@ class Fitting_IBL:
         else:
             return "FAILED"
     
-    def runFiting(self, data):
+    def runFiting(self, data, hasTracing):
         #trials = 100
 
         #for p in range(0,len(data)):
@@ -195,7 +191,7 @@ class Fitting_IBL:
                 # Initialize a dictionary for each decay value
                 
                 for p in range(0,len(data)):
-                    trial = int(data[p].iloc[0])
+                    trial = int(data[p][0])
                     
                     if trial == 1:## start a new trial for a new participant
                     
@@ -203,11 +199,11 @@ class Fitting_IBL:
 
                         participantData = [[] for _ in range(self.TRIALS)]
                     
-                        self.initializeAgent(decay=d_value)
+                        self.initializeAgent(decay=d_value, hasTracing=hasTracing)
 
-                    userChoice = data[p].iloc[1]
-                    userOutcomeStat = data[p].iloc[2]
-                    userOutcomeNonStat = data[p].iloc[3]
+                    userChoice = data[p][1]
+                    userOutcomeStat = data[p][2]
+                    userOutcomeNonStat = data[p][3]
 
                     
 
@@ -226,10 +222,10 @@ class Fitting_IBL:
         except Exception as e:
             print(f"Error retrieving runFiting: {e} ->{self.mturkID}")
         
-        best_decay_value = self.calculateFittingMetric(decay_data)
+        best_decay_value = self.calculateFittingMetric(decay_data, hasTracing)
         return best_decay_value
 
-    def calculateFittingMetric(self, decay_data):
+    def calculateFittingMetric(self, decay_data, hastracing):
 
         max_syncRate = -1 ## starts with a negative value that will never be experienced
         best_decay_value = None
@@ -238,7 +234,7 @@ class Fitting_IBL:
             for data in decay_data:
                 # Extract decay value
                 
-                decay_value = data[0].iloc[1]  # Assuming decay is constant for each file
+                decay_value = data[0][1]  # Assuming decay is constant for each file
                 
                 # Extract the relevant columns: user_max_rate = 8 and model_max_rate = 10
                 #user_ACC = self.CalculateACC([row[8] for row in data])
@@ -253,14 +249,15 @@ class Fitting_IBL:
                 
                 new_MaxSyncRate_data = {
                     'decay_value':decay_value,
-                    'SyncRate': SyncRate
+                    'SyncRate': SyncRate,
+                    'tracing': hastracing
                     ##'MSE':mse, 
                     ##'RMSE':rmse,
                     ##'ACC_User': user_ACC,
                     ##'ACC_Model': model_ACC
                 }
 
-                rmse_data_model.insert_data(mturkID=self.mturkID, decay_value=decay_value, data=new_MaxSyncRate_data)
+                fitting_data_model.insert_data(mturkID=self.mturkID, decay_value=decay_value, data=new_MaxSyncRate_data)
                 
                 
                 # Update minimum RMSE and corresponding decay value if a new minimum is found
@@ -270,6 +267,14 @@ class Fitting_IBL:
         except Exception as e:
             print(f"Error retrieving calculateRMSE: {e} ->{self.mturkID}")
         
+        parent_folder = "Maria-binary-choice-Exp2"
+        os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
+        parent_folder_condition = os.path.join(parent_folder, self.condition, 'Fitting_Metric')
+        
+        os.makedirs(parent_folder_condition, exist_ok=True)
+        
+        fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/{self.userID}_fitting_data.csv",participant_ID=self.userID, condition=self.condition)
+
         return best_decay_value
     
 """     def mean_squared_error(self, y_true, y_pred):

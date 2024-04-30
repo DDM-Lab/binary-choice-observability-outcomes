@@ -8,7 +8,7 @@ from pprint import pp
 import sys
 
 
-from app import user_details_model, user_data_model, ibl_data_model,dynamic_threshold_data_model, rmse_data_model, user_behavior_data_model
+from app import user_details_model, user_data_model, ibl_data_model,dynamic_threshold_data_model, fitting_data_model, user_behavior_data_model
 
 
 
@@ -288,7 +288,8 @@ class IBL_Model:
                 'ModelAcc_Sync_STD':None,
                 'ModelAcc_Max_STD':None,
                 'BL_A':BL_A,
-                'BL_B':BL_B
+                'BL_B':BL_B,
+                'Decay_Value':self.agent.decay
             }
 
             ibl_data_model.insert_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', data=new_element)
@@ -559,7 +560,7 @@ class IBL_Model:
 
 
 
-            data_folders = ["User_Details", "User_Data", "IBL_Data", "User_Behavior", "Dynamic_Threshold", "RMSE_Model"]
+            data_folders = ["User_Details", "User_Data", "IBL_Data", "User_Behavior", "Dynamic_Threshold", "Fitting_Metric"]
 
             for folder in data_folders:
                 folder_path = os.path.join(parent_folder_condition, folder)
@@ -575,7 +576,7 @@ class IBL_Model:
                 ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/IBL_Data/{participantID}_ibl_data.csv",participant_ID=participantID, condition=self.condition)
                 user_behavior_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/User_Behavior/{participantID}_user_behavior_data.csv",participant_ID=participantID, condition=self.condition)
                 dynamic_threshold_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/Dynamic_Threshold/{participantID}_threshold_data.csv",participant_ID=participantID, condition=self.condition)
-                rmse_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/RMSE_Model/{participantID}_rmse_data.csv",participant_ID=participantID, condition=self.condition)
+                #fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/Fitting_Metric/{participantID}_fitting_data.csv",participant_ID=participantID, condition=self.condition)
 
                 print(f"\nAll data saved to CSV files for {self.mturkID}")
             else:

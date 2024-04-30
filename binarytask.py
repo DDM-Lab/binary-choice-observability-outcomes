@@ -12,7 +12,7 @@ import uuid
 import time
 #import pandas as pd
 
-from app import user_details_model, user_data_model, ibl_data_model,dynamic_threshold_data_model, user_behavior_data_model, rmse_data_model, trial_details_user
+from app import user_details_model, user_data_model, ibl_data_model,dynamic_threshold_data_model, user_behavior_data_model, fitting_data_model, trial_details_user
 
 #import asyncio
 
@@ -481,16 +481,25 @@ def process_decays(mturk_id=None):
         ## get the lowest RMSE pair with higher decay
         #bestDecay = fitting_pool[mturk_id].runFiting(userDecisions)
 
-        result_queue = Queue()
-        bestDecayProcess = Process(target=runFiting, args=(mturk_id, userDecisions, result_queue))
-        bestDecayProcess.start()
-        # Wait for the process to finish
-        bestDecayProcess.join()
+        try:
+            tracingPresent = False
+            result_queue = Queue()
+            bestDecayProcess = Process(target=runFiting, args=(mturk_id, userDecisions, result_queue, fitting_pool, tracingPresent))
+            bestDecayProcess.start()
+            # Wait for the process to finish
+            bestDecayProcess.join()
 
-        # Retrieve the result from the queue
-        bestDecay = result_queue.get()
+            # Retrieve the result from the queue
+            bestDecay = result_queue.get()
 
-        print(f"Best Decay ={bestDecay} ->{mturk_id}")
+
+        except Exception as e:
+            print(f"Error processing Best Decay setting decay to DEFAULT ->{mturk_id}")
+            bestDecay = 0.500
+        finally:
+            print(f"Best Decay ={bestDecay} ->{mturk_id}")
+
+
         """ loop = asyncio.get_event_loop()
         bestDecay = await loop.run_in_executor(None, fitting_pool[mturk_id].runFiting, userDecisions)
         print(f"Best Decay = {bestDecay} -> {mturk_id}")
@@ -512,9 +521,9 @@ def process_decays(mturk_id=None):
 
 
 
-def runFiting(mturk_id, userDecisions, result_queue):
+def runFiting(mturk_id, userDecisions, result_queue, fitting_pool, tracing):
     try:
-        res = fitting_pool[mturk_id].runFiting(userDecisions)
+        res = fitting_pool[mturk_id].runFiting(userDecisions, tracing)
         result_queue.put(res)  # Put the result into the queue
     except Exception as e:
         print(f"Error retrieving runFiting: {e}  -> {mturk_id}")
@@ -575,7 +584,7 @@ def deleteUserData(mturk_id):
         ibl_data_model.delete_participant_data(mturk_id)
         user_behavior_data_model.delete_participant_data(mturk_id)
         dynamic_threshold_data_model.delete_participant_data(mturk_id)
-        rmse_data_model.delete_participant_data(mturk_id)
+        fitting_data_model.delete_participant_data(mturk_id)
         trial_details_user.delete_participant_data(mturk_id)
     except Exception as e:
             print(f"Error while deleteUserData: {e} ->{mturk_id}")
