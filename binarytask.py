@@ -14,7 +14,9 @@ import time
 
 from app import user_details_model, user_data_model, ibl_data_model,dynamic_threshold_data_model, user_behavior_data_model, rmse_data_model, trial_details_user
 
-import asyncio
+#import asyncio
+
+from multiprocessing import Process, Queue
 
 #testing_bp = Blueprint('testing', __name__)
 home_bp = Blueprint('home', __name__)
@@ -140,7 +142,7 @@ def home(mturk_id=None):
 
 @task_bp.route('/task/', defaults={'mturk_id': None}, methods=['GET', 'POST'])
 @task_bp.route('/task/<mturk_id>', methods=['GET', 'POST'])
-async def task(mturk_id=None):
+def task(mturk_id=None):
     global totalTrials#, button_names, user_id, agent, totalRounds
 
     
@@ -462,7 +464,7 @@ def personalize(mturk_id=None):
     return response
 
 @process_decays_bp.route('/process_decays/<mturk_id>', methods=['GET','POST'])
-async def process_decays(mturk_id=None):
+def process_decays(mturk_id=None):
     #print("process_decays")
 
     #mturk_id = request.args.get('mturk_id')
@@ -477,12 +479,22 @@ async def process_decays(mturk_id=None):
     else:
         ## run the fitting
         ## get the lowest RMSE pair with higher decay
-        ######bestDecay = fitting_pool[mturk_id].runFiting(userDecisions)
-        ######print(f"Best Decay ={bestDecay} ->{mturk_id}")
-        loop = asyncio.get_event_loop()
+        #bestDecay = fitting_pool[mturk_id].runFiting(userDecisions)
+
+        result_queue = Queue()
+        bestDecayProcess = Process(target=runFiting, args=(mturk_id, userDecisions, result_queue))
+        bestDecayProcess.start()
+        # Wait for the process to finish
+        bestDecayProcess.join()
+
+        # Retrieve the result from the queue
+        bestDecay = result_queue.get()
+
+        print(f"Best Decay ={bestDecay} ->{mturk_id}")
+        """ loop = asyncio.get_event_loop()
         bestDecay = await loop.run_in_executor(None, fitting_pool[mturk_id].runFiting, userDecisions)
         print(f"Best Decay = {bestDecay} -> {mturk_id}")
-
+ """
 
     
     user_id, condition, nonStationaryPos = getuserID_Condition_NonStaPos(mturk_id)
@@ -497,6 +509,15 @@ async def process_decays(mturk_id=None):
 
     return "Processing complete!"
 
+
+
+
+def runFiting(mturk_id, userDecisions, result_queue):
+    try:
+        res = fitting_pool[mturk_id].runFiting(userDecisions)
+        result_queue.put(res)  # Put the result into the queue
+    except Exception as e:
+        print(f"Error retrieving runFiting: {e}  -> {mturk_id}")
 
 #@thank_you_bp.route('/thank_you/<mturk_id>', methods=['GET'])
 @thank_you_bp.route('/thank_you/<mturk_id>')
