@@ -373,3 +373,6 @@ if __name__ == "__main__":
 
         fit = Fitting_IBL(mturkID=mturk, userID=participant,totalTrials=100,condition=user_condition, nonStationaryPos=user_NonStatPos)
         fit.runFiting(participantDecisions, tracing)
+
+        ## Delete all the data for the mturkID participant
+        fitting_data_model.delete_participant_data(mturk)
