@@ -275,7 +275,10 @@ class Fitting_IBL:
         
         os.makedirs(parent_folder_condition, exist_ok=True)
         
-        fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/{self.userID}_fitting_data.csv",participant_ID=self.userID, condition=self.condition)
+        if hastracing:
+            fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/fitting_data_Tracing_Dec.csv",participant_ID=self.userID, condition=self.condition)
+        else:
+            fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/fitting_data_NoTracing_Dec.csv",participant_ID=self.userID, condition=self.condition)
 
         return best_decay_value
     
@@ -315,12 +318,18 @@ class FittingMetric_Model:
                 df = pd.DataFrame.from_dict(user_records, orient='index')
                 #print(df)
                 
-                # Add participanID and , condition columns to the DataFrame
-                df['participanID'] = participant_ID
-                df['Conditon'] = condition
+                # Add participantID and , condition columns to the DataFrame
+                df['participantID'] = participant_ID
+                df['Condition'] = condition
                 
                 # Write DataFrame to CSV
-                df.to_csv(csv_filename, index=False)
+                # Check if the file exists
+                if os.path.isfile(csv_filename):
+                    # Append data to existing file without writing the header
+                    df.to_csv(csv_filename, index=False, mode='a', header=False)
+                else:
+                    # Write data to new file with header
+                    df.to_csv(csv_filename, index=False)
                 return True
             except Exception as e:
                 print(f"An error occurred saving RMSE_Model to CSV: {e} ->{mturkID}")
@@ -341,10 +350,12 @@ if __name__ == "__main__":
 
     fitting_data_model = FittingMetric_Model()
 
-    userDecisions = "UPIBL_DCI_NPD_IC_FP_User_Data.csv"
+    #userDecisions = "UPIBL_DCI_NPD_IC_FP_User_Data.csv"
+    userDecisions = "UPIBL_DCD_NPD_IC_FP_User_Data.csv"
     all_data = pd.read_csv(os.path.join(DATA_FILE, userDecisions))
 
-    userDetails = "UPIBL_DCI_NPD_IC_FP_User_Details.csv"
+    #userDetails = "UPIBL_DCI_NPD_IC_FP_User_Details.csv"
+    userDetails = "UPIBL_DCD_NPD_IC_FP_User_Details.csv"
     userDetails_data = pd.read_csv(os.path.join(DATA_FILE, userDetails))
 
     listParticipants = all_data['participantID'].unique()
