@@ -10,6 +10,5 @@ Maria-binary-choice-Exp2/
 venv/
 .*
 
-Data/
-
+/Data
 
