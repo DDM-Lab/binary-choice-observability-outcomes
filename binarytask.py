@@ -40,6 +40,8 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 participants_pool ={}
 fitting_pool = {}
 
+result_queue = {}
+
 
 
 @home_bp.route('/', defaults={'mturk_id': None}, methods=['GET', 'POST'])
@@ -94,7 +96,7 @@ def home(mturk_id=None):
                     fitting_pool[mturk_id] = Fitting_IBL(mturkID=mturk_id, userID=user_id,totalTrials=TRIALS,condition=condition,
                                                         nonStationaryPos=nonStationaryPos)
                     
-
+                    result_queue[mturk_id] = Queue()
                     # Set user_id cookie with session data
                     response = make_response(redirect(url_for('task.task',mturk_id=mturk_id)))
                     response.set_cookie('user_id', expires=expiration_time, httponly=True)
@@ -290,7 +292,7 @@ def task(mturk_id=None):
                         print(f"=== Trials are over === ->{mturk_id}")
                         
                         if mturk_id in participants_pool:
-                            del participants_pool[mturk_id]
+                            participants_pool.pop(mturk_id)
                         else:
                             print(f"mturk_id= {mturk_id} not found in participants_pool")
 
@@ -482,22 +484,23 @@ def process_decays(mturk_id=None):
         #bestDecay = fitting_pool[mturk_id].runFiting(userDecisions)
 
         try:
-            tracingPresent = False
-            result_queue = Queue()
-            bestDecayProcess = Process(target=runFiting, args=(mturk_id, userDecisions, result_queue, fitting_pool, tracingPresent))
+            tracingPresent = True
+            result_queue[mturk_id] = Queue()
+            bestDecayProcess = Process(target=runFiting, args=(mturk_id, userDecisions, result_queue[mturk_id], fitting_pool, tracingPresent))
             bestDecayProcess.start()
             # Wait for the process to finish
             bestDecayProcess.join()
 
             # Retrieve the result from the queue
-            bestDecay = result_queue.get()
+            bestDecay = result_queue[mturk_id].get()
 
 
         except Exception as e:
             print(f"Error processing Best Decay setting decay to DEFAULT ->{mturk_id}")
-            bestDecay = 0.500
+            bestDecay = 0.5000
         finally:
             print(f"Best Decay ={bestDecay} ->{mturk_id}")
+            
 
 
         """ loop = asyncio.get_event_loop()
@@ -586,6 +589,9 @@ def deleteUserData(mturk_id):
         dynamic_threshold_data_model.delete_participant_data(mturk_id)
         fitting_data_model.delete_participant_data(mturk_id)
         trial_details_user.delete_participant_data(mturk_id)
+
+        result_queue.pop(mturk_id)
+        fitting_pool.pop(mturk_id)
     except Exception as e:
             print(f"Error while deleteUserData: {e} ->{mturk_id}")
 
