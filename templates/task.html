@@ -172,12 +172,12 @@
                 url: "/task/" + mturkId,
                 data: requestData1,
                 success: function(response) {
-                    console.log('response = '+ response+ ' with id= ' + mturkId + ' time ' + getCurrentTime());
+                    //console.log('response = '+ response+ ' with id= ' + mturkId + ' time ' + getCurrentTime());
                     // Handle the success response if needed
 
                     // Enable buttons after 0.5 seconds
                     setTimeout(function() {
-                        console.log("finish the 0.5 seconds delay?"+ getCurrentTime());
+                        //console.log("finish the 0.5 seconds delay?"+ getCurrentTime());
                         enableButtons();
                     }, 500); // 500 milliseconds (0.5 seconds) delay
                     
@@ -195,7 +195,7 @@
                         data: JSON.stringify(requestData2),
                         contentType: 'application/json',  // Specify content type for JSON data
                         success: function(response) {
-                            console.log(response);
+                            //console.log(response);
                             // Handle the success response for the second call
                             
                             // Check if the server indicates a redirect
