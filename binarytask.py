@@ -117,8 +117,9 @@ def home(mturk_id=None):
                                             'IBLTD_DCIDCI_FP', 
                                             'IBLTD_DCDDCI_FP']   """
                     
-                    available_conditions = ['IBLTP_DCIDCI_FP']  # List of available conditions ## PERSONALIZED
+                    #available_conditions = ['IBLTP_DCIDCI_FP']  # List of available conditions ## PERSONALIZED
                     #available_conditions = ['IBLTD_DCIDCI_FP']  # List of available conditions ## DEFAULT
+                    available_conditions = ['All_DCIDCI_FP']  # List of available conditions ## RECOMMENDATION ALL THE TIME
 
                     condition = choose_balanced_condition(available_conditions)
 
@@ -252,7 +253,7 @@ def task(mturk_id=None):
 
                 trial_details_user.update_data(mturkID=mturk_id, new_data={'Feedback':form.dynamic_text_Feedback.data})
                 
-                if block == 1:# we are in block 1 where no model is run regardless of the condition
+                if block == 1 or (block == 2 and "All_" in condition ):# we are in block 1 where no model is run regardless of the condition or in block 2 with no model and the recommendation is present all the time after trial 10
                    participants_pool[mturk_id].runNO_Model(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
                 else:
                     ## we are in block 2 and the IBL model either is tracing the user in a personalized way or with default decay
@@ -454,7 +455,7 @@ def personalize(mturk_id=None):
 
     print(f"In personalize received the condition {condition} ->{mturk_id}")
 
-    if "IBLTD_" in condition:
+    if "IBLTD_" in condition or "All_" in condition:
         proceed = True
     else:
         proceed = False
@@ -476,8 +477,10 @@ def process_decays(mturk_id=None):
     userDecisions = getUserDecisionsBlock1(mturk_id)
 
     if proceed == 'true':
+
         bestDecay = 0.5
         print(f"Default Decay ={bestDecay} ->{mturk_id}")
+
     else:
         ## run the fitting
         ## get the lowest RMSE pair with higher decay
@@ -515,8 +518,10 @@ def process_decays(mturk_id=None):
     # initialize the IBL model for the participant with the new decay
     participants_pool[mturk_id] = IBL_Model(mturkID=mturk_id, userID=user_id, totalTrials=TRIALS, block=2, trial=1, condition=condition,
                                                         nonStationaryPos=nonStationaryPos, outcome_risky_high=outcome_risky_high, decayValue=bestDecay)
-    # prepopulate the IBL model
-    participants_pool[mturk_id].prepopulateAgent(userDecisions)
+    
+    if "All_" not in condition:
+        # prepopulate the IBL model
+        participants_pool[mturk_id].prepopulateAgent(userDecisions)
     
 
     return "Processing complete!"

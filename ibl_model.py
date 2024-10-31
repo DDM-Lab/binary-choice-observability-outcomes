@@ -216,6 +216,12 @@ class IBL_Model:
             if userACC != None:
                 self.updateUserData(userACC, userSTD)
 
+                ## When the user is in a condition that needs to receive recommendation all the time after trial 10 in Block 2
+                if self.block == 2 and 'All_' in self.condition:
+                    self.saveUserModelThreshold(userACC, userACC)
+
+
+
             self.trial += 1
             self.update_trial_RiskyOutcome_for_mturkID()
 
@@ -225,7 +231,10 @@ class IBL_Model:
                 user_max_choice = self.getUserMaxChoices()
                 user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
                 self.saveBehavior(user_Behavior)
-                #self.save_all_data_to_files("")
+
+                
+                if self.block == 2 and 'All_' in self.condition:
+                    self.save_all_data_to_files("")
             
 
     def getExperienceExpectedValue(self):
@@ -530,7 +539,7 @@ class IBL_Model:
     def save_all_data_to_files(self, excluded):
         try:
          
-            parent_folder = "Maria-binary-choice-Exp2"
+            parent_folder = "Maria-binary-choice-Exp2-Int-AllTime"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":
@@ -542,7 +551,7 @@ class IBL_Model:
 
 
 
-            if self.block == 2:
+            if self.block == 2 and 'All_' not in self.condition:
                 parent_folder_blendedValues = os.path.join(parent_folder, "BlendedValues")
                 os.makedirs(parent_folder_blendedValues, exist_ok=True)
 
