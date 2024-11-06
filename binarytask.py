@@ -119,7 +119,11 @@ def home(mturk_id=None):
                     
                     #available_conditions = ['IBLTP_DCIDCI_FP']  # List of available conditions ## PERSONALIZED
                     #available_conditions = ['IBLTD_DCIDCI_FP']  # List of available conditions ## DEFAULT
-                    available_conditions = ['All_DCIDCD_FP']  # List of available conditions ## RECOMMENDATION ALL THE TIME
+                    
+                    #available_conditions = ['All_DCIDCI_FP']  # List of available conditions ## RECOMMENDATION ALL THE TIME
+                    #available_conditions = ['All_DCIDCD_FP']
+                    available_conditions = ['All_DCDDCD_FP']
+                    #available_conditions = ['All_DCDDCI_FP']
 
                     condition = choose_balanced_condition(available_conditions)
 

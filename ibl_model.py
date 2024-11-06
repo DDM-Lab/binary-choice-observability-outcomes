@@ -229,6 +229,7 @@ class IBL_Model:
 
             if self.trial > self.TRIALS:
                 user_max_choice = self.getUserMaxChoices()
+
                 user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
                 self.saveBehavior(user_Behavior)
 
@@ -450,7 +451,8 @@ class IBL_Model:
         user_max_choices = []
         unique_trial_user_max_choices = {}
         
-        user_max_choices_values = user_data_model.search_data_block(mturkID=self.mturkID, block_trial=None)
+        #user_max_choices_values = user_data_model.search_data_block(mturkID=self.mturkID, block_trial=None)
+        user_max_choices_values = user_data_model.get_data_by_block(mturkID=self.mturkID, block_value=self.block)
 
         if user_max_choices_values is not None:
             for trial_block, data in user_max_choices_values.items():

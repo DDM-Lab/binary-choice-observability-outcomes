@@ -116,6 +116,15 @@ class UserData_Model:
         else:
             return self.user_data.get(mturkID, None)
         
+    def get_data_by_block(self, mturkID, block_value):
+        # Retrieve all trials for the given participant
+        user_data = self.user_data.get(mturkID, {})
+        
+        # Filter data to include only those entries where 'Block' matches block_value
+        filtered_data = {trial: data for trial, data in user_data.items() if data['Block'] == block_value}
+        
+        return filtered_data
+        
     def search_by_participantID(self, participantID):
         for mturkID in self.user_data:
             for block_trial, data in self.user_data[mturkID].items():
