@@ -205,9 +205,9 @@ class IBL_Model:
             self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate, user_AltRate, eev_a, eev_b)
 
 
-            if '_DCD' in self.condition:
+            if '_DCD' in self.condition or (self.block == 2 and 'DCD_' in self.condition):
                 self.outcome_risky_high -= 10
-            elif '_DCI' in self.condition:
+            elif '_DCI' in self.condition or (self.block == 2 and 'DCI_' in self.condition):
                 self.outcome_risky_high += 10
 
             modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
@@ -216,6 +216,12 @@ class IBL_Model:
             if userACC != None:
                 self.updateUserData(userACC, userSTD)
 
+                ## When the user is in a condition that needs to receive recommendation all the time after trial 10 in Block 2
+                if self.block == 2 and 'All_' in self.condition:
+                    self.saveUserModelThreshold(userACC, userACC)
+
+
+
             self.trial += 1
             self.update_trial_RiskyOutcome_for_mturkID()
 
@@ -223,9 +229,13 @@ class IBL_Model:
 
             if self.trial > self.TRIALS:
                 user_max_choice = self.getUserMaxChoices()
+
                 user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
                 self.saveBehavior(user_Behavior)
-                #self.save_all_data_to_files("")
+
+                
+                if self.block == 2 and 'All_' in self.condition:
+                    self.save_all_data_to_files("")
             
 
     def getExperienceExpectedValue(self):
@@ -441,7 +451,8 @@ class IBL_Model:
         user_max_choices = []
         unique_trial_user_max_choices = {}
         
-        user_max_choices_values = user_data_model.search_data_block(mturkID=self.mturkID, block_trial=None)
+        #user_max_choices_values = user_data_model.search_data_block(mturkID=self.mturkID, block_trial=None)
+        user_max_choices_values = user_data_model.get_data_by_block(mturkID=self.mturkID, block_value=self.block)
 
         if user_max_choices_values is not None:
             for trial_block, data in user_max_choices_values.items():
@@ -530,7 +541,7 @@ class IBL_Model:
     def save_all_data_to_files(self, excluded):
         try:
          
-            parent_folder = "Maria-binary-choice-Exp2"
+            parent_folder = "Maria-binary-choice-Exp2-Int-AllTime"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":
@@ -542,7 +553,7 @@ class IBL_Model:
 
 
 
-            if self.block == 2:
+            if self.block == 2 and 'All_' not in self.condition:
                 parent_folder_blendedValues = os.path.join(parent_folder, "BlendedValues")
                 os.makedirs(parent_folder_blendedValues, exist_ok=True)
 
