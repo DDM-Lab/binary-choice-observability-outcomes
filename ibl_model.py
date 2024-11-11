@@ -205,9 +205,9 @@ class IBL_Model:
             self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate, user_AltRate, eev_a, eev_b)
 
 
-            if '_DCD' in self.condition or (self.block == 2 and 'DCD_' in self.condition):
+            if (self.block == 1 and '_DCD' in self.condition) or (self.block == 2 and 'DCD_' in self.condition):
                 self.outcome_risky_high -= 10
-            elif '_DCI' in self.condition or (self.block == 2 and 'DCI_' in self.condition):
+            elif (self.block == 1 and '_DCI' in self.condition) or (self.block == 2 and 'DCI_' in self.condition):
                 self.outcome_risky_high += 10
 
             modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
