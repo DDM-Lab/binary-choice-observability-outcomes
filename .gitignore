@@ -11,6 +11,6 @@ Maria-binary-choice-Exp2-Int-AllTime/
 venv/
 .*
 
-/Data
+Data/
 
 
