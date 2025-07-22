@@ -205,9 +205,9 @@ class IBL_Model:
             self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate, user_AltRate, eev_a, eev_b)
 
 
-            if '_DCD' in self.condition:
+            if 'DCD' in self.condition:
                 self.outcome_risky_high -= 10
-            elif '_DCI' in self.condition:
+            elif 'DCI' in self.condition:
                 self.outcome_risky_high += 10
 
             modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
@@ -225,7 +225,10 @@ class IBL_Model:
                 user_max_choice = self.getUserMaxChoices()
                 user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
                 self.saveBehavior(user_Behavior)
-                #self.save_all_data_to_files("")
+                
+                
+                
+                self.save_all_data_to_files("")
             
 
     def getExperienceExpectedValue(self):
