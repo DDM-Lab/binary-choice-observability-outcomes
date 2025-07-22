@@ -117,7 +117,7 @@ def home(mturk_id=None):
                                             'IBLTD_DCIDCI_FP', 
                                             'IBLTD_DCDDCI_FP']   """
                     
-                    available_conditions = ['IBLTP_DCIDCI_FP']  # List of available conditions ## PERSONALIZED
+                    #available_conditions = ['IBLTP_DCIDCI_FP']  # List of available conditions ## PERSONALIZED
                     #available_conditions = ['IBLTD_DCIDCI_FP']  # List of available conditions ## DEFAULT
 
                     """ available_conditions = ['DCI_FR',  
@@ -278,7 +278,7 @@ def task(mturk_id=None):
                     else:
                         form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p></div>"
                     trial_details_user.update_data(mturkID=mturk_id, new_data={'Question':form.question.data})
-                elif trialModel + 1 == att2T and att2C is None and block == 2:
+                elif trialModel + 1 == att2T and att2C is None and block == 1:
                     timeOFAttentionCheck=True
                     update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
                     form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att2O}</b>.</span>"
