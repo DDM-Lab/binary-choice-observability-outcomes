@@ -106,7 +106,8 @@ def home(mturk_id=None):
                                             'DCI_FR', 
                                             'DCD_FR', ]
                     #available_conditions = ['DCI_FR']  # List of available conditions ## REGRET
-                    condition = choose_balanced_condition(available_conditions)
+                    #condition = choose_balanced_condition(available_conditions)
+                    condition = 'DCI_FR'
                    
                     if condition is None:
                         print(f"No suitable condition found. ->{mturk_id}")
