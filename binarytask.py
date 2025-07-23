@@ -42,21 +42,18 @@ fitting_pool = {}
 
 result_queue = {}
 
-
-
 @home_bp.route('/', defaults={'mturk_id': None}, methods=['GET', 'POST'])
 @home_bp.route('/<mturk_id>', methods=['GET', 'POST'])
 @home_bp.route('/home/<mturk_id>', methods=['GET', 'POST'])
 def home(mturk_id=None):
 
     if mturk_id:
-
         try:
             #existing_user = user_details_model.search_data(mturk_id)
             existing_user = search_UserExist(mturk_id)
             if existing_user is None:
                 random.shuffle(button_names)
-                form = ButtonFormHome(mturk_id=mturk_id)
+                form = ButtonFormHome(mturk_id=mturk_id) #show start task
                 # Calculate the expiration time (50 minutes from now)
                 expiration_time = datetime.utcnow() + timedelta(minutes=50)
 
@@ -74,7 +71,6 @@ def home(mturk_id=None):
                     nonStationaryPos = 'Left' if button_names[0] == 'B' else 'Right'
                     block = 1
                     trialModel = 1                
-                    
                     outcome_risky_high = 10 if 'DCI' in condition else 1000
 
                     att1_trial = random.randrange(11,40)
@@ -100,55 +96,28 @@ def home(mturk_id=None):
                     # Set user_id cookie with session data
                     response = make_response(redirect(url_for('task.task',mturk_id=mturk_id)))
                     response.set_cookie('user_id', expires=expiration_time, httponly=True)
-
-                    return response
+                    return response # create a user 
+                
                 else:
-                    """ available_conditions = ['IBLTP_DCIDCI_FP', 
-                                            'IBLTP_DCIDCD_FP', 
-                                            'IBLTP_DCDDCD_FP', 
-                                            'IBLTP_DCDDCI_FP',
-                                            'IBLTD_DCIDCI_FP', 
-                                            'IBLTD_DCIDCD_FP', 
-                                            'IBLTD_DCDDCD_FP', 
-                                            'IBLTD_DCDDCI_FP']  # List of available conditions """
-                    
-                    """ available_conditions = ['IBLTP_DCIDCI_FP',  
-                                            'IBLTP_DCDDCI_FP',
-                                            'IBLTD_DCIDCI_FP', 
-                                            'IBLTD_DCDDCI_FP']   """
-                    
-                    #available_conditions = ['IBLTP_DCIDCI_FP']  # List of available conditions ## PERSONALIZED
-                    #available_conditions = ['IBLTD_DCIDCI_FP']  # List of available conditions ## DEFAULT
-
-                    """ available_conditions = ['DCI_FR',  
-                                            'DCD_FR',
-
+                    available_conditions = ['DCI_FP', 
+                                            'DCD_FP', 
                                             'DCI_FF', 
-                                            'DCI_FF',
-                                            
-                                            DCI_FP,
-                                            DCI_FP]   """
-                    
-
-                    available_conditions = ['DCI_FR']  # List of available conditions ## REGRET
-
+                                            'DCD_FF',
+                                            'DCI_FR', 
+                                            'DCD_FR', ]
+                    #available_conditions = ['DCI_FR']  # List of available conditions ## REGRET
                     condition = choose_balanced_condition(available_conditions)
-
-                    #session[f"{mturk_id}_condition"] = condition
-                    #condition = session.get(f"{mturk_id}_condition", None)
-
-
+                   
                     if condition is None:
                         print(f"No suitable condition found. ->{mturk_id}")
                     else:
                         print(f"Chosen condition: {condition} ->{mturk_id}")
-            
             else:
                 return render_template('user_exists.html')
+            
         except Exception as e:
             # Handle any exceptions that might occur during the search_data call
             print("An error occurred in if mturk_id: ", e)
-
     else:
         return render_template('no_mturk.html')
     
@@ -156,23 +125,13 @@ def home(mturk_id=None):
 
 @task_bp.route('/task/', defaults={'mturk_id': None}, methods=['GET', 'POST'])
 @task_bp.route('/task/<mturk_id>', methods=['GET', 'POST'])
+
 def task(mturk_id=None):
     global totalTrials#, button_names, user_id, agent, totalRounds
-
-    
-
     if mturk_id:
-        
-        #general_ACC = "-"
-        #personalized_ACC = "-"
-        #message0 = "-"
         message1 = "-"
         message2  = "-"
         message3  = "-"
-        #message5 = "-"
-        #blendedV_A= "-"
-        #blendedV_B= "-"
-        #model_C = "-"
         bla = []
         blb = []
 
@@ -184,29 +143,18 @@ def task(mturk_id=None):
 
             button_label = request.form.get('buttonLabel')
             test_data = request.form.get('test')
-
-            # Now you can use the 'button_label' and 'test_data' variables as needed
-            #print('Button Label:', button_label)
-            #print('Test Data:', test_data)
-
-            #print(form)
             return 'Processing complete!'
-        
-
+    
         user_id, condition, button_names, dynamicOutcome, block, trialModel, att1T, att1O, att1C, att2T, att2O, att2C, timeOFAttentionCheck, points = get_user_details(mturk_id)
 
-
         if user_id is not None:
-
             acc_value = []
             userOutcome = None
             notuserChoice = None
             notuserOutcome = None
             current_trial = trialModel
-
                 
         form = ButtonFormTask(mturk_id=mturk_id)
-        
         form.button1.label.text = button_names[0]
         form.button2.label.text = button_names[1]
               
@@ -216,7 +164,9 @@ def task(mturk_id=None):
   
             if '_FF' in condition:
                 form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p></div>"
-            else:## partial feedback and regret feedback
+            elif '_FR' in condition:
+                form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p></div>"
+            elif '_FP' in condition:## partial feedback and regret feedback
                 form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p></div>"
 
         if timeOFAttentionCheck == False:
@@ -235,7 +185,6 @@ def task(mturk_id=None):
             trial_details_user.update_data(mturkID=mturk_id, new_data={'Question':form.question.data})
 
             if timeOFAttentionCheck == False:
-
                 probStat = round(random.random(), 3)
                 probNonStat = round(random.random(), 3)
 
@@ -252,30 +201,36 @@ def task(mturk_id=None):
                 # since is on the last call of the model that all the data is recorded into files
                 update_points(mturk_id, points)
 
-                
+                #Make changes, because I have three conditions, change one by one 
                 if "_FF" in condition:
-                    form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p>\
-                <p style='text-indent: 140px; text-align: justify;'>The choice you didn't pick was: <b>{notuserChoice}</b> and its outcome was: <b>{notuserOutcome}</b></p></div>"
-                else:
-                    form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>Your choice was: <b>{button_clicked}</b> and the outcome of your choice was: <b>{userOutcome}</b></p><p> </p></div>"
+                    form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>You chose <b>{button_clicked}</b> and earned <b>{userOutcome}</b></p>\
+                <p style='text-indent: 140px; text-align: justify;'> If you had chosen <b>{notuserChoice}</b> you would have earned <b>{notuserOutcome}</b></p></div>"
+                elif '_FR' in condition:
+                    regret_diff = notuserOutcome - userOutcome
+                    if regret_diff > 0:
+                        form.dynamic_text_Feedback.data = f"<div class='text-box'>\
+                        <p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p>\
+                        <p style='text-indent: 140px;'>You chose <b>{button_clicked}</b> and earned <b>{userOutcome}</b></p>\
+                        <p style='text-indent: 140px;'>If you had chosen <b>{notuserChoice}</b>, you would have earned <b>{regret_diff} more</b></p>\
+                         </div>"
+                    else:
+                         form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>You chose <b>{button_clicked}</b> and earned <b>{userOutcome}</b></p><p> </p></div>"
+                elif '_FP' in condition:
+                    form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>You chose <b>{button_clicked}</b> and earned <b>{userOutcome}</b></p><p> </p></div>"
 
                 trial_details_user.update_data(mturkID=mturk_id, new_data={'Feedback':form.dynamic_text_Feedback.data})
-                
-                #if block == 1:# we are in block 1 where no model is run regardless of the condition
                 participants_pool[mturk_id].runNO_Model(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
-                #else:
-                    ## we are in block 2 and the IBL model either is tracing the user in a personalized way or with default decay
-                    #bla, blb = participants_pool[mturk_id].runModel(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
                 
                 #### Mesages to be shown in the next play ####
-
                 if trialModel + 1 == att1T and att1C is None and block == 1:
                     timeOFAttentionCheck=True
                     update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=True)
                     form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att1O}</b>.</span>"
                     if '_FF' in condition:
                         form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p></div>"
-                    else:
+                    elif '_FR' in condition:
+                        form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p></div>"
+                    elif '_FP' in condition:## partial feedback and regret feedback
                         form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p></div>"
                     trial_details_user.update_data(mturkID=mturk_id, new_data={'Question':form.question.data})
                 elif trialModel + 1 == att2T and att2C is None and block == 1:
@@ -284,20 +239,17 @@ def task(mturk_id=None):
                     form.question.data = f"<span style='color: red;'>This is an attention check question, please select option <b>{att2O}</b>.</span>"
                     if '_FF' in condition:
                         form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p></div>"
-                    else:
+                    elif '_FR' in condition:
+                        form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p></div>"
+                    elif '_FP' in condition:## partial feedback and regret feedback
                         form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p></div>"
                     trial_details_user.update_data(mturkID=mturk_id, new_data={'Question':form.question.data})
-
                 #### END Mesages to be shown in the next play ####
-
-
 
                 current_trial += 1
                 trial_details_user.update_data(mturkID=mturk_id, new_data={'CurrentTrial':current_trial})
 
-                if current_trial > totalTrials:
-                    #if block == 2:
-                        
+                if current_trial > totalTrials:   
                     print(f"=== Trials are over === ->{mturk_id}")
                         
                     if mturk_id in participants_pool:
@@ -307,30 +259,27 @@ def task(mturk_id=None):
 
                     return jsonify({'redirect': True, 'redirect_url': url_for('thank_you.thank_you', mturk_id=mturk_id)})
 
-                    #else:
-                        #print(f"=== Preparing Block 2 === ->{mturk_id}")
-
-                        #return jsonify({'redirect': True, 'redirect_url': url_for('personalize.personalize', mturk_id=mturk_id)})
-                        #return response """
-
-
             elif trialModel == att1T and timeOFAttentionCheck:
                 timeOFAttentionCheck=False
                 update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=False)
                 update_attentionCheck(mturk_id, 1, button_clicked)
                 if '_FF' in condition:
-                    form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
-                else:
-                    form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p></div>"
+                    form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p></div>"
+                elif '_FR' in condition:
+                    form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p></div>"
+                elif '_FP' in condition:## partial feedback and regret feedback
+                    form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p></div>"
                 trial_details_user.update_data(mturkID=mturk_id, new_data={'Feedback':form.dynamic_text_Feedback.data})
             elif trialModel == att2T and timeOFAttentionCheck:
                 timeOFAttentionCheck=False
                 update_TimeAttentionCheck(mturk_id=mturk_id, timeOFAttentionCheck=False)
                 update_attentionCheck(mturk_id, 2, button_clicked)
                 if '_FF' in condition:
-                    form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p></div>"
-                else:
-                    form.dynamic_text_Feedback.data = f"<div class='text-box-empty'><p>&nbsp;</p><p>&nbsp;</p></div>"
+                    form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p></div>"
+                elif '_FR' in condition:
+                    form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p></div>"
+                elif '_FP' in condition:## partial feedback and regret feedback
+                    form.dynamic_text_Feedback.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p></div>"
                 trial_details_user.update_data(mturkID=mturk_id, new_data={'Feedback':form.dynamic_text_Feedback.data})
 
                 if att1C != att1O and button_clicked != att2O:
@@ -343,8 +292,7 @@ def task(mturk_id=None):
 
                     
                     return jsonify({'redirect': True, 'redirect_url': url_for('attention_failed.attention_check_failed', mturk_id=mturk_id)})
-                    """ response = make_response(redirect(url_for('attention_failed.attention_check_failed', mturk_id=mturk_id)))
-                    return response """
+
             
                 
                 ## When showing the attention check the current trial hasnt got yet information, so the last 10 elements dont include it
@@ -368,50 +316,6 @@ def task(mturk_id=None):
 
             print(f"EEVA = {eevA}, and EEVB = {eevB} ->{mturk_id}")
 
-            # if trialModel >= 10 and timeOFAttentionCheck == False:
-
-            #     if eevA is not None or eevB is not None:
-            #         """ if 'NUPIBL_' in condition:## get the model accuracy for maximization of choices
-            #             acc_value = general_ACC
-            #         else:## get the model accuracy for syncronizing with the user choices
-            #             acc_value = personalized_ACC """
-
-            #         if dynamicThreshold:
-            #             """ if (trialModel == att1T and att1C is None) or (trialModel == att2T and att2C is None):
-            #                 print(f"Accuracy for {mturk_id}, Trial {trialModel-1}: {acc_value}")
-            #             else:
-            #                 print(f"Accuracy for {mturk_id}, Trial {trialModel}: {acc_value}") """
-
-            #             if eevA is None:
-            #                 textEEVA = "You have <b>not</b> selected option <b>A</b> in the past 10 trials.<p>&nbsp;</p>"
-            #             else:
-            #                 textEEVA = f"You have selected option <b>A</b> <b>{len(lengthEEVA)}</b> times in the past 10 trials, and it has given you an average of <b>{eevA}</b> points."
-                            
-            #             if eevB is None:
-            #                 textEEVB = "While you have <b>not</b> selected option <b>B</b> in the past 10 trials.<p>&nbsp;</p>"
-            #             else:
-            #                 textEEVB = f"While you have selected option <b>B</b> <b>{len(lengthEEVB)}</b> times in the past 10 trials, and it has given you an average of <b>{eevB}</b> points."
-
-                        
-            #             """ form.dynamic_text_Cue.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'>\
-            #             <b>Relative Benefits:</b></p><p style='text-indent: 140px; text-align: justify;'>\
-            #             {textEEVA}</p>\
-            #             <p style='text-indent: 140px; text-align: justify;'>{textEEVB}</p></div>" """
-
-            #             form.dynamic_text_Cue.data = f"<p style='text-align: justify;'>\
-            #             {textEEVA}</p>\
-            #             <p style='text-align: justify;'>{textEEVB}</p></div>"
-            #             trial_details_user.update_data(mturkID=mturk_id, new_data={'Cue':form.dynamic_text_Cue.data})
-
-            #         else:
-            #             #print(f"Acc above threshold {acc_value}")
-            #             form.dynamic_text_Cue.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p><p>TEST</p><p>TEST</p></div>"
-            #             trial_details_user.update_data(mturkID=mturk_id, new_data={'Cue':form.dynamic_text_Cue.data})
-            # else:
-            #     form.dynamic_text_Cue.data = "<div class='text-box-empty'><p>TEST</p><p>TEST</p><p>TEST</p><p>TEST</p><p>TEST</p></div>"
-            #     trial_details_user.update_data(mturkID=mturk_id, new_data={'Cue':form.dynamic_text_Cue.data})
-            
-            # Send JSON response with updated data
             try:
                 user_trial = trial_details_user.search_data(mturkID=mturk_id)
                 if user_trial is not None:
@@ -443,12 +347,7 @@ def task(mturk_id=None):
                 print(f"Task cant find user_trial data for mturkid -> {mturk_id}", str(e))
 
         return render_template('task.html', mturk_id=mturk_id, form=form, currentTrial=current_trial, currentBlock=block,
-                                    totalTrials=totalTrials, condition=condition, points=points, dynamic_text_Cue_Exists= "Absent")
-        """ return render_template('task.html', mturk_id=mturk_id, form=form, currentTrial=current_trial,
-                                    totalTrials=totalTrials, condition=condition,
-                                    general_ModelACC=general_ACC, personalized_ModelACC=personalized_ACC, 
-                                    points=points, blA=blendedV_A, blB=blendedV_B, modelC=model_C, message3=message1, message4=message2, message5 = message3)
- """        
+                                    totalTrials=totalTrials, condition=condition, points=points, dynamic_text_Cue_Exists= "Absent")     
     else:
         return render_template('no_mturk.html')
 
@@ -474,9 +373,6 @@ def personalize(mturk_id=None):
 
 @process_decays_bp.route('/process_decays/<mturk_id>', methods=['GET','POST'])
 def process_decays(mturk_id=None):
-    #print("process_decays")
-
-    #mturk_id = request.args.get('mturk_id')
     proceed = request.args.get('proceed')
 
     ## get an array with the trial and user decision from Block 1
@@ -507,13 +403,6 @@ def process_decays(mturk_id=None):
             bestDecay = 0.5000
         finally:
             print(f"Best Decay ={bestDecay} ->{mturk_id}")
-            
-
-
-        """ loop = asyncio.get_event_loop()
-        bestDecay = await loop.run_in_executor(None, fitting_pool[mturk_id].runFiting, userDecisions)
-        print(f"Best Decay = {bestDecay} -> {mturk_id}")
- """
 
     
     user_id, condition, nonStationaryPos = getuserID_Condition_NonStaPos(mturk_id)
@@ -527,9 +416,6 @@ def process_decays(mturk_id=None):
     
 
     return "Processing complete!"
-
-
-
 
 def runFiting(mturk_id, userDecisions, result_queue, fitting_pool, tracing):
     try:
@@ -576,16 +462,6 @@ def attention_check_failed(mturk_id=None):
 
 
 ################################
-
-
-
-
-
-
-
-
-
-
 def deleteUserData(mturk_id):
     ## Delete all the data for the mturkID participant
     try:
@@ -790,7 +666,6 @@ def add_new_user_details(mturk_id, participant_id, ip_address, condition, button
 def choose_balanced_condition(available_conditions):
     # Get the counts of distinct conditions
     # Create a dictionary to store the counts of conditions in the database
-
     condition_counts = user_details_model.get_distinct_conditions_counts()
     #condition_counts = {condition: count for condition, count in distinct_conditions_counts}
 
