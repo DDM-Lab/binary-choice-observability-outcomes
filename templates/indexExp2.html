@@ -11,12 +11,12 @@
             After you select one of the buttons you will receive information about the choice you made, and the outcome that you obtained from your choice. 
             
             {% if '_FF' in condition %}
-            Additionally, you will receive information about the option you didn’t choose and what its outcome would have been if you had chosen it.
+            <b>Additionally</b> you will receive information about the option <b>you didn't choose</b> and what its outcome would have been <b>if you had chosen it</b>.
             {% endif %}
 
             {% if '_FR' in condition %}
-            Additionally, you may receive information if your choice was <b>worse</b> than the other option, including <b>how much more you could have earned</b> by choosing that option.    
-            {% endif %}
+            <b>Additionally</b>, you <b>may</b> receive information if your choice was <b>worse than</b> the other option, including <b>how much more you could have earned</b> by choosing that option.   
+            {% endif %} 
             
             The outcome of each choice can be a value in the range of <b>0 to 1000</b> points.
 
