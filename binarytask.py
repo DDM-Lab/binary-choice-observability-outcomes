@@ -204,17 +204,20 @@ def task(mturk_id=None):
                 #Make changes, because I have three conditions, change one by one 
                 if "_FF" in condition:
                     form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>You chose <b>{button_clicked}</b> and earned <b>{userOutcome}</b></p>\
-                <p style='text-indent: 140px; text-align: justify;'> If you had chosen <b>{notuserChoice}</b> you would have earned <b>{notuserOutcome}</b></p></div>"
+                <p style='text-indent: 140px; text-align: left;'> If you had chosen <b>{notuserChoice}</b> you would have earned <b>{notuserOutcome}</b></p></div>"
+                
                 elif '_FR' in condition:
                     regret_diff = notuserOutcome - userOutcome
-                    if regret_diff > 0:
-                        form.dynamic_text_Feedback.data = f"<div class='text-box'>\
-                        <p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p>\
-                        <p style='text-indent: 140px;'>You chose <b>{button_clicked}</b> and earned <b>{userOutcome}</b></p>\
-                        <p style='text-indent: 140px;'>If you had chosen <b>{notuserChoice}</b>, you would have earned <b>{regret_diff} more</b></p>\
-                         </div>"
+                    if regret_diff > 0: #
+                        form.dynamic_text_Feedback.data = f"""
+                            <div class='text-box'>
+                            <p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p>
+                            <p style='text-align: left; text-indent: 140px;'>You chose <b>{button_clicked}</b> and earned <b>{userOutcome}</b></p>
+                            <p style='text-align: left; text-indent: 140px;'>If you had chosen <b>{notuserChoice}</b>, you would have earned <b>{regret_diff} more</b></p>
+                            </div>
+                    """
                     else:
-                         form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>You chose <b>{button_clicked}</b> and earned <b>{userOutcome}</b></p><p> </p></div>"
+                        form.dynamic_text_Feedback.data = form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>You chose <b>{button_clicked}</b> and earned <b>{userOutcome}</b></p><p> </p></div>"
                 elif '_FP' in condition:
                     form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>You chose <b>{button_clicked}</b> and earned <b>{userOutcome}</b></p><p> </p></div>"
 
