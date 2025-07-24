@@ -202,6 +202,9 @@ def task(mturk_id=None):
                 # since is on the last call of the model that all the data is recorded into files
                 update_points(mturk_id, points)
 
+
+                '''
+
                 #Make changes, because I have three conditions, change one by one 
                 if "_FF" in condition:
                     form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>You chose <b>{button_clicked}</b> and earned <b>{userOutcome}</b></p>\
@@ -221,7 +224,37 @@ def task(mturk_id=None):
                         form.dynamic_text_Feedback.data = form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>You chose <b>{button_clicked}</b> and earned <b>{userOutcome}</b></p><p> </p></div>"
                 elif '_FP' in condition:
                     form.dynamic_text_Feedback.data = f"<div class='text-box'><p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p><p style='text-indent: 140px; text-align: justify;'>You chose <b>{button_clicked}</b> and earned <b>{userOutcome}</b></p><p> </p></div>"
+                '''
 
+                # Step 1: Build shared first two lines
+                feedback_title = "<p style='text-align: left; text-indent: 80px;'><b>Feedback:</b></p>"
+                feedback_main = f"<p style='text-indent: 140px; text-align: justify;'>You chose <b>{button_clicked}</b> and earned <b>{userOutcome}</b></p>"
+
+                # Step 2: Set the third line depending on condition
+                if "_FF" in condition:
+                    feedback_extra = f"<p style='text-indent: 140px; text-align: left;'>If you had chosen <b>{notuserChoice}</b> you would have earned <b>{notuserOutcome}</b></p>"
+
+                elif "_FR" in condition:
+                    regret_diff = notuserOutcome - userOutcome
+                    if regret_diff > 0:
+                        feedback_extra = f"<p style='text-indent: 140px; text-align: left;'>If you had chosen <b>{notuserChoice}</b>, you would have earned <b>{regret_diff} more</b></p>"
+                    else:
+                        feedback_extra = "<p style='text-indent: 140px;'>&nbsp;</p>"  # blank line for consistent box height
+
+                elif "_FP" in condition:
+                    feedback_extra = "<p style='text-indent: 140px;'>&nbsp;</p>"  # blank line for consistent box height
+
+                else:
+                    feedback_extra = "<p style='text-indent: 140px;'>&nbsp;</p>"  # default fallback
+
+                # Step 3: Combine everything into final HTML block
+                form.dynamic_text_Feedback.data = f"""
+                    <div class='text-box'>
+                    {feedback_title}
+                    {feedback_main}
+                    {feedback_extra}
+                    </div>
+"""
                 trial_details_user.update_data(mturkID=mturk_id, new_data={'Feedback':form.dynamic_text_Feedback.data})
                 participants_pool[mturk_id].runNO_Model(button_clicked, outcomeStat, outcomeNonStat, probStat, probNonStat)
                 
