@@ -7,9 +7,10 @@ GameData/
 Maria-binary-choice/
 Maria-binary-choice-Exp2/
 Maria-binary-choice-Exp2-Int-AllTime/
-.venv/
-venv/
+
+myenv/
 .*
 
-Data/
+/Data
+
 
