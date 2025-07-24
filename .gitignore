@@ -9,6 +9,7 @@ Maria-binary-choice-Exp2/
 Maria-binary-choice-Exp2-Int-AllTime/
 
 myenv/
+venv/
 .*
 
 /Data
