@@ -533,7 +533,7 @@ class IBL_Model:
     def save_all_data_to_files(self, excluded):
         try:
          
-            parent_folder = "Maria-binary-choice-Exp2"
+            parent_folder = "Selena-binary-choice-Regret"
             os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
 
             if excluded == "excluded":
