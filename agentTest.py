@@ -50,21 +50,61 @@ class IBL_Model:
 
         self.lastChoiceUser = "-"
 
-        """ self.BV_A_next = None
-        self.BV_B_next = None """
+        if "_DCI" in self.condition:
+            self.agent.populate('A', 125)
+            self.agent.populate('B', 125)
+        else:## Decreasing Condition DCD
+            self.agent.populate('A', 625)
+            self.agent.populate('B', 625)
     
-    # def prepopulateAgent(self, userDecisions):
-    #     for decision in userDecisions:
-    #         trial = decision[0]
-    #         userdecision = decision[1]
-    #         outcomedecision = decision[2] if userdecision == 'A' else decision[3]
-    #         self.agent.populate(userdecision, outcomedecision)
+
 
     def runModel(self, userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat):
 
         #self.agent.trace = True
         
         if self.trial <= self.TRIALS:
+
+            if self.trial == -1:
+                experiencedChoicesInc = ['A', 'B']
+                experiencedChoicesDec = ['B', 'A']
+
+                print("")
+                print("<<<< Model Experiences LOW outcomes >>>>")
+
+                for i in range(2):
+
+                    if self.nonStationaryPos == "Right":
+                        #self.choice = self.agent.choose(['A', 'B'])
+                        self.choice, blended_choice = self.agent.choose(['A', 'B'], True)
+                        if "_DCI" in self.condition:
+                            self.agent.respond(0, experiencedChoicesInc[i])
+                        else:
+                            self.agent.respond(0, experiencedChoicesDec[i])
+
+                    else:  # B is in the left side
+                        #self.choice = self.agent.choose(['B', 'A'])
+                        self.choice, blended_choice = self.agent.choose(['B', 'A'], True)
+                        if "_DCI" in self.condition:
+                            self.agent.respond(0, experiencedChoicesInc[i])
+                        else:
+                            self.agent.respond(0, experiencedChoicesDec[i])
+                    
+
+                    for details in blended_choice:
+                        op = details['choice']
+                        if op == 'A':
+                            blend_A = round(details['blended_value'], 3)
+                        else:
+                            blend_B = round(details['blended_value'], 3)
+
+                    print("<<<< Model Choice:", self.choice, " Reinforced Instance:", experiencedChoicesInc[i], "With 0 outcome.")
+                    print("<<<< Blended Value A:", blend_A)
+                    print("<<<< Blended Value B:", blend_B)
+
+
+                    self.trial += 1
+
             if userChoice == 'A':
                 outcome = userOutcomeStat
                 self.experiencedEV_A[self.trial] = userOutcomeStat
@@ -101,13 +141,21 @@ class IBL_Model:
                 modelWasSyncUser = 0
                 if self.tracing:
                     self.agent.respond(outcome, userChoice)
+                    experiencedInstance = userChoice
             else:
                 modelWasSyncUser = 1
                 if self.tracing:
                     self.agent.respond(outcome)
+                    experiencedInstance = userChoice
 
             if not self.tracing:
-                self.agent.respond(outcome)
+                experiencedInstance = self.choiceModel
+                if self.choiceModel == 'A':
+                    self.agent.respond(userOutcomeStat)
+                    outcome = userOutcomeStat
+                else:
+                    self.agent.respond(userOutcomeNonStat)
+                    outcome = userOutcomeNonStat
 
 
             # Check Expected Value for each option and see if participant choosed the one with higer value or not
@@ -124,33 +172,24 @@ class IBL_Model:
                 user_max_rate = 1 if userChoice == 'B' else 0
                 model_max_rate = 1 if self.choiceModel == 'B' else 0
 
-            # calculate the experienced expected value of each option in the last 10 trials
+            #calculate the experienced expected value of each option in the last 10 trials
             eev_a, eev_b = self.getExperienceExpectedValue()
 
             self.saveUserData(userChoice, userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat, user_max_rate, user_AltRate,eev_a, eev_b)
 
 
 
-            if 'DCD_' in self.condition:
+            if '_DCD' in self.condition:
                 self.outcome_risky_high -= 10
-            elif 'DCI_' in self.condition:
+            elif '_DCI' in self.condition:
                 self.outcome_risky_high += 10
 
 
 
  
-            #if "NUPIBL_" not in self.condition:## tracing the user
-                #self.saveIBLBlendingValues(self.choice, userChoice, modelWasSyncUser, model_max_rate, model_AltRate, ev_Static, ev_NonStatic, None, None, None, None)
-            self.saveIBLdata(None, None, None, None,
+            self.saveIBLdata(userOutcomeStat, userOutcomeNonStat, userProbStat, userProbNonStat,
                                 self.choiceModel, userChoice, modelWasSyncUser, model_max_rate, 
                                 model_AltRate, ev_Static, ev_NonStatic, bl_A, bl_B)
-            """ else:## general model
-                #self.saveIBLBlendingValues(self.choice, userChoice, modelWasSyncUser, model_max_rate, model_AltRate, ev_Static, ev_NonStatic, outcomeStat, outcomeNonStat, probStat, probNonStat)
-                self.saveIBLdata(outcomeStat,outcomeNonStat,probStat, probNonStat,
-                                            self.choice, userChoice, modelWasSyncUser, model_max_rate, 
-                                            model_AltRate, ev_Static, ev_NonStatic) """
-
-
 
 
             modelACC_Sync, modelACC_Max, userACC, modelSyncSTD, modelMaxSTD, userSTD = self.calculateACC()
@@ -159,8 +198,17 @@ class IBL_Model:
                 self.saveModelAcc(modelACC_Sync, modelACC_Max, modelSyncSTD, modelMaxSTD)
                 self.updateUserData(userACC, userSTD)
 
-                if modelACC_Max > userACC and modelWasSyncUser == 0:
-                    self.saveUserModelThreshold(modelACC_Max, userACC)
+
+
+            print("")
+            print("<<<< Trial",self.trial, ">>>>")
+            print("<<<< Model Choice:", self.choiceModel, " Reinforced Instance:", experiencedInstance, " With",outcome,"outcome.")
+            print("<<<< Blended Value A:", float(bl_A))
+            print("<<<< Blended Value B:", float(bl_B)) 
+
+
+
+
 
             self.trial += 1
             self.update_trial_RiskyOutcome_for_mturkID()
@@ -169,15 +217,7 @@ class IBL_Model:
             self.lastChoiceModel = self.choiceModel
             self.lastChoiceUser = userChoice
 
-            if self.trial > self.TRIALS:
-                user_max_choice = self.getUserMaxChoices()
-                user_Behavior = self.add_typeBehavior(self.calculateUserMaximizingValues(user_max_choice, int((self.trial-1)/2)))
-                self.saveBehavior(user_Behavior)
-                if self.block == 2:
-                    self.save_all_data_to_files("")
-            
-            
-            return bl_A, bl_B
+            return self.choiceModel, float(bl_A), float(bl_B)
         
     
 
@@ -296,8 +336,6 @@ class IBL_Model:
             if user_Max != None:
                 userMaximized.append(user_Max) 
 
-        #if "NUPIBL_" not in self.condition:
-
 
         # print(f"modelWasSyncUser = {modelWasSyncUser} ->{self.mturkID}")
         # print(f"modelChooseMax = {modelChooseMax} ->{self.mturkID}")
@@ -312,10 +350,7 @@ class IBL_Model:
 
 
         return avg_modelWasSyncUser, avg_modelChooseMax, avg_userMaximized, std_modelWasSyncUser, std_modelChooseMax, std_userMaximized
-        #return round(np.mean(modelWasSyncUser), 3), round(np.mean(modelChooseMax), 3), round(np.mean(userMaximized), 3), round(np.std(modelWasSyncUser), 3),round(np.std(modelChooseMax), 3), round(np.std(userMaximized), 3)
-        """ else:
-            return None, round(np.mean(modelChooseMax), 3), round(np.mean(userMaximized), 3), None ,round(np.std(modelChooseMax), 3), round(np.std(userMaximized), 3)
- """
+
 
 
     def saveModelAcc(self, modelACC_Sync, modelACC_Max, modelSyncSTD, modelMaxSTD):
@@ -363,20 +398,6 @@ class IBL_Model:
         except Exception as e:
             print(f'Error updating user data per round: {str(e)} ->{self.mturkID}')
           
-
-    def saveUserModelThreshold(self, model_acc, user_acc):
-        try:
-            new_element = {
-                'Block':self.block,
-                'Trial':self.trial,
-                'Model_Acc':model_acc,
-                'User_Acc':user_acc
-                }
-
-            dynamic_threshold_data_model.insert_data(mturkID=self.mturkID, block_trial=f'{self.block}_{self.trial}', data=new_element)
-            #print('Data inserted successfully!')
-        except Exception as e:
-            print(f'Error: {str(e)} ->{self.mturkID}')
         
     def update_trial_RiskyOutcome_for_mturkID(self):
         # Retrieve the UserDetails_Model instance for the given mturkID
@@ -389,71 +410,6 @@ class IBL_Model:
         user_details_model.update_data(mturkID=self.mturkID, new_data=user_data)
 
 
-    def getUserMaxChoices(self):
-        
-        user_max_choices = []
-        unique_trial_user_max_choices = {}
-        
-        user_max_choices_values = user_data_model.search_data_block(mturkID=self.mturkID, block_trial=None)
-
-        if user_max_choices_values is not None:
-            for trial_block, data in user_max_choices_values.items():
-                trial = data.get('Trial', None)
-                user_max = data.get('UserChoosedMaxChoice', None)
-
-                if trial not in unique_trial_user_max_choices:
-                    unique_trial_user_max_choices[trial] = user_max
-                    user_max_choices.append(user_max)
-                    #print(f"Mturk ID: {mturk_id}, Trial: {trial}, User Max Choices: {user_max_choices}")
-        
-
-        return user_max_choices
-
-    def calculateUserMaximizingValues(self,dataMaxValues, half):
-        # Split the data into first half and second half
-        first_half_data = np.array(dataMaxValues)[:half-1]### exclude value of trial 50 from my list
-        second_half_data = np.array(dataMaxValues)[half:]
-
-        # Calculate the mean in the first half
-        first_half_means = round(np.mean(first_half_data), 3)
-
-        # Calculate the mean in the second half
-        second_half_means = round(np.mean(second_half_data), 3)
-
-
-        #print(f"Average of the first {half} elements: {first_half_means}")
-        #print(f"Average of the last {half} elements: {second_half_means}")
-
-        merged_array = [first_half_means, second_half_means]
-
-        return merged_array
-
-    def add_typeBehavior(self,data_max):
-            if data_max[0] > 0.5 and data_max[1] > 0.5:
-                data_max.append("Agile")
-            elif data_max[0] > 0.5 and data_max[1] <= 0.5:
-                data_max.append("Rigid")
-            elif data_max[0] <= 0.5 and data_max[1] > 0.5:
-                data_max.append("Fortunate")
-            else:
-                data_max.append("Clumsy")
-            return data_max
-
-    def saveBehavior(self, userbehavior):
-        try:
-            # Create a new UserBehavior_Model instance
-            new_behavior = {
-                'Max_Before':userbehavior[0],
-                'Max_After':userbehavior[1],
-                'Type_Behavior':userbehavior[2],
-                'Block':self.block
-            }
-
-            user_behavior_data_model.insert_data(mturkID=self.mturkID, block=self.block, data=new_behavior)
-
-            #print("New behavior added successfully!")
-        except Exception as e:
-            print(f"Error adding new behavior: {str(e)} ->{self.mturkID}")
 
 
 
@@ -463,75 +419,23 @@ class IBL_Model:
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    def save_all_data_to_files(self, excluded):
+    def save_all_data_to_files(self, folderSave):
         try:
          
             parent_folder = "Maria-binary-choice-Exp2"
-            os.makedirs(parent_folder, exist_ok=True)  # Create the GameData parent folder
+            os.makedirs(parent_folder, exist_ok=True)  # Create the Main parent folder
 
-            if excluded == "excluded":
-                parent_folder_condition = os.path.join(parent_folder, "ExcludedParticipants")
-            else:
-                parent_folder_condition = os.path.join(parent_folder, self.condition)
+            parent_folder_condition = os.path.join(parent_folder, self.condition, folderSave)
             
             os.makedirs(parent_folder_condition, exist_ok=True)
 
-
-
-            if self.block == 2:
-                parent_folder_blendedValues = os.path.join(parent_folder, "BlendedValues")
-                os.makedirs(parent_folder_blendedValues, exist_ok=True)
-
-                file_path = f"{parent_folder_blendedValues}/{self.condition}_BV_{self.userID}.txt"
-                # Save the DataFrame to a text file
-                self.agent.aggregate_details.to_csv(file_path,  index=False)
-
-                #with open(f"{parent_folder_blendedValues}/{self.condition}_BV_{self.userID}.txt", 'w') as file:
-                    # Redirect stdout to the file
-                    
-                    #pp(self.agent.details)
-
-                # Restore stdout to the console
-                #sys.stdout = sys.__stdout__
-
-
-
-            data_folders = ["User_Details", "User_Data", "IBL_Data", "User_Behavior", "Dynamic_Threshold", "Fitting_Metric"]
-
-            for folder in data_folders:
-                folder_path = os.path.join(parent_folder_condition, folder)
-                os.makedirs(folder_path, exist_ok=True)
+            folder_path = os.path.join(parent_folder_condition, "IBL_Data")
+            os.makedirs(folder_path, exist_ok=True)
             
-            ## Save all the data for the mturkID participant
 
-            participantID = user_details_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/User_Details/{self.mturkID}_user_details.csv")
-
+            participantID = 'user_id'
             if participantID != '':
-
-                user_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/User_Data/{participantID}_user_data.csv", participant_ID=participantID, condition=self.condition)
-                ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/IBL_Data/{participantID}_ibl_data.csv",participant_ID=participantID, condition=self.condition)
-                user_behavior_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/User_Behavior/{participantID}_user_behavior_data.csv",participant_ID=participantID, condition=self.condition)
-                dynamic_threshold_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/Dynamic_Threshold/{participantID}_threshold_data.csv",participant_ID=participantID, condition=self.condition)
-                #fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/Fitting_Metric/{participantID}_fitting_data.csv",participant_ID=participantID, condition=self.condition)
-
-                print(f"\nAll data saved to CSV files for {self.mturkID}")
+                ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/IBL_Data/{participantID}_ibl_data.csv",participant_ID=participantID, condition=self.condition)    
             else:
                 print(f"Error saving data no participantID information: ->{self.mturkID}")
         except Exception as e:
@@ -560,37 +464,67 @@ class IBL_Model:
 
 
 
+def PurePredictionsModel(TRIALS, block, condition, nonStationaryPos, outcome_risky_high):
+    
+    ########### BEGIN Pure Prediction Model ###########
+    
+    ## When creating the model we automaticaly add the Prepopulate instances as below
+    ## A and B with 125 outcome when in Increasing condition
+    ## A and B with 625 outcome when in Decreasing condition
+    agent_IBL = IBL_Model(mturkID="mturk_id", userID="user_id", totalTrials=TRIALS, block=block, trial=1, 
+                          condition=condition, nonStationaryPos=nonStationaryPos, 
+                          outcome_risky_high=outcome_risky_high, 
+                          decayValue=0.5, noiseValue=0.25, tracing=False)
+    #agent_IBL.agent._memory.chunks
+    #agent_IBL.agent.details
+    print("")
+    print("<<<< PrePopulate A: 125")
+    print("<<<< PrePopulate B: 125")
+
+    agent_IBL.runModel("A", 500, 10, 0.5, 0.5) ## Trial 1
+    agent_IBL.runModel("A", 0, 20, 0.5, 0.5) ## Trial 2
 
 
+    agent_IBL.save_all_data_to_files("PurePredictions")
+    ########### END Pure Prediction Model ###########
 
+
+def ModelTracing (TRIALS, block, condition, nonStationaryPos, outcome_risky_high):
+
+    ########### BEGIN Model-Tracing ###########
+
+    ## When creating the model we automaticaly add the Prepopulate instances as below
+    ## A and B with 125 outcome when in Increasing condition
+    ## A and B with 625 outcome when in Decreasing condition
+    agent_IBL = IBL_Model(mturkID="mturk_id", userID="user_id", totalTrials=TRIALS, block=block, trial=-1, condition=condition,
+                                                            nonStationaryPos=nonStationaryPos, outcome_risky_high=outcome_risky_high, 
+                                                            decayValue=0.5, noiseValue=False, tracing=True)
+
+    print("")
+    print("<<<< PrePopulate A: 125")
+    print("<<<< PrePopulate B: 125")
+
+    agent_IBL.runModel("B", 0, 0, 0.5, 0.5) ## Trial 1
+    agent_IBL.runModel("B", 500, 20, 0.5, 0.5) ## Trial 2
+    
+
+    agent_IBL.save_all_data_to_files("Tracing")
+
+    ########### END Model-Tracing ###########
 
 if __name__ == '__main__':
 
     TRIALS = 100
-    block = 1
     condition = "_DCI"
-
     nonStationaryPos = 'Left'
     block = 1
     outcome_risky_high = 10 if '_DCI' in condition else 1000
+    
+    ## Table 1 Results
+    #PurePredictionsModel(TRIALS, block, condition, nonStationaryPos, outcome_risky_high)
 
-    agent_IBL = IBL_Model(mturkID="mturk_id", userID="user_id", totalTrials=TRIALS, block=block, trial=1, condition=condition,
-                                                            nonStationaryPos=nonStationaryPos, outcome_risky_high=outcome_risky_high, 
-                                                            decayValue=0.5, noiseValue=0.25, tracing=False)
 
-    ########### Table 1 Results ###########
-    agent_IBL.agent.populate("A", 500)
-    agent_IBL.agent.populate("B", 10)
+    ## Table 2 Results
+    ModelTracing (TRIALS, block, condition, nonStationaryPos, outcome_risky_high)
 
-    print("<<<< PrePopulate A: 500")
-    print("<<<< PrePopulate B: 10")
-
-    bls_1 = agent_IBL.runModel("A", 0, 10, 0.5, 0.5) ## Trial 1
-    print("<<<< Trial 1 >>>>")
-    print("<<<< Blended Value A:", bls_1[0])
-    print("<<<< Blended Value B:", bls_1[1])
-
-    bls_2 = agent_IBL.runModel("A", 500, 10, 0.5, 0.5) ## Trial 2
-    print("<<<< Trial 2 >>>>")
-    print("<<<< Blended Value A:", bls_2[0])
-    print("<<<< Blended Value B:", bls_2[1])
+    
