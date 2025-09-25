@@ -496,9 +496,10 @@ def ModelTracing (TRIALS, block, condition, nonStationaryPos, outcome_risky_high
     ## When creating the model we automaticaly add the Prepopulate instances as below
     ## A and B with 125 outcome when in Increasing condition
     ## A and B with 625 outcome when in Decreasing condition
-    agent_IBL = IBL_Model(mturkID="mturk_id", userID="user_id", totalTrials=TRIALS, block=block, trial=-1, condition=condition,
-                                                            nonStationaryPos=nonStationaryPos, outcome_risky_high=outcome_risky_high, 
-                                                            decayValue=0.5, noiseValue=False, tracing=True)
+    agent_IBL = IBL_Model(mturkID="mturk_id", userID="user_id", totalTrials=TRIALS, block=block, trial=-1, 
+                          condition=condition, nonStationaryPos=nonStationaryPos, 
+                          outcome_risky_high=outcome_risky_high, 
+                          decayValue=0.5, noiseValue=False, tracing=True)
 
     print("")
     print("<<<< PrePopulate A: 125")
@@ -506,7 +507,7 @@ def ModelTracing (TRIALS, block, condition, nonStationaryPos, outcome_risky_high
 
     agent_IBL.runModel("B", 0, 0, 0.5, 0.5) ## Trial 1
     agent_IBL.runModel("B", 500, 20, 0.5, 0.5) ## Trial 2
-    
+    agent_IBL.runModel("A", 0, 30, 0.5, 0.5) ## Trial 3
 
     agent_IBL.save_all_data_to_files("Tracing")
 
