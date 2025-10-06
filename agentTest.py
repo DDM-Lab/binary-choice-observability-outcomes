@@ -53,9 +53,11 @@ class IBL_Model:
         if "_DCI" in self.condition:
             self.agent.populate('A', 125)
             self.agent.populate('B', 125)
+
         else:## Decreasing Condition DCD
             self.agent.populate('A', 625)
             self.agent.populate('B', 625)
+
     
 
 
@@ -98,12 +100,16 @@ class IBL_Model:
                         else:
                             blend_B = round(details['blended_value'], 3)
 
-                    print("<<<< Model Choice:", self.choice, " Reinforced Instance:", experiencedChoicesInc[i], "With 0 outcome.")
+                    print("<<<< Reinforced Instance:", experiencedChoicesInc[i], "With 0 outcome.")
                     print("<<<< Blended Value A:", blend_A)
                     print("<<<< Blended Value B:", blend_B)
 
 
                     self.trial += 1
+
+            if self.tracing and self.trial == 1:
+                print("")
+                print("<<<< Start Tracing >>>>")
 
             if userChoice == 'A':
                 outcome = userOutcomeStat
@@ -112,7 +118,6 @@ class IBL_Model:
                 outcome = userOutcomeNonStat
                 self.experiencedEV_B[self.trial] = userOutcomeNonStat
 
-                        
             # to mimic the behavior of the buttons with the options
                 # sometimes risky being on the rigth button sometimes risky being on the left
                 # A is Risky Stationary and B is Risky Non-Stationary
@@ -502,7 +507,6 @@ def ModelTracing (TRIALS, block, condition, nonStationaryPos, outcome_risky_high
                           condition=condition, nonStationaryPos=nonStationaryPos, 
                           outcome_risky_high=outcome_risky_high, 
                           decayValue=0.5, noiseValue=False, tracing=True)
-
     print("")
     print("<<<< PrePopulate A: 125")
     print("<<<< PrePopulate B: 125")
@@ -511,7 +515,7 @@ def ModelTracing (TRIALS, block, condition, nonStationaryPos, outcome_risky_high
     agent_IBL.runModel("B", 500, 20, 0.5, 0.5) ## Trial 2
     agent_IBL.runModel("A", 0, 30, 0.5, 0.5) ## Trial 3
     agent_IBL.runModel("A", 500, 40, 0.5, 0.5) ## Trial 4
-    agent_IBL.runModel("A", 500, 50, 0.5, 0.5) ## Trial 5
+    agent_IBL.runModel("B", 500, 50, 0.5, 0.5) ## Trial 5
     agent_IBL.runModel("A", 0, 0, 0.5, 0.5) ## Trial 6
 
     agent_IBL.save_all_data_to_files("Tracing")
@@ -527,10 +531,10 @@ if __name__ == '__main__':
     outcome_risky_high = 10 if '_DCI' in condition else 1000
     
     ## Table 1 Results
-    PurePredictionsModel(TRIALS, block, condition, nonStationaryPos, outcome_risky_high)
+    #PurePredictionsModel(TRIALS, block, condition, nonStationaryPos, outcome_risky_high)
 
 
     ## Table 2 Results
-    #ModelTracing (TRIALS, block, condition, nonStationaryPos, outcome_risky_high)
+    ModelTracing (TRIALS, block, condition, nonStationaryPos, outcome_risky_high)
 
     
