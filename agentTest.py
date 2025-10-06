@@ -475,14 +475,16 @@ def PurePredictionsModel(TRIALS, block, condition, nonStationaryPos, outcome_ris
                           condition=condition, nonStationaryPos=nonStationaryPos, 
                           outcome_risky_high=outcome_risky_high, 
                           decayValue=0.5, noiseValue=0.25, tracing=False)
-    #agent_IBL.agent._memory.chunks
-    #agent_IBL.agent.details
     print("")
     print("<<<< PrePopulate A: 125")
     print("<<<< PrePopulate B: 125")
 
     agent_IBL.runModel("A", 500, 10, 0.5, 0.5) ## Trial 1
     agent_IBL.runModel("A", 0, 20, 0.5, 0.5) ## Trial 2
+    agent_IBL.runModel("A", 500, 0, 0.5, 0.5) ## Trial 3
+    agent_IBL.runModel("A", 0, 40, 0.5, 0.5) ## Trial 4
+    agent_IBL.runModel("A", 500, 50, 0.5, 0.5) ## Trial 5
+    agent_IBL.runModel("A", 0, 0, 0.5, 0.5) ## Trial 6
 
 
     agent_IBL.save_all_data_to_files("PurePredictions")
@@ -508,6 +510,9 @@ def ModelTracing (TRIALS, block, condition, nonStationaryPos, outcome_risky_high
     agent_IBL.runModel("B", 0, 0, 0.5, 0.5) ## Trial 1
     agent_IBL.runModel("B", 500, 20, 0.5, 0.5) ## Trial 2
     agent_IBL.runModel("A", 0, 30, 0.5, 0.5) ## Trial 3
+    agent_IBL.runModel("A", 500, 40, 0.5, 0.5) ## Trial 4
+    agent_IBL.runModel("A", 500, 50, 0.5, 0.5) ## Trial 5
+    agent_IBL.runModel("A", 0, 0, 0.5, 0.5) ## Trial 6
 
     agent_IBL.save_all_data_to_files("Tracing")
 
@@ -522,10 +527,10 @@ if __name__ == '__main__':
     outcome_risky_high = 10 if '_DCI' in condition else 1000
     
     ## Table 1 Results
-    #PurePredictionsModel(TRIALS, block, condition, nonStationaryPos, outcome_risky_high)
+    PurePredictionsModel(TRIALS, block, condition, nonStationaryPos, outcome_risky_high)
 
 
     ## Table 2 Results
-    ModelTracing (TRIALS, block, condition, nonStationaryPos, outcome_risky_high)
+    #ModelTracing (TRIALS, block, condition, nonStationaryPos, outcome_risky_high)
 
     
