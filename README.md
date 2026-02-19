@@ -1,15 +1,76 @@
 # Binary Task with Observability of Change
 
-This is an online experiment from Carnegie Mellon University, where a player, typically recruited from Amazon Mechanical Turk, makes 100 decisions from two possible risky options, for 5 rounds each with 20 trials.
-This experiment is written in Python using Flask. There are multiple conditions in this experiment, with the following manipulations: a) User Personalization, IBL model with and without user tracing and without IBL model; b) Personalization Dynamics, fix, dynamic, and no threshold based on IBL model accuracy; c) Direction of Change, based on increasing and decreasing outcomes; d) Information Cues, with or without; and e) Feedback, full and partial. Note that one condition has one of the manipulations referenced above, for example, the IBL model with tracing, fixed threshold, increasing change, with information cues, and full feedback.
 
-The application is accessed through port `5885` or a web server, by pointing a modern web browser at a URL of the form `http:<server>:5885/<mturkid>` or `http:<server>:5885/home/<mturkid>` for any condition.
+This repository contains the full experimental code for **two online behavioral experiments** investigating adaptive decision-making in **dynamic binary choice tasks**. 
+Participants repeatedly choose between a **stationary risky option** and a **non-stationary risky option** whose payoff changes gradually over time.
 
-## Installation
+Both experiments are implemented in **Python (Flask)** and were deployed by [Maria José Ferreira](https://github.com/MariaJoseF) as web-based studies with participants completing **100 trials** per session under multiple experimental conditions.
+
+## Experiment 1 — Continuous Information & Cognitive Modeling
+
+The first experiment investigates whether **continuous informational support** (e.g., summaries of recent outcomes) enhances adaptation to environmental change. 
+It also evaluates the ability of **Instance-Based Learning (IBL) cognitive models** to trace and predict individual choice behavior over time under different task dynamics, specifically comparing **improving** versus **deteriorating** environments.
+
+**Experiment 1** employed a **2 × 2 between-subjects design**, manipulating:
+- **Type of Intervention** (Present vs. Absent)
+- **Direction of Change** (Increasing vs. Decreasing)
+
+Participants were randomly assigned to one of the four experimental conditions.
+
+> **Experiment 1 data** were collected between `10/19/2023` and `12/24/2023`.
+
+
+## Experiment 2 — Model-Guided Interventions
+
+Building on Experiment 1, the second experiment introduces **model-guided, as-needed interventions**. Generic and personalized **IBL models** monitor participant behavior in real time and deliver support only when signs of maladaptive decision-making are detected. This experiment systematically compares **fixed**, **dynamic**, and **no-intervention** thresholds, alongside variations in feedback, information cues, and personalization.
+
+**Experiment 2** was conducted in **two phases**, each consisting of **100 decisions**:
+
+- **Phase 1:** A between-subjects design manipulating **Direction of Change** (Increasing vs. Decreasing). Participants received feedback only on the option they selected.
+- **Phase 2:** A **3 × 2 between-subjects design** manipulating:
+  - **Type of Intervention** (IBL-Default vs. IBL-Personalized vs. Always)
+  - **Direction of Change** (Increasing vs. Decreasing)
+
+Participants were randomly assigned to a new condition in each phase; thus, exposure to an Increasing condition in Phase 1 did not constrain assignment in Phase 2.
+
+> **NOTE:** Alwasys condition behaved in the same way as the Present condition from Esperiment 1.
+
+> **Experiment 2 data** were collected between `05/07/2024` to `05/14/2024` and `12/12/2024` to `12/17/2024`.
+
+## Research Focus
+Across both experiments, the behavioral and IBL simulated data supports analyses of:
+- Adaptation to **non-stationary risk**
+- Differences between **improving vs. worsening environments**
+- The effectiveness of **continuous vs. targeted interventions**
+- The role of **personalized cognitive models** in enhancing decision performance
+
+## Access & Deployment
+The application runs on port `5885` and is accessed via:
+
+- `http://<server>:5885/<mturkid>`
+- `http://<server>:5885/home/<mturkid>`
+
+
+> **Note:** The `main` branch reflects the most recent deployed version of the study, corresponding to `Exp2_InterventionAllTime`.
+
+
+
+
+# Branches
+
+- `main`
+- `Experiment1`
+- `Experiment2`
+- `Exp2_InterventionAllTime`
+
+> **NOTE:** Branch names are self-explanatory and generally follow a similar folder structure and workflow. Any files that are unique to a specific branch are explicitly documented below.
+
+
+# Installation
 
 Ensure Python version 3.8 or later is installed on the server.
 
-Create an empty directory `/var/www/html/binarytask-data-<magic-number>/` where `<magic-number>` is a randomly created sequence of digits of sufficient length to make it difficult to guess. Keep this number secret. The CSV data files generated when running the experiment will be stored here.
+
 
 Clone <https://github.com/DDM-Lab/binary-choice-observability-outcomes> into a suitable location on the server.
 
@@ -26,7 +87,7 @@ Run `./run-binarytask.sh` to start the experiment. You may want to use `nohup` a
 NOTE: In the case of testing and/or the addition of new fields to the database, the database needs to be deleted or renamed so that current data is not lost. This step needs to be performed before starting the experiment. The database is located in the root of the project in a folder named "instance", this way when running the experiment, if the database doesn't exist it will be created.
 
 
-## Data files
+# Data files
 
 The experiment will write data with all choices made in each round and trial by the participant and by the IBL model running (with or without user tracing).
 This information will be stored in our database during the course of the experiment. 
@@ -53,7 +114,7 @@ In these CSV files:
 
 The remaining columns are briefly explained in our database models.
 
-## Database
+# Database
 To record all our participants, model's decisions, and manipulations, we are using an `SQLite` database created using `Flask-SQLAlchemy`.
 Our data is saved across five models as described below.
 
@@ -187,7 +248,7 @@ Each participant will have multiple rows of data in this table since the `thresh
   - `DynamicThreshold_Model` (1:N): Manages dynamic threshold data for the MTurk ID.
  
     
-## A tour of the code
+# A tour of the code
 
 There are six [Python](https://www.python.org/) files, app.py, binarytask.py, database.py, forms.py, ibl_model.py, and run.py that implement a web server using Flask. 
 Additionally, there are also seven [HTML](https://developer.mozilla.org/en-US/docs/Web/HTML) template files located in the `templates` sub-directory.
