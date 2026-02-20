@@ -144,138 +144,138 @@ This folder contains the **web-based implementation** of the experiments, built 
 # Database
 *Available only in:* `Experiment1` branch
 
-To record all our participants, model's decisions, and manipulations, we are using an `SQLite` database created using `Flask-SQLAlchemy`.
-Our data is saved across five models as described below.
+This project uses an **SQLite** database, implemented with **Flask-SQLAlchemy**, to record participant behavior, model decisions, and experimental manipulations. Data are organized into **five relational models**, described below.
 
-**UserDetails_Model**
+---
 
-In this table, we save all the generic variables used during our main task.
+## `UserDetails_Model`
 
-Each participant will have only one row of data in this table.
+Stores participant-level metadata and global task variables.  
+Each participant has **one row** in this table.
 
-| Column Name              | Data Type          | Description                               |
-|--------------------------|--------------------|-------------------------------------------|
-| datetime                 | db.DateTime        | Date and time                             |
-| mturkID                  | db.String(50)      | MTurk ID (Primary Key)                    |
-| participantID            | db.String(50)      | Participant ID                            |
-| ipAddress                | db.String(50)      | IP Address                                |
-| condition                | db.String(50)      | Condition                                 |
-| button_names             | db.String(50)      | Button names                              |
-| nonStationaryPosition    | db.String(50)      | Non-Stationary Position                   |
-| outcome_risky_high       | db.Integer         | Outcome Risky High                        |
-| trialModel               | db.Integer         | Trial from the IBL Model                  |
-| currentRound             | db.Integer         | Current Round                             |
-| currentTrial             | db.Integer         | Current Trial                             |
-| att1_trial               | db.Integer         | Attention Check 1 Trial                   |
-| att1_option              | db.String(50)      | Attention Check 1 Option Random           |
-| att1_choice              | db.String(50)      | Attention Check 1 User Choice             |
-| att2_trial               | db.Integer         | Attention Check 2 Trial                   |
-| att2_option              | db.String(50)      | Attention Check 2 Option Random           |
-| att2_choice              | db.String(50)      | Attention Check 2 User Choice             |
-| time_att_questions       | Boolean            | Is Attention Check Question (True/False)	|
-| points                   | db.Integer         | Total Points Accumulated                  |
+| Column Name           | Data Type     | Description                                  |
+|----------------------|---------------|----------------------------------------------|
+| datetime             | db.DateTime   | Date and time of record creation             |
+| mturkID              | db.String(50) | MTurk ID (**Primary Key**)                   |
+| participantID        | db.String(50) | Participant identifier                       |
+| ipAddress            | db.String(50) | IP address                                   |
+| condition            | db.String(50) | Experimental condition                       |
+| button_names         | db.String(50) | Button labels                                |
+| nonStationaryPosition| db.String(50) | Position of the non-stationary option        |
+| outcome_risky_high   | db.Integer    | High risky outcome value                     |
+| trialModel           | db.Integer    | Trial index from the IBL model               |
+| currentRound         | db.Integer    | Current round                                |
+| currentTrial         | db.Integer    | Current trial                                |
+| att1_trial           | db.Integer    | Attention check 1 trial index                |
+| att1_option          | db.String(50) | Randomized option for attention check 1      |
+| att1_choice          | db.String(50) | User response for attention check 1          |
+| att2_trial           | db.Integer    | Attention check 2 trial index                |
+| att2_option          | db.String(50) | Randomized option for attention check 2      |
+| att2_choice          | db.String(50) | User response for attention check 2          |
+| time_att_questions   | Boolean       | Indicates attention-check trial              |
+| points               | db.Integer    | Total accumulated points                     |
 
+---
 
-**UserData_Model**
+## `UserData_Model`
 
-In this table, we record all the information related to the user.
+Records **trial-level participant data**.  
+Each participant has **one row per trial**.
 
-Each participant will have one row of data per trial.
+| Column Name            | Data Type     | Description                                      |
+|-----------------------|---------------|--------------------------------------------------|
+| datetime              | db.DateTime   | Date and time                                    |
+| id                    | db.Integer    | Primary key (autoincrement)                      |
+| mturkID               | db.String(50) | MTurk ID (**Foreign Key**)                       |
+| trial                 | db.Integer    | Trial number                                     |
+| userChoice            | db.String(50) | Participant choice                               |
+| statOutcome           | db.Integer    | Outcome of stationary option                     |
+| nonStatOutcome        | db.Integer    | Outcome of non-stationary option                 |
+| probStat              | db.Float      | Probability of stationary outcome                |
+| probNonStat           | db.Float      | Probability of non-stationary outcome            |
+| userChoosedMaxChoice  | db.Integer    | Whether user chose the optimal option            |
+| userAcc               | db.Float      | User accuracy (optimal choice)                   |
+| userAcc_STD           | db.Float      | Standard deviation of user accuracy              |
+| experienceEV_A        | db.Float      | Experienced EV of stationary option              |
+| experienceEV_B        | db.Float      | Experienced EV of non-stationary option          |
 
-| Column Name              | Data Type          | Description                           |
-|--------------------------|--------------------|---------------------------------------|
-| datetime                 | db.DateTime        | Date and time                         |
-|id						   |db.Integer			|Primary Key (Autoincrement)			|
-|mturkID				   |db.String(50)		|MTurk ID (Foreign Key)					|
-|trial					   |db.Integer			|Trial									|
-|userChoice				   |db.String(50)		|User Choice							|
-|statOutcome			   |db.Integer			|User Statistic Outcome						|
-|nonStatOutcome			   |db.Integer			|User Non-Statistic Outcome					|
-|probStat				   |db.Float			|User Probability of Statistic Outcome		|
-|probNonStat			   |db.Float			|User Probability of Non-Statistic Outcome	|
-|userChoosedMaxChoice	   |db.Integer			|User Chose Maximum Choice				|
-|userAcc				   |db.Float			|User Accuracy based on Maximum Choice							|
-|userAcc_STD			   |db.Float			|User Accuracy Standard Deviation		|
-|experienceEV_A			   |db.Float			|User Experienced Outcome for Static Option		|
-|experienceEV_B			   |db.Float			|User Experienced Outcome for Non-Static Option		|
+---
 
+## `IBLdata_Model`
 
+Stores **IBL model outputs** (with or without tracing).  
+Each participant has **multiple rows per trial**, one for each evaluated option and internal model state.
 
-**IBLdata_Model**
+| Column Name              | Data Type     | Description                                      |
+|--------------------------|---------------|--------------------------------------------------|
+| datetime                 | db.DateTime   | Date and time                                    |
+| id                       | db.Integer    | Primary key (autoincrement)                      |
+| mturkID                  | db.String(50) | MTurk ID (**Foreign Key**)                       |
+| trial                    | db.Integer    | Trial number                                     |
+| option                   | db.String(50) | Option evaluated                                 |
+| outcome                  | db.Integer    | Outcome value                                    |
+| modelChoice              | db.String(50) | Model-selected option                            |
+| userChoice               | db.String(50) | Participant-selected option                     |
+| modelWasSyncUser         | db.Integer    | Model synchronized with user (binary)            |
+| modelChoosedMaxChoice    | db.Integer    | Model chose optimal option                       |
+| statOutcome              | db.Integer    | Stationary outcome                               |
+| nonStatOutcome           | db.Integer    | Non-stationary outcome                           |
+| probStat                 | db.Float      | Probability of stationary outcome                |
+| probNonStat              | db.Float      | Probability of non-stationary outcome            |
+| blendedValue             | db.Float      | Blended value                                    |
+| base_level_activation    | db.Float      | Base-level activation                            |
+| activation_noise         | db.Float      | Activation noise                                 |
+| activation               | db.Float      | Total activation                                 |
+| retrieval_probability    | db.Float      | Retrieval probability                            |
+| eV_Stat                  | db.Float      | Expected value (stationary)                      |
+| eV_NonStat               | db.Float      | Expected value (non-stationary)                  |
+| modelAcc_Sync            | db.Float      | Accuracy when synchronized with user             |
+| modelAcc_Sync_STD        | db.Float      | STD of synchronized accuracy                    |
+| modelAcc_Max             | db.Float      | Accuracy when choosing optimal option            |
+| modelAcc_Max_STD         | db.Float      | STD of optimal-choice accuracy                  |
 
-In this table, we record all the information related to the IBL model being used (with or without tracing).
+---
 
-Each participant will have multiple rows of data for each trial since the IBL model will assess all the blended values for each available option, and we record all of those measures in independent rows.
+## `UserBehavior_Model`
 
-| Column Name           | Data Type         | Description                           |
-|-----------------------|-------------------|---------------------------------------|
-| datetime              | db.DateTime       | Date and time                         |
-|id						|db.Integer			|Primary Key (Autoincrement)			|
-|mturkID				|db.String(50)		|MTurk ID (Foreign Key)					|
-|statOutcome			|db.Integer			|Model Statistic Outcome						|
-|nonStatOutcome			|db.Integer			|Model Non-Statistic Outcome					|
-|probStat				|db.Float			|Model Probability of Statistic Outcome		|
-|probNonStat			|db.Float			|Model Probability of Non-Statistic Outcome	|
-|trial					|db.Integer			|Trial									|
-|modelChoice			|db.String(50)		|Model Choice							|
-|userChoice				|db.String(50)		|User Choice							|
-|modelWasSyncUser		|db.Integer			|Model Was Synchronized with User		|
-|modelChoosedMaxChoice	|db.Integer			|Model Chose Maximum Choice				|
-|option					|db.String(50)		|Option									|
-|outcome				|db.Integer			|Outcome								|
-|blendedValue			|db.Float			|Blended Value							|
-|base_level_activation	|db.Float			|Base Level Activation					|
-|activation_noise		|db.Float			|Activation Noise						|
-|activation				|db.Float			|Activation								|
-|retrieval_probability	|db.Float			|Retrieval Probability					|
-|eV_Stat				|db.Float			|Expected Value Stationary Option					|
-|eV_NonStat				|db.Float			|Expected Value Non-Stationary Option				|
-|modelAcc_Sync			|db.Float			|Model Accuracy base on Model Synchronized with User			|
-|modelAcc_Sync_STD		|db.Float			|Model Accuracy STD (Synchronized)		|
-|modelAcc_Max			|db.Float			|Model Accuracy based on Model chosen Maximum option				|
-|modelAcc_Max_STD		|db.Float			|Model Accuracy STD (Maximum)			|
+Summarizes **participant behavior before and after** the change in the optimal option.  
+Each participant has **one row** in this table.
 
+| Column Name    | Data Type     | Description                                     |
+|----------------|---------------|-------------------------------------------------|
+| datetime       | db.DateTime   | Date and time                                   |
+| id             | db.Integer    | Primary key (autoincrement)                     |
+| mturkID        | db.String(50) | MTurk ID (**Foreign Key**)                      |
+| max_before     | db.Float      | Maximum rate before midpoint                    |
+| max_after      | db.Float      | Maximum rate after midpoint                     |
+| type_behavior  | db.String(50) | Classified behavior type                        |
 
-**UserBehavior_Model**
+---
 
-In this table, we record the information related to the user behavior before and after the change of best option.
+## `DynamicThreshold_Model`
 
-Each participant will have only one row of data in this table.
+Stores **dynamic intervention thresholds**, computed using moving windows of 10 trials.  
+Each participant has **multiple rows** in this table.
 
+| Column Name        | Data Type     | Description                                      |
+|-------------------|---------------|--------------------------------------------------|
+| datetime           | db.DateTime   | Date and time                                    |
+| id                 | db.Integer    | Primary key (autoincrement)                      |
+| mturkID            | db.String(50) | MTurk ID (**Foreign Key**)                       |
+| trial              | db.Integer    | Trial number                                     |
+| model_acc          | db.Float      | Model accuracy (condition-specific)              |
+| participant_std    | db.Float      | Participant accuracy standard deviation          |
+| threshold          | db.Float      | Computed intervention threshold                  |
 
-| Column Name       | Data Type         | Description                   |
-|-------------------|-------------------|-------------------------------|
-| datetime          | db.DateTime       | Date and time                 |
-|id					|db.Integer			|Primary Key (Autoincrement)	|
-|mturkID			|db.String(50)		|MTurk ID (Foreign Key)			|
-|max_before			|db.Float			|Maximun rate Value Before Mid point		|
-|max_after			|db.Float			|Maximun rate Value After Mid point		|
-|type_behavior		|db.String(50)		|Type of User Behavior				|
+---
 
-**DynamicThreshold_Model**
+## Relationships
 
-In this table, we record the information related to the threshold to be used during the intervention.
-
-Each participant will have multiple rows of data in this table since the `threshold` measure is done with data from moving windows of 10 trials each.
-
-| Column Name       | Data Type         | Description                       |
-|-------------------|-------------------|-----------------------------------|
-| datetime          | db.DateTime       | Date and time                     |
-|id					|db.Integer			|Primary Key (Autoincrement)		|
-|mturkID			|db.String(50)		|MTurk ID (Foreign Key)				|
-|trial				|db.Integer			|Trial								|
-|model_acc			|db.Float			|Model Accuracy (based on the condition)						|
-|participant_std	|db.Float			|Participant Accuracy Standard Deviation		|
-|threshold			|db.Float			|Threshold							|
-
-**Relationships:**
-
-- `mturkID`:
-  - `UserData_Model` (1:N): Stores user data associated with the MTurk ID.
-  - `IBLdata_Model` (1:N): Contains data related to the IBL model for the user MTurk ID.
-  - `UserBehavior_Model` (1:1): Records the user behavior data for the MTurk ID.
-  - `DynamicThreshold_Model` (1:N): Manages dynamic threshold data for the MTurk ID.
- 
+- `mturkID` serves as the primary relational key:
+  - `UserDetails_Model` → `UserData_Model` (1:N)
+  - `UserDetails_Model` → `IBLdata_Model` (1:N)
+  - `UserDetails_Model` → `UserBehavior_Model` (1:1)
+  - `UserDetails_Model` → `DynamicThreshold_Model` (1:N)
     
 # A tour of the code
 
