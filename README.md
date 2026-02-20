@@ -142,6 +142,8 @@ This folder contains the **web-based implementation** of the experiments, built 
 
 
 # Database
+*Available only in:* `Experiment1` branch
+
 To record all our participants, model's decisions, and manipulations, we are using an `SQLite` database created using `Flask-SQLAlchemy`.
 Our data is saved across five models as described below.
 
