@@ -1,15 +1,74 @@
 # Binary Task with Observability of Change
 
-This is an online experiment from Carnegie Mellon University, where a player, typically recruited from Amazon Mechanical Turk, makes 100 decisions from two possible risky options, for 5 rounds each with 20 trials.
-This experiment is written in Python using Flask. There are multiple conditions in this experiment, with the following manipulations: a) User Personalization, IBL model with and without user tracing and without IBL model; b) Personalization Dynamics, fix, dynamic, and no threshold based on IBL model accuracy; c) Direction of Change, based on increasing and decreasing outcomes; d) Information Cues, with or without; and e) Feedback, full and partial. Note that one condition has one of the manipulations referenced above, for example, the IBL model with tracing, fixed threshold, increasing change, with information cues, and full feedback.
 
-The application is accessed through port `5885` or a web server, by pointing a modern web browser at a URL of the form `http:<server>:5885/<mturkid>` or `http:<server>:5885/home/<mturkid>` for any condition.
+This repository contains the full experimental code for **two online behavioral experiments** investigating adaptive decision-making in **dynamic binary choice tasks**. 
+Participants repeatedly choose between a **stationary risky option** and a **non-stationary risky option** whose payoff changes gradually over time.
 
-## Installation
+Both experiments are implemented in **Python (Flask)** and were deployed by [Maria José Ferreira](https://github.com/MariaJoseF) as web-based studies with participants completing **100 trials** per session under multiple experimental conditions.
+
+## Experiment 1 — Continuous Information & Cognitive Modeling
+
+The first experiment investigates whether **continuous informational support** (e.g., summaries of recent outcomes) enhances adaptation to environmental change. 
+It also evaluates the ability of **Instance-Based Learning (IBL) cognitive models** to trace and predict individual choice behavior over time under different task dynamics, specifically comparing **improving** versus **deteriorating** environments.
+
+**Experiment 1** employed a **2 × 2 between-subjects design**, manipulating:
+- **Type of Intervention** (Present vs. Absent)
+- **Direction of Change** (Increasing vs. Decreasing)
+
+Participants were randomly assigned to one of the four experimental conditions.
+
+> **Experiment 1 data** were collected between `10/19/2023` and `12/24/2023`.
+
+
+## Experiment 2 — Model-Guided Interventions
+
+Building on Experiment 1, the second experiment introduces **model-guided, as-needed interventions**. Generic and personalized **IBL models** monitor participant behavior in real time and deliver support only when signs of maladaptive decision-making are detected. This experiment systematically compares **fixed**, **dynamic**, and **no-intervention** thresholds, alongside variations in feedback, information cues, and personalization.
+
+**Experiment 2** was conducted in **two phases**, each consisting of **100 decisions**:
+
+- **Phase 1:** A between-subjects design manipulating **Direction of Change** (Increasing vs. Decreasing). Participants received feedback only on the option they selected.
+- **Phase 2:** A **3 × 2 between-subjects design** manipulating:
+  - **Type of Intervention** (IBL-Default vs. IBL-Personalized vs. Always)
+  - **Direction of Change** (Increasing vs. Decreasing)
+
+Participants were randomly assigned to a new condition in each phase; thus, for instance, exposure to an Increasing condition in Phase 1 did not constrain assignment in Phase 2.
+
+> **NOTE:** `Alwasys` condition behaved in the same way as the `Present` condition from `Esperiment 1`.
+
+> **Experiment 2 data** were collected between `05/07/2024` to `05/14/2024` and `12/12/2024` to `12/17/2024`.
+
+## Research Focus
+Across both experiments, the behavioral and IBL simulated data supports analyses of:
+- Adaptation to **non-stationary risk**
+- Differences between **improving vs. worsening environments**
+- The effectiveness of **continuous vs. targeted interventions**
+- The role of **personalized cognitive models** in enhancing decision performance
+
+## Access & Deployment
+The application runs on port `5885` and is accessed via:
+
+- `http://<server>:5885/<mturkid>`
+- `http://<server>:5885/home/<mturkid>`
+
+
+> **Note:** The `main` branch reflects the most recent deployed version of the study, corresponding to `Exp2_InterventionAllTime`.
+
+
+
+
+# Branches
+
+- `main`
+- `Experiment1`
+- `Experiment2`
+- `Exp2_InterventionAllTime`
+
+> **NOTE:** Branch names are self-explanatory and generally follow a similar folder structure and workflow. Any files that are unique to a specific branch are explicitly documented below.
+
+
+# Installation
 
 Ensure Python version 3.8 or later is installed on the server.
-
-Create an empty directory `/var/www/html/binarytask-data-<magic-number>/` where `<magic-number>` is a randomly created sequence of digits of sufficient length to make it difficult to guess. Keep this number secret. The CSV data files generated when running the experiment will be stored here.
 
 Clone <https://github.com/DDM-Lab/binary-choice-observability-outcomes> into a suitable location on the server.
 
@@ -23,188 +82,502 @@ Run `pip install -r requirements.txt` to install the required Python packages in
 
 Run `./run-binarytask.sh` to start the experiment. You may want to use `nohup` and/or use `&` to run this in the background.
 
-NOTE: In the case of testing and/or the addition of new fields to the database, the database needs to be deleted or renamed so that current data is not lost. This step needs to be performed before starting the experiment. The database is located in the root of the project in a folder named "instance", this way when running the experiment, if the database doesn't exist it will be created.
+> **NOTE:** In the case of testing and/or the addition of new fields to the database, the database needs to be deleted or renamed so that current data is not lost. 
+This step needs to be performed before starting the experiment. 
+The database is located in the root of the project in a folder named `instance`, this way when running the experiment, if the database doesn't exist it will be created.
 
 
-## Data files
+# Data Files
 
-The experiment will write data with all choices made in each round and trial by the participant and by the IBL model running (with or without user tracing).
-This information will be stored in our database during the course of the experiment. 
-At the end of the main task, the above information will be collected from the database and recorded into independent CSV files under the following folders and file structure:
+## Participants Data
 
-- (folder in `/var/www/html/binarytask-data-<magic-number>/`)
-    - Condition_Name (or ExcludedParticipants)
-        - User_Details
-            - `MturkID_user_details.csv`
-        - User_ACC
-            - `participantID_user_acc.csv`
-        - IBL_Data
-            - `participantID_ibl_data.csv`
-        - User_Behavior
-            - `participantID_user_behavior_data.csv`
+The experimental scripts record **all participant choices** at both the round and trial levels, together with decisions generated by the **IBL model(s)** (with or without model tracing). Data are written to a dedicated summary folder that is **automatically created** for each experiment if it does not already exist.
 
-  	
-
-In these CSV files:
-
-- `participantID` column is a unique identifier for each participant composed of 6 characters (letters and/or numbers)
-- `mturkID` column is the MTurk ID supplied in the URL (eg. `http:<server>:5885/<mturkid>`)
-- The timestamps are when the trial finished, and are typically in the local time of where the server is running.
-
-The remaining columns are briefly explained in our database models.
-
-## Database
-To record all our participants, model's decisions, and manipulations, we are using an `SQLite` database created using `Flask-SQLAlchemy`.
-Our data is saved across five models as described below.
-
-**UserDetails_Model**
-
-In this table, we save all the generic variables used during our main task.
-
-Each participant will have only one row of data in this table.
-
-| Column Name              | Data Type          | Description                               |
-|--------------------------|--------------------|-------------------------------------------|
-| datetime                 | db.DateTime        | Date and time                             |
-| mturkID                  | db.String(50)      | MTurk ID (Primary Key)                    |
-| participantID            | db.String(50)      | Participant ID                            |
-| ipAddress                | db.String(50)      | IP Address                                |
-| condition                | db.String(50)      | Condition                                 |
-| button_names             | db.String(50)      | Button names                              |
-| nonStationaryPosition    | db.String(50)      | Non-Stationary Position                   |
-| outcome_risky_high       | db.Integer         | Outcome Risky High                        |
-| trialModel               | db.Integer         | Trial from the IBL Model                  |
-| currentRound             | db.Integer         | Current Round                             |
-| currentTrial             | db.Integer         | Current Trial                             |
-| att1_trial               | db.Integer         | Attention Check 1 Trial                   |
-| att1_option              | db.String(50)      | Attention Check 1 Option Random           |
-| att1_choice              | db.String(50)      | Attention Check 1 User Choice             |
-| att2_trial               | db.Integer         | Attention Check 2 Trial                   |
-| att2_option              | db.String(50)      | Attention Check 2 Option Random           |
-| att2_choice              | db.String(50)      | Attention Check 2 User Choice             |
-| time_att_questions       | Boolean            | Is Attention Check Question (True/False)	|
-| points                   | db.Integer         | Total Points Accumulated                  |
+- **Experiment 1:** Uses an `SQLite` database during runtime. At the end of the task, all relevant data are automatically extracted from the database and exported as independent `CSV` files.
+- **Experiment 2:** Removes the database dependency. Instead, custom **data dictionary classes** emulate the database functionality used in Experiment 1 and write data directly to `CSV` files.
 
 
-**UserData_Model**
+Each experiment generates a summary data folder at the root of the cloned repository (`<serverCloneFolder>`):
 
-In this table, we record all the information related to the user.
+- **Experiment 1** → `<serverCloneFolder>/binary-choice-observability-outcomes/Maria-binary-choice-Exp1`
+- **Experiment 2** → `<serverCloneFolder>/binary-choice-observability-outcomes/Maria-binary-choice-Exp2`
+- **Experiment 2 (Interventions Always On)** → `<serverCloneFolder>/binary-choice-observability-outcomes/Maria-binary-choice-Exp2-AllTime`
 
-Each participant will have one row of data per trial.
+Across all experiments, participant data are stored as `CSV` files within one of the summary folders above, following a consistent directory and file hierarchy:
 
-| Column Name              | Data Type          | Description                           |
-|--------------------------|--------------------|---------------------------------------|
-| datetime                 | db.DateTime        | Date and time                         |
-|id						   |db.Integer			|Primary Key (Autoincrement)			|
-|mturkID				   |db.String(50)		|MTurk ID (Foreign Key)					|
-|trial					   |db.Integer			|Trial									|
-|userChoice				   |db.String(50)		|User Choice							|
-|statOutcome			   |db.Integer			|User Statistic Outcome						|
-|nonStatOutcome			   |db.Integer			|User Non-Statistic Outcome					|
-|probStat				   |db.Float			|User Probability of Statistic Outcome		|
-|probNonStat			   |db.Float			|User Probability of Non-Statistic Outcome	|
-|userChoosedMaxChoice	   |db.Integer			|User Chose Maximum Choice				|
-|userAcc				   |db.Float			|User Accuracy based on Maximum Choice							|
-|userAcc_STD			   |db.Float			|User Accuracy Standard Deviation		|
-|experienceEV_A			   |db.Float			|User Experienced Outcome for Static Option		|
-|experienceEV_B			   |db.Float			|User Experienced Outcome for Non-Static Option		|
+- `Condition_Name` (or `ExcludedParticipants`)
+  - `User_Details`
+    - `<mturkID>_user_details.csv`
+  - `User_Data`
+    - `<participantID>_user_data.csv`
+  - `IBL_Data`
+    - `<participantID>_ibl_data.csv`
+  - `User_Behavior`
+    - `<participantID>_user_behavior_data.csv`
 
-
-
-**IBLdata_Model**
-
-In this table, we record all the information related to the IBL model being used (with or without tracing).
-
-Each participant will have multiple rows of data for each trial since the IBL model will assess all the blended values for each available option, and we record all of those measures in independent rows.
-
-| Column Name           | Data Type         | Description                           |
-|-----------------------|-------------------|---------------------------------------|
-| datetime              | db.DateTime       | Date and time                         |
-|id						|db.Integer			|Primary Key (Autoincrement)			|
-|mturkID				|db.String(50)		|MTurk ID (Foreign Key)					|
-|statOutcome			|db.Integer			|Model Statistic Outcome						|
-|nonStatOutcome			|db.Integer			|Model Non-Statistic Outcome					|
-|probStat				|db.Float			|Model Probability of Statistic Outcome		|
-|probNonStat			|db.Float			|Model Probability of Non-Statistic Outcome	|
-|trial					|db.Integer			|Trial									|
-|modelChoice			|db.String(50)		|Model Choice							|
-|userChoice				|db.String(50)		|User Choice							|
-|modelWasSyncUser		|db.Integer			|Model Was Synchronized with User		|
-|modelChoosedMaxChoice	|db.Integer			|Model Chose Maximum Choice				|
-|option					|db.String(50)		|Option									|
-|outcome				|db.Integer			|Outcome								|
-|blendedValue			|db.Float			|Blended Value							|
-|base_level_activation	|db.Float			|Base Level Activation					|
-|activation_noise		|db.Float			|Activation Noise						|
-|activation				|db.Float			|Activation								|
-|retrieval_probability	|db.Float			|Retrieval Probability					|
-|eV_Stat				|db.Float			|Expected Value Stationary Option					|
-|eV_NonStat				|db.Float			|Expected Value Non-Stationary Option				|
-|modelAcc_Sync			|db.Float			|Model Accuracy base on Model Synchronized with User			|
-|modelAcc_Sync_STD		|db.Float			|Model Accuracy STD (Synchronized)		|
-|modelAcc_Max			|db.Float			|Model Accuracy based on Model chosen Maximum option				|
-|modelAcc_Max_STD		|db.Float			|Model Accuracy STD (Maximum)			|
-
-
-**UserBehavior_Model**
-
-In this table, we record the information related to the user behavior before and after the change of best option.
-
-Each participant will have only one row of data in this table.
-
-
-| Column Name       | Data Type         | Description                   |
-|-------------------|-------------------|-------------------------------|
-| datetime          | db.DateTime       | Date and time                 |
-|id					|db.Integer			|Primary Key (Autoincrement)	|
-|mturkID			|db.String(50)		|MTurk ID (Foreign Key)			|
-|max_before			|db.Float			|Maximun rate Value Before Mid point		|
-|max_after			|db.Float			|Maximun rate Value After Mid point		|
-|type_behavior		|db.String(50)		|Type of User Behavior				|
-
-**DynamicThreshold_Model**
-
-In this table, we record the information related to the threshold to be used during the intervention.
-
-Each participant will have multiple rows of data in this table since the `threshold` measure is done with data from moving windows of 10 trials each.
-
-| Column Name       | Data Type         | Description                       |
-|-------------------|-------------------|-----------------------------------|
-| datetime          | db.DateTime       | Date and time                     |
-|id					|db.Integer			|Primary Key (Autoincrement)		|
-|mturkID			|db.String(50)		|MTurk ID (Foreign Key)				|
-|trial				|db.Integer			|Trial								|
-|model_acc			|db.Float			|Model Accuracy (based on the condition)						|
-|participant_std	|db.Float			|Participant Accuracy Standard Deviation		|
-|threshold			|db.Float			|Threshold							|
-
-**Relationships:**
-
-- `mturkID`:
-  - `UserData_Model` (1:N): Stores user data associated with the MTurk ID.
-  - `IBLdata_Model` (1:N): Contains data related to the IBL model for the user MTurk ID.
-  - `UserBehavior_Model` (1:1): Records the user behavior data for the MTurk ID.
-  - `DynamicThreshold_Model` (1:N): Manages dynamic threshold data for the MTurk ID.
+This structure ensures consistent organization and traceability of participant-, model-, and condition-level data across experiments.
  
+### CSV File Conventions
+
+- `participantID`: Unique 6-character alphanumeric identifier per participant
+- `mturkID`: MTurk identifier provided via the experiment URL (e.g., `http://<server>:5885/<mturkid>`)
+- Timestamps: Recorded at the end of each trial, using the **local time of the server**
+
+All remaining columns are documented in the corresponding **database model definitions**.
+
+---
+
+## Folder: `binary-choice-observability-outcomes`
+
+This folder contains the **web-based implementation** of the experiments, built using **Python Flask**. Its main contents include:
+
+- `static/images` — Images used by the web interface
+- `templates` — `HTML` templates for all experiment pages, including:
+  - Instruction and landing pages
+  - Warning messages for:
+    - Missing `<MTurkID>` at startup
+    - Failed attention checks
+    - Attempts to participate multiple times with the same `<MTurkID>`
+  - Internal condition-testing pages
+  - Task completion and debrief pages
+- `<file_name>.py` — Core Python scripts responsible for experiment logic and communication between the backend and the HTML interface
+
+
+
+
+## Folder: `Data`
+*Available only in:* `Experiment2` branch
+
+This folder contains the `CSV` data files from **Experiment 1**, which store all participant-level information collected during the study, including:
+
+- Behavioral data from the **binary choice task**
+- Experimental configuration details, such as:
+  - Condition assignment
+  - Button label and position mapping
+  - Attention check trials and responses
+  - Points earned throughout the task
+
+
+# Database
+*Available only in:* `Experiment1` branch
+
+**Experiment 1** uses an **SQLite** database, implemented with **Flask-SQLAlchemy**, to record participant behavior, model decisions, and experimental manipulations. Data are organized into **five relational models**, described below.
+
+---
+
+## `UserDetails_Model`
+
+Stores participant-level metadata and global task variables.  
+Each participant has **one row** in this table.
+
+| Column Name           | Data Type     | Description                                  |
+|----------------------|---------------|----------------------------------------------|
+| datetime             | db.DateTime   | Date and time of record creation             |
+| mturkID              | db.String(50) | MTurk ID (**Primary Key**)                   |
+| participantID        | db.String(50) | Participant identifier                       |
+| ipAddress            | db.String(50) | IP address                                   |
+| condition            | db.String(50) | Experimental condition                       |
+| button_names         | db.String(50) | Button labels                                |
+| nonStationaryPosition| db.String(50) | Position of the non-stationary option        |
+| outcome_risky_high   | db.Integer    | High risky outcome value                     |
+| trialModel           | db.Integer    | Trial index from the IBL model               |
+| currentRound         | db.Integer    | Current round                                |
+| currentTrial         | db.Integer    | Current trial                                |
+| att1_trial           | db.Integer    | Attention check 1 trial index                |
+| att1_option          | db.String(50) | Randomized option for attention check 1      |
+| att1_choice          | db.String(50) | User response for attention check 1          |
+| att2_trial           | db.Integer    | Attention check 2 trial index                |
+| att2_option          | db.String(50) | Randomized option for attention check 2      |
+| att2_choice          | db.String(50) | User response for attention check 2          |
+| time_att_questions   | Boolean       | Indicates attention-check trial              |
+| points               | db.Integer    | Total accumulated points                     |
+
+---
+
+## `UserData_Model`
+
+Records **trial-level participant data**.  
+Each participant has **one row per trial**.
+
+| Column Name            | Data Type     | Description                                      |
+|-----------------------|---------------|--------------------------------------------------|
+| datetime              | db.DateTime   | Date and time                                    |
+| id                    | db.Integer    | Primary key (autoincrement)                      |
+| mturkID               | db.String(50) | MTurk ID (**Foreign Key**)                       |
+| trial                 | db.Integer    | Trial number                                     |
+| userChoice            | db.String(50) | Participant choice                               |
+| statOutcome           | db.Integer    | Outcome of stationary option                     |
+| nonStatOutcome        | db.Integer    | Outcome of non-stationary option                 |
+| probStat              | db.Float      | Probability of stationary outcome                |
+| probNonStat           | db.Float      | Probability of non-stationary outcome            |
+| userChoosedMaxChoice  | db.Integer    | Whether user chose the optimal option            |
+| userAcc               | db.Float      | User accuracy (optimal choice)                   |
+| userAcc_STD           | db.Float      | Standard deviation of user accuracy              |
+| experienceEV_A        | db.Float      | Experienced EV of stationary option              |
+| experienceEV_B        | db.Float      | Experienced EV of non-stationary option          |
+
+---
+
+## `IBLdata_Model`
+
+Stores **IBL model outputs** (with or without tracing).  
+Each participant has **multiple rows per trial**, one for each evaluated option and internal model state.
+
+| Column Name              | Data Type     | Description                                      |
+|--------------------------|---------------|--------------------------------------------------|
+| datetime                 | db.DateTime   | Date and time                                    |
+| id                       | db.Integer    | Primary key (autoincrement)                      |
+| mturkID                  | db.String(50) | MTurk ID (**Foreign Key**)                       |
+| trial                    | db.Integer    | Trial number                                     |
+| option                   | db.String(50) | Option evaluated                                 |
+| outcome                  | db.Integer    | Outcome value                                    |
+| modelChoice              | db.String(50) | Model-selected option                            |
+| userChoice               | db.String(50) | Participant-selected option                     |
+| modelWasSyncUser         | db.Integer    | Model synchronized with user (binary)            |
+| modelChoosedMaxChoice    | db.Integer    | Model chose optimal option                       |
+| statOutcome              | db.Integer    | Stationary outcome                               |
+| nonStatOutcome           | db.Integer    | Non-stationary outcome                           |
+| probStat                 | db.Float      | Probability of stationary outcome                |
+| probNonStat              | db.Float      | Probability of non-stationary outcome            |
+| blendedValue             | db.Float      | Blended value                                    |
+| base_level_activation    | db.Float      | Base-level activation                            |
+| activation_noise         | db.Float      | Activation noise                                 |
+| activation               | db.Float      | Total activation                                 |
+| retrieval_probability    | db.Float      | Retrieval probability                            |
+| eV_Stat                  | db.Float      | Expected value (stationary)                      |
+| eV_NonStat               | db.Float      | Expected value (non-stationary)                  |
+| modelAcc_Sync            | db.Float      | Accuracy when synchronized with user             |
+| modelAcc_Sync_STD        | db.Float      | STD of synchronized accuracy                    |
+| modelAcc_Max             | db.Float      | Accuracy when choosing optimal option            |
+| modelAcc_Max_STD         | db.Float      | STD of optimal-choice accuracy                  |
+
+---
+
+## `UserBehavior_Model`
+
+Summarizes **participant behavior before and after** the change in the optimal option.  
+Each participant has **one row** in this table.
+
+| Column Name    | Data Type     | Description                                     |
+|----------------|---------------|-------------------------------------------------|
+| datetime       | db.DateTime   | Date and time                                   |
+| id             | db.Integer    | Primary key (autoincrement)                     |
+| mturkID        | db.String(50) | MTurk ID (**Foreign Key**)                      |
+| max_before     | db.Float      | Maximum rate before midpoint                    |
+| max_after      | db.Float      | Maximum rate after midpoint                     |
+| type_behavior  | db.String(50) | Classified behavior type                        |
+
+---
+
+## `DynamicThreshold_Model`
+
+Stores **dynamic intervention thresholds**, computed using moving windows of 10 trials.  
+Each participant has **multiple rows** in this table.
+
+| Column Name        | Data Type     | Description                                      |
+|-------------------|---------------|--------------------------------------------------|
+| datetime           | db.DateTime   | Date and time                                    |
+| id                 | db.Integer    | Primary key (autoincrement)                      |
+| mturkID            | db.String(50) | MTurk ID (**Foreign Key**)                       |
+| trial              | db.Integer    | Trial number                                     |
+| model_acc          | db.Float      | Model accuracy (condition-specific)              |
+| participant_std    | db.Float      | Participant accuracy standard deviation          |
+| threshold          | db.Float      | Computed intervention threshold                  |
+
+---
+
+## Relationships
+
+- `mturkID` serves as the primary relational key:
+  - `UserDetails_Model` → `UserData_Model` (1:N)
+  - `UserDetails_Model` → `IBLdata_Model` (1:N)
+  - `UserDetails_Model` → `UserBehavior_Model` (1:1)
+  - `UserDetails_Model` → `DynamicThreshold_Model` (1:N)
     
-## A tour of the code
+	
+	
+	
+	
 
-There are six [Python](https://www.python.org/) files, app.py, binarytask.py, database.py, forms.py, ibl_model.py, and run.py that implement a web server using Flask. 
-Additionally, there are also seven [HTML](https://developer.mozilla.org/en-US/docs/Web/HTML) template files located in the `templates` sub-directory.
 
-The HTML templates files include web pages that show to the user, at the beginning general information regarding the task, `index.html`, the repeated page while running the experiment, `task.html`, and when they finish the task, they are redirected to [Qualtrics](https://www.qualtrics.com/) to fill in the post-experiment questionnaire, `thank_you.html`.
+# In-Memory Data Dictionary (Database Emulation)
 
-Additionally, users can face three extra particular situations while interacting in our experiment. One, when they are "testing" a link that does not include the `mturkID`, `no_mturk.html`.
-Another one is when they are trying to repeat the experiment using an existing `mturkID ` from the database, `user_exists.html`.
-Lastly, when they failed the two attention checks present at random times during the 100 trials of the experiment, `attention_check_failed.html`.
+In **Experiment 2**, the relational database used in Experiment 1 is replaced by an **in-memory data dictionary architecture** that emulates core database functionality. 
+This design preserves the same logical data structure (tables, primary keys, and relationships) while avoiding runtime database dependencies.
 
-All our templates use a generic layout, `layout.html` that contains dynamic information about the title of each page, body, and CSS styles.
+Each “model” corresponds to a **logical table**, implemented as a Python class backed by nested dictionaries. 
+Data are indexed primarily by `mturkID`, mimicking foreign-key relationships, and are timestamped upon insertion. 
+At the end of an experiment, all data can be **exported to CSV**, ensuring compatibility with the analysis pipeline used in Experiment 1.
 
-The Python files, `app.py` and `run.py` are where the creation of a Flask application happens, the creation of the database, and its online launching.
-The `database.py` file contains our database models structure and a function on each to insert a new element into the corresponding table.
+**Design Principles:**
 
-The core of our application happens in the `binarytask.py` file, where our routes are described, where we generate a unique `participantID`, assign the `condition` the participant will interact with, and where we keep an `IBL agent `object for each participant to keep track of the model progress through the experiment. It is worth noticing that this `IBL agent` is from the type `IBL_Model` declared in the `ibl_model.py` file. 
+- **Table abstraction:** Each class represents a database table.
+- **Primary key emulation:** `mturkID` acts as the main identifier across models.
+- **Row granularity:** Data are stored either per participant or per trial/block-trial.
+- **Database-like operations:** Insert, update, search, delete, and export methods are provided.
+- **Persistence via CSV:** Data are written to disk at task completion.
 
-In this portion of the code, `ibl_model.py`, we have the functions responsible to create and run the IBL model when using the behavior trace of a user,`runFitModel()`, and when the model is running with its generic values, `runGeneralModel()`. Additionally, we have several other functions responsible for calculations of model and user accuracy, the type of behavior the user had during the task, saving and updating data into our tables, and lastly recording into CSV files all the information from the database.
+---
 
-Our last file, the `form.py` is used to manipulate the information used on our task. We have different users seeing the two buttons labels in different positions, `button1` with label `A` and `button2` with label `B` or the reverse, `button1` with label `B` and `button2` with label `A`. Plus, all the feedback we present as well as the questions (pick a button or attention check) text are manipulated with this file.
+## `TrialDetails_User`
+
+Temporary container for **trial-level runtime state**.
+
+- Stores intermediate task variables during execution
+- Indexed by `mturkID`
+- Supports insert, update, search, and deletion
+- Used internally and not intended as a persistent data store
+
+---
+
+## `UserDetails_Model`
+
+Emulates a **participant-level metadata table**.
+
+- One record per participant
+- Stores condition assignment, identifiers, task parameters, and timestamps
+- Provides utilities to:
+  - Update participant metadata
+  - Count participants per condition
+  - Export participant details to CSV
+
+Equivalent to the `UserDetails_Model` table in Experiment 1.
+
+---
+
+## `UserData_Model`
+
+Emulates a **trial-level user data table**.
+
+- One record per participant per block–trial
+- Indexed by `mturkID → block_trial`
+- Stores choices, outcomes, probabilities, and accuracy metrics
+- Supports:
+  - Range queries over trial intervals
+  - Reverse lookup by `participantID`
+  - CSV export with participant and condition metadata
+
+---
+
+## `IBLdata_Model`
+
+Emulates the **IBL model output table**.
+
+- Multiple records per trial (one per evaluated option/model state)
+- Stores:
+  - Model predictions and synchronization with user behavior
+  - Expected values and accuracy measures
+  - Internal IBL metrics (e.g., blended values)
+- Supports trial-range queries and CSV export
+
+This class replaces the high-frequency IBL logging previously handled by SQL.
+
+---
+
+## `UserBehavior_Model`
+
+Emulates a **behavior summary table**.
+
+- One record per participant per block
+- Stores behavioral metrics before and after the change point
+- Used to classify participant adaptation patterns
+- Exported as a compact CSV summary
+
+---
+
+## `DynamicThreshold_Model`
+
+Emulates a **dynamic intervention threshold table**.
+
+- Multiple records per participant
+- Computed over moving windows of trials
+- Stores model accuracy, participant variability, and threshold values
+- Used to support model-guided interventions
+
+---
+
+## `FittingMetric_Model`
+
+Emulates a **model-fitting metrics table**.
+
+- Stores goodness-of-fit measures (e.g., MSE, RMSE) across decay parameters
+- Indexed by `mturkID → decay_value`
+- Supports CSV export for offline model comparison
+
+---
+
+## Relationship Emulation
+
+Although no explicit foreign keys exist, relationships are enforced logically:
+
+- `mturkID` links all models (participant-level join key)
+- Trial-based models nest records under participant identifiers
+- Exported CSV files preserve relational structure for downstream analysis
+
+---
+
+## Rationale
+
+This in-memory data dictionary approach:
+- Simplifies deployment and runtime dependencies
+- Preserves schema compatibility with Experiment 1
+- Enables fast access during real-time interventions
+- Maintains reproducibility through structured CSV exports	
+	
+	
+	
+	
+# A Tour of the Code
+
+This project is implemented as a **Flask-based web application** composed of Python source files and a set of HTML templates located in the `templates/` directory. 
+
+---
+
+## Python Files
+
+> **NOTE:** Files description is done in the order that you should use to "see" how each of them comunicates with each other.
+
+### `run.py`
+Serves as the main entry point for launching the web server. 
+It handles database initialization and starts the Flask application in an online/deployment-ready mode.
+
+> For convenience we have added some commented code that allows for local testing using for instance [Visual Studio Code](https://code.visualstudio.com/), this code needs to be commented when running in a server since a different process is used, refer to `Installation` section for more details.
+
+---
+
+### `app.py`
+Defines and configures the Flask application. 
+
+This file initializes the app, loads configuration settings, and connects the application to the database in Experiment 1 or the in-memory data dictionary architecture emulating the database in Experiment 2.
+
+> This script is called inside `run.py`
+
+---
+
+
+
+### `database.py`
+Contains the **database model definitions** and helper functions for inserting new records into each table. 
+
+This file defines the schema used to store participant data, model outputs, and behavioral metrics.
+
+
+> Please refer to the `Database` and `In-memory data dictionary` sections for more details.
+
+> This script is called inside `app.py`
+
+---
+
+### `binarytask.py`
+Implements the **core experimental logic**. This file:
+- Defines all application routes
+- Generates unique `participantID` values
+- Assigns experimental conditions
+- Maintains an `IBL agent` instance for each participant to track model state throughout the task
+- Generates the fitting process in Experiment 2 for each participant data (refer to Model-Fitting Procedure section for more details)
+
+The `IBL agent` used here is an instance of the `IBL_Model` class defined in `ibl_model.py`.
+
+> This script is called inside `app.py`
+
+---
+
+### `ibl_model.py`
+Implements the **Instance-Based Learning (IBL) model** and related computations. This file includes:
+- `runFitModel()` for model-tracing execution using user behavior data
+- `runGeneralModel()` for running the model with generic parameters (no model-fitting)
+- Functions for computing user and model accuracy
+- Behavioral classification logic
+- Utilities for updating the database or in-memory data dictionary and exporting data to CSV files
+
+> This script is called inside `binarytask.py`
+
+---
+
+### `forms.py`
+Manages all **task text and interface logic**, including:
+- Dynamic assignment of button labels (`A/B` or `B/A`)
+- Feedback text shown to participants
+- Question prompts for both decision trials and attention checks
+
+> This script is called inside `binarytask.py`
+
+---
+
+## HTML Templates (`templates/`)
+
+### `layout.html`
+Defines the **shared layout** used by all pages, including page titles, body structure, and CSS styling.
+
+---
+
+### `index.html`
+Displays the **initial instruction page** shown to participants before the experiment begins.
+
+---
+
+### `task.html`
+The main experiment interface, displayed repeatedly while participants complete the decision-making trials.
+
+---
+
+### `thank_you.html`
+Displayed upon task completion. Participants are redirected from this page to **Qualtrics** to complete the post-experiment questionnaire.
+
+---
+
+### `no_mturk.html`
+Shown when a participant attempts to access the experiment without providing a valid `mturkID` in the URL.
+
+---
+
+### `user_exists.html`
+Displayed when a participant attempts to repeat the experiment using an `mturkID` that already exists in the database.
+
+---
+
+### `attention_check_failed.html`
+Displayed when a participant fails the two embedded attention checks during the experiment.
+
+
+
+
+## `Model-Fitting Procedure`
+
+The **model-fitting procedure**, also referred to as **parameter calibration**, aims to identify the *decay parameter* that maximizes **human–model synchronization** for each participant when using model-tracing.
+
+The calibration process is conceptually identical across both experiments; the only difference lies in the **evaluation metric** used to select the optimal parameter.  
+In **Experiment 1**, as reported in the [ICCM 2024 paper](https://mathpsych.org/presentation/1480), the **RMSE** metric was used to identify the best decay value.  
+Subsequently, this choice was revised to ensure consistency across experiments and to better align with the study’s goal of maximizing **behavioral synchronization** rather than reward maximization. 
+As a result, the same synchronization-based metric is now used for both experiments.
+
+---
+
+### Calibration Process
+
+During calibration, an **IBL model with tracing enabled** is repeatedly executed using each participant’s behavioral data. 
+Model tracing ensures that, at every decision point, the model’s predicted choice is replaced with the participant’s actual choice before proceeding to the next trial.
+
+For each participant:
+
+- The decay parameter is systematically varied in the range **[0.1, 3.0]**
+- Increment size is **0.01**
+- This yields **291 distinct decay values**, and thus **291 model executions** per participant
+
+For each execution, a **synchronization metric (`SyncRate`)** is computed.  
+The decay parameter that maximizes `SyncRate` is selected as the **best-fitting parameter** for that participant.
+
+> In **Experiment 2** the decay from the **best-fitting parameter** is used in the **IBL-Personalized** condition to trigger interventions.
+
+---
+
+### Scripts Used for Model-Fitting
+
+The following scripts support the calibration process in each experiment:
+
+- **Experiment 1**
+  - `RunFitting.py`, runs the calibration procedure using data stored in the `Data` folder at the root of the repository (in the `Experiment2` branch).
+
+- **Experiment 2**
+  - `Exp2_RunFitting.py`, Aa toy example using Experiment 2 data, with additional metrics computed during fitting.
+  - `fitting_decay.py`, core fitting logic, invoked internally by `binarytask.py` during runtime of the experiment for the **IBL-Personalized** condition.
