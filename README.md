@@ -33,7 +33,7 @@ Building on Experiment 1, the second experiment introduces **model-guided, as-ne
 
 Participants were randomly assigned to a new condition in each phase; thus, for instance, exposure to an Increasing condition in Phase 1 did not constrain assignment in Phase 2.
 
-> **NOTE:** Alwasys condition behaved in the same way as the Present condition from Esperiment 1.
+> **NOTE:** `Alwasys` condition behaved in the same way as the `Present` condition from `Esperiment 1`.
 
 > **Experiment 2 data** were collected between `05/07/2024` to `05/14/2024` and `12/12/2024` to `12/17/2024`.
 
@@ -550,6 +550,8 @@ The calibration process is conceptually identical across both experiments; the o
 In **Experiment 1**, as reported in the [ICCM 2024 paper](https://mathpsych.org/presentation/1480), the **RMSE** metric was used to identify the best decay value.  
 Subsequently, this choice was revised to ensure consistency across experiments and to better align with the study’s goal of maximizing **behavioral synchronization** rather than reward maximization. 
 As a result, the same synchronization-based metric is now used for both experiments.
+
+---
 
 ### Calibration Process
 
