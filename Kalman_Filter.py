@@ -263,7 +263,7 @@ class KalmanFilter:
                 #parent_folder_condition = os.path.join(parent_folder, self.condition)       
                 #os.makedirs(parent_folder_condition, exist_ok=True)
 
-                kalman_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder}/KalmanFilter_data.csv",participant_ID=self.userID, condition=self.condition)
+                kalman_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder}/KalmanFilter_data_S1.csv",participant_ID=self.userID, condition=self.condition)
                 #kalman_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/KalmanFilter_Inc.csv",participant_ID=self.userID, condition=self.condition)
                 #kalman_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/KalmanFilter_Dec.csv",participant_ID=self.userID, condition=self.condition)
 

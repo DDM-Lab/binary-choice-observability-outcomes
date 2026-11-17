@@ -220,7 +220,7 @@ class WinStayLoseShift:
                 #parent_folder_condition = os.path.join(parent_folder, self.condition)       
                 #os.makedirs(parent_folder_condition, exist_ok=True)
             
-                WSLS_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder}/WinStayLoseShift_data.csv",participant_ID=self.userID, condition=self.condition)
+                WSLS_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder}/WinStayLoseShift_data_S1.csv",participant_ID=self.userID, condition=self.condition)
                 #WSLS_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/WinStayLoseShift_Inc.csv",participant_ID=self.userID, condition=self.condition)
                 #WSLS_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/WinStayLoseShift_Dec.csv",participant_ID=self.userID, condition=self.condition)
             
