@@ -45,7 +45,7 @@ class WSLSModel:
                 
                 # Add participantID and , condition columns to the DataFrame
                 df['participantID'] = participant_ID
-                df['Condition'] = condition
+                df['condition'] = condition
                 
                 # Write DataFrame to CSV
                 # Check if the file exists
@@ -86,8 +86,9 @@ class WinStayLoseShift:
         
         self.choice_Model = None
         self.prob_A = None
-        
 
+        self.outcome_risky_high = 10 if '_DCI' in self.condition else 1000
+        
 
     def WSLS_model (self, user_data):
 
@@ -170,16 +171,40 @@ class WinStayLoseShift:
             # STEP 4: SAVE TRIAL DATA
             # Record the prediction alongside the actual human action and WSLS state
             # ==========================================================
+
+            # Check Expected Value for each option and see if participant choosed the one with higer value or not
+            ev_Static = (500*0.5) + (0*0.5)
+            ev_NonStatic = (self.outcome_risky_high*0.5) + (0*0.5)
+            
+            if ev_Static == ev_NonStatic:  # Safe and Risky had the higher expected value
+                model_max_rate = 1
+                user_max_rate = 1
+            elif ev_Static > ev_NonStatic: # Safe was the higher expected value
+                user_max_rate = 1 if userChoice == 'A' else 0
+                model_max_rate = 1 if self.choice_Model == 'A' else 0
+            elif ev_NonStatic > ev_Static:  # Risky was the higher expected value
+                user_max_rate = 1 if userChoice == 'B' else 0
+                model_max_rate = 1 if self.choice_Model == 'B' else 0
+            
+                        
+            if '_DCD' in self.condition:
+                self.outcome_risky_high -= 10
+            elif '_DCI' in self.condition:
+                self.outcome_risky_high += 10
+
+
             participantData = {
                 'MturkID': self.mturkID,
                 'Trial': trial,
                 'Prob_A': round(self.prob_A, 3),
                 'User_Choice': userChoice,
                 'User_Choice_Coded': 1 if userChoice == 'A' else 0,
+                'User_Max_Rate': user_max_rate,
                 'Prob_Stay': round(prob_stay, 3) if prob_stay is not None else '-',
                 'Prob_Shift': round(prob_shift, 3) if prob_shift is not None else '-',
                 'Model_Choice': self.choice_Model,
                 'Model_Choice_Coded': 1 if self.choice_Model == 'A' else 0,
+                'Model_Max_Rate': model_max_rate,
                 'Model_Was_Sync_User': modelWasSyncUser,
                 'Reward_User_Received': reward,
                 'Is_Win': is_win,
