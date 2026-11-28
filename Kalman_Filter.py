@@ -166,7 +166,13 @@ class KalmanFilter:
             
             diff = np.clip(beta * (self.means["A"] - self.means["B"]), -500, 500)
             self.prob_A = 1.0 / (1.0 + np.exp(-diff))
-            self.choice_Model = "A" if self.prob_A >= 0.5 else "B"
+
+            if trial == 1:
+                ## The probabiltiy is 0.5 since both options have the same expected value.
+                ##  We use a similar aproach as the one in the WSLS model and first choice is random
+                self.choice_Model = np.random.choice(["A", "B"])
+            else:
+                self.choice_Model = "A" if self.prob_A >= 0.5 else "B"
 
 
             if self.choice_Model != userChoice:
