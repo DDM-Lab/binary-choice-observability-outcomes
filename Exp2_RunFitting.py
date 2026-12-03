@@ -384,8 +384,17 @@ class Fitting_IBL:
             os.makedirs(folder_path, exist_ok=True)
         
         # if hastracing:
-        fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/Fitting_Metric/fitting_data_{self.condition}.csv",participant_ID=self.userID, condition=self.condition)
-        ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/IBL_Data/ibl_data_{self.condition}.csv",participant_ID=self.userID, condition=self.condition)
+        #fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/Fitting_Metric/fitting_data_{self.condition}.csv",participant_ID=self.userID, condition=self.condition)
+        #ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/IBL_Data/ibl_data_{self.condition}.csv",participant_ID=self.userID, condition=self.condition)
+        
+        fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/Fitting_Metric/fitting_data_P1_S2.csv",
+                                         participant_ID=self.userID, condition=self.condition)
+        ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/IBL_Data/all_IBLData_P1_S2.csv",
+                                     participant_ID=self.userID, condition=self.condition)
+
+
+        ibl_data_model.save_Data_CSV_Decay(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/IBL_Data/all_IBLData_BestDecay_P1_S2.csv", 
+                                           participant_ID=self.userID, condition=self.condition, decay_value=best_decay_value)
         # else:
         #     fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/fitting_data_NoTracing_{self.condition}.csv",participant_ID=self.userID, condition=self.condition)
 
@@ -465,8 +474,8 @@ class IBLdata_Model:
                 #print(df)
                 
                 # Add participanID and , condition columns to the DataFrame
-                df['participanID'] = participant_ID
-                df['Conditon'] = condition
+                df['participantID'] = participant_ID
+                df['Condition'] = condition
                 
                 # Write DataFrame to CSV
                 df.to_csv(csv_filename, index=False)
@@ -476,6 +485,30 @@ class IBLdata_Model:
                 return False
         else:
             return False  # User does not exist
+
+    def save_Data_CSV_Decay(self, mturkID, csv_filename, participant_ID, condition, decay_value):
+        if mturkID in self.ibl_data:
+            try:
+                user_records = self.ibl_data[mturkID]
+                df = pd.DataFrame.from_dict(user_records, orient='index')
+
+                # Filter records by the specified decay value
+                df = df[df['Decay_Value'] == decay_value].copy()
+
+                # Add participantID and condition columns
+                df['participantID'] = participant_ID
+                df['Condition'] = condition
+
+                # Write filtered DataFrame to CSV
+                df.to_csv(csv_filename, index=False)
+
+                return True
+
+            except Exception as e:
+                print(f"An error occurred saving IBLdata_Model to CSV: {e} -> {mturkID}")
+                return False
+        else:
+            return False
     
 
     def delete_participant_data(self, mturkID):
@@ -561,13 +594,20 @@ if __name__ == "__main__":
     fitting_data_model = FittingMetric_Model()
     ibl_data_model = IBLdata_Model()
 
-    #userDecisions = "UPIBL_DCI_NPD_IC_FP_User_Data.csv"
     userDecisions = "all_UserData_S2.csv"
     all_data = pd.read_csv(os.path.join(DATA_FILE, userDecisions))
 
-    #userDetails = "UPIBL_DCI_NPD_IC_FP_User_Details.csv"
     userDetails = "all_UserDetails_S2.csv"
     userDetails_data = pd.read_csv(os.path.join(DATA_FILE, userDetails))
+
+    
+
+    # Filter data to include only Phase 1
+    all_data = all_data[all_data["Phase"] == 1].copy()
+
+    # Filter data to include conditions containing "IBLP"
+    all_data = all_data[all_data["Condition"].str.contains("IBLTP_", na=False)].copy()
+    userDetails_data = userDetails_data[userDetails_data["Condition"].str.contains("IBLTP_", na=False)].copy()
 
     listParticipants = all_data['participantID'].unique()
 
