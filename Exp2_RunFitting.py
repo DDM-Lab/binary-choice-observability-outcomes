@@ -217,7 +217,7 @@ class Fitting_IBL:
                 'Decay_Value':self.agent.decay
             }
 
-            ibl_data_model.insert_data(mturkID=self.mturkID, block_trial=f'{self.phase}_{self.trial}', data=new_element)
+            ibl_data_model.insert_data(mturkID=self.mturkID, block_trial=f'{self.phase}_{self.trial}', decay_value=self.agent.decay, data=new_element)
             
             
             #print('IBL Data inserted successfully!')
@@ -227,17 +227,21 @@ class Fitting_IBL:
 
 
 
-    def runFiting(self, data, hasTracing):
+    def runFiting(self, data, hasTracing, personalizedModel):
         #trials = 100
 
         #for p in range(0,len(data)):
         # Initialize a dictionary to store participant data
         decay_data = []
 
-        start = 0.10
-        end = 3.00
-        step = 0.01
-        d_values = [round(start + i * step, 2) for i in range(int((end - start) / step) + 1)]
+        if personalized_model:
+
+            start = 0.10
+            end = 3.00
+            step = 0.01
+            d_values = [round(start + i * step, 2) for i in range(int((end - start) / step) + 1)]
+        else:
+            d_values = [0.5]
 
         try:
             for d_value in d_values:
@@ -278,10 +282,10 @@ class Fitting_IBL:
         except Exception as e:
             print(f"Error retrieving runFiting: {e} ->{self.mturkID}")
         
-        best_decay_value = self.calculateFittingMetric(decay_data, hasTracing)
+        best_decay_value = self.calculateFittingMetric(decay_data, hasTracing, personalizedModel)
         return best_decay_value
 
-    def calculateFittingMetric(self, decay_data, hastracing):
+    def calculateFittingMetric(self, decay_data, hastracing, personalizedModel):
 
         max_syncRate = -1 ## starts with a negative value that will never be experienced
         best_decay_value = None
@@ -387,7 +391,7 @@ class Fitting_IBL:
                 fitting_data_model.insert_data(mturkID=self.mturkID, decay_value=decay_value, data=new_MaxSyncRate_data)
                 
                 
-                # Update minimum RMSE and corresponding decay value if a new minimum is found
+                # Update maximum SyncRate and corresponding decay value
                 if SyncRate >= max_syncRate:
                     max_syncRate = SyncRate
                     best_decay_value = decay_value
@@ -413,15 +417,19 @@ class Fitting_IBL:
         folder_path = os.path.join(parent_folder, "Phase1")
         os.makedirs(folder_path, exist_ok=True)
 
+        if personalizedModel:
         
-        fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder}/Phase1/fitting_data_P1_S2.csv",
-                                         participant_ID=self.userID, condition=self.condition)
-        ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder}/Phase1/all_IBLData_P1_S2.csv",
-                                     participant_ID=self.userID, condition=self.condition)
+            fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder}/Phase1/fitting_data_P1_S2.csv",
+                                            participant_ID=self.userID, condition=self.condition)
+            ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder}/Phase1/all_IBLData_P1_S2.csv",
+                                        participant_ID=self.userID, condition=self.condition)
 
 
-        ibl_data_model.save_Data_CSV_Decay(mturkID=self.mturkID, csv_filename=f"{parent_folder}/Phase1/all_IBLData_BestDecay_P1_S2.csv", 
-                                           participant_ID=self.userID, condition=self.condition, decay_value=best_decay_value)
+            ibl_data_model.save_Data_CSV_Decay(mturkID=self.mturkID, csv_filename=f"{parent_folder}/Phase1/all_IBLData_BestDecay_P1_S2.csv", 
+                                            participant_ID=self.userID, condition=self.condition, decay_value=best_decay_value)
+        else:
+            ibl_data_model.save_Data_CSV_Decay(mturkID=self.mturkID, csv_filename=f"{parent_folder}/Phase1/all_IBLData_Fixed_P1_S2.csv", 
+                                                        participant_ID=self.userID, condition=self.condition, decay_value=0.5)
         # else:
         #     fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/fitting_data_NoTracing_{self.condition}.csv",participant_ID=self.userID, condition=self.condition)
 
@@ -437,34 +445,42 @@ class IBLdata_Model:
     def __init__(self):
         self.ibl_data = {}
 
-    def insert_data(self, mturkID, block_trial, data):
+    def insert_data(self, mturkID, block_trial, decay_value, data):
         if mturkID not in self.ibl_data:
             self.ibl_data[mturkID] = {}
+
+        if decay_value not in self.ibl_data[mturkID]:
+            self.ibl_data[mturkID][decay_value] = {}
 
         # Adding a new item to the dictionary
         #data['date_time'] = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
         data['date'] = datetime.now().strftime("%m/%d/%Y")
         data['time'] = datetime.now().strftime("%H:%M:%S.%f")
 
-        self.ibl_data[mturkID][block_trial] = data
+        self.ibl_data[mturkID][decay_value][block_trial] = data
 
-    def update_data(self, mturkID, block_trial, new_data):
+    def update_data(self, mturkID, block_trial, new_data, decay_value):
         if mturkID in self.ibl_data:
-            self.ibl_data[mturkID][block_trial].update(new_data)
+            self.ibl_data[mturkID][decay_value][block_trial].update(new_data)
             
 
-    def search_data_block(self, mturkID, block_trial):
+    def search_data_block(self, mturkID, block_trial, decay_value):
         if block_trial != None:
-            return self.ibl_data[mturkID].get(block_trial, None)
+            return self.ibl_data[mturkID][decay_value].get(block_trial, None)
         else:
-            return self.ibl_data.get(mturkID, None)
+            #return self.ibl_data.get(mturkID, None)
+            return self.ibl_data[mturkID].get(decay_value, None)
 	
-    def search_data_StartEnd(self, mturkID, block_trial_start, block_trial_end):
+    def search_data_StartEnd(self, mturkID, block_trial_start, block_trial_end, decay_value):
         # Retrieve data within the specified block_trial interval
         if mturkID in self.ibl_data:
+            # Check whether the requested decay exists
+            if decay_value not in self.ibl_data[mturkID]:
+                return None
+        
             data_within_interval = {
                 block_trial: data 
-                for block_trial, data in self.ibl_data[mturkID].items()
+                for block_trial, data in self.ibl_data[mturkID][decay_value].items()
                 if self.is_within_range(block_trial_start, block_trial, block_trial_end)
             }
             return data_within_interval	
@@ -497,7 +513,18 @@ class IBLdata_Model:
         if mturkID in self.ibl_data:
             try:
                 user_records = self.ibl_data[mturkID]
-                df = pd.DataFrame.from_dict(user_records, orient='index')
+                #df = pd.DataFrame.from_dict(user_records, orient='index')
+
+                all_records = []
+
+                for decay, trials in user_records.items():
+                    for block_trial, data in trials.items():
+                        record = data.copy()
+                        record['Decay_Value'] = decay
+                        all_records.append(record)
+
+                df = pd.DataFrame(all_records)
+
                 #print(df)
                 
                 # Add participanID and , condition columns to the DataFrame
@@ -523,11 +550,8 @@ class IBLdata_Model:
     def save_Data_CSV_Decay(self, mturkID, csv_filename, participant_ID, condition, decay_value):
         if mturkID in self.ibl_data:
             try:
-                user_records = self.ibl_data[mturkID]
+                user_records = self.ibl_data[mturkID][decay_value]
                 df = pd.DataFrame.from_dict(user_records, orient='index')
-
-                # Filter records by the specified decay value
-                df = df[df['Decay_Value'] == decay_value].copy()
 
                 # Add participantID and condition columns
                 df['participantID'] = participant_ID
@@ -645,9 +669,20 @@ if __name__ == "__main__":
     # Filter data to include only Phase 1
     all_data = all_data[all_data["Phase"] == 1].copy()
 
-    # Filter data to include conditions containing "IBLP"
+    """ # Filter data to include conditions containing "IBLP"
     all_data = all_data[all_data["Condition"].str.contains("IBLTP_", na=False)].copy()
     userDetails_data = userDetails_data[userDetails_data["Condition"].str.contains("IBLTP_", na=False)].copy()
+    personalized_model = True """
+
+
+
+    # Filter data to include conditions containing "IBLP"
+    all_data = all_data[all_data["Condition"].str.contains("IBLTD_", na=False)].copy()
+    userDetails_data = userDetails_data[userDetails_data["Condition"].str.contains("IBLTD_", na=False)].copy()
+    personalized_model = False
+
+
+
 
     listParticipants = all_data['participantID'].unique()
     print("Number of unique participants (UserData):", len(listParticipants))
@@ -699,7 +734,7 @@ if __name__ == "__main__":
         tracing = True
 
         fit = Fitting_IBL(mturkID=mturk, userID=participant,totalTrials=100,condition=user_condition, nonStationaryPos=user_NonStatPos)
-        fit.runFiting(participantDecisions, tracing)
+        fit.runFiting(participantDecisions, tracing, personalized_model)
 
         print(participant, " - ", user_condition)
 
