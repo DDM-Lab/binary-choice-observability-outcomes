@@ -296,24 +296,42 @@ class Fitting_IBL:
                 #user_ACC = self.CalculateACC([row[8] for row in data])
                 #model_ACC = self.CalculateACC([row[10] for row in data])
 
-                model_user_SyncRate  = [row[11] for row in data]
+                #model_user_SyncRate  = [row[11] for row in data]
+                #SyncRate = sum(model_user_SyncRate) / len(model_user_SyncRate)
+
+                # Select trials for each measurement
+                maxrate_data = data[0:49] + data[51:100]
+                syncrate_data = data[1:49] + data[51:100]
+
+                if len(data) != 100:
+                    print(f"WARNING: Expected 100 trials, got {len(data)} -> {self.mturkID}")
+                    continue
+
+                assert len(maxrate_data) == 98
+                assert len(syncrate_data) == 97
+
+                # -----------------------------
+                # SYNC RATE (Trials 2-49, 52-100)
+                # -----------------------------
+                model_user_SyncRate = [row[11] for row in syncrate_data]
                 SyncRate = sum(model_user_SyncRate) / len(model_user_SyncRate)
 
                 
-                
-                
                 ## HUMAN MAX_RATE Calculations
 
-                H_model_user_MaxRate  = [row[8] for row in data]
+                H_model_user_MaxRate  = [row[8] for row in maxrate_data]
                 H_MaxRate_All = sum(H_model_user_MaxRate) / len(H_model_user_MaxRate)
-
+                
+                # Block 1: Trials 1-49
                 H_model_user_MaxRate  = [row[8] for row in data[0:49]]
                 H_MaxRate_B1 = sum(H_model_user_MaxRate) / len(H_model_user_MaxRate)
 
+                # Block 2: Trials 52-100
                 H_model_user_MaxRate  = [row[8] for row in data[51:100]]
                 H_MaxRate_B2 = sum(H_model_user_MaxRate) / len(H_model_user_MaxRate)
 
-                H_model_user_MaxRate  = [row[8] for row in data[69:100]]
+                # Last 30 trials: Trials 71-100
+                H_model_user_MaxRate  = [row[8] for row in data[70:100]]
                 H_MaxRate_Last30 = sum(H_model_user_MaxRate) / len(H_model_user_MaxRate)
 
 
@@ -321,16 +339,20 @@ class Fitting_IBL:
 
 
                 ## MODEL MAX_RATE Calculations
-
-                M_model_user_MaxRate  = [row[10] for row in data]
+                
+                # Overall: Trials 1-49, 52-100
+                M_model_user_MaxRate  = [row[10] for row in maxrate_data]
                 M_MaxRate_All = sum(M_model_user_MaxRate) / len(M_model_user_MaxRate)
 
+                # Block 1: Trials 1-49
                 M_model_user_MaxRate  = [row[10] for row in data[0:49]]
                 M_MaxRate_B1 = sum(M_model_user_MaxRate) / len(M_model_user_MaxRate)
 
+                # Block 2: Trials 52-100
                 M_model_user_MaxRate  = [row[10] for row in data[51:100]]
                 M_MaxRate_B2 = sum(M_model_user_MaxRate) / len(M_model_user_MaxRate)
 
+                # Last 30 trials: Trials 71-100
                 M_model_user_MaxRate  = [row[10] for row in data[70:100]]
                 M_MaxRate_Last30 = sum(M_model_user_MaxRate) / len(M_model_user_MaxRate)
 
