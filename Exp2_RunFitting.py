@@ -379,21 +379,26 @@ class Fitting_IBL:
 
         data_folders = ["IBL_Data", f'Fitting_Metric']
 
-        for folder in data_folders:
-            folder_path = os.path.join(parent_folder_condition, folder)
-            os.makedirs(folder_path, exist_ok=True)
+        #for folder in data_folders:
+        #    folder_path = os.path.join(parent_folder_condition, folder)
+        #    os.makedirs(folder_path, exist_ok=True)
         
         # if hastracing:
         #fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/Fitting_Metric/fitting_data_{self.condition}.csv",participant_ID=self.userID, condition=self.condition)
         #ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/IBL_Data/ibl_data_{self.condition}.csv",participant_ID=self.userID, condition=self.condition)
         
-        fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/Fitting_Metric/fitting_data_P1_S2.csv",
+
+        folder_path = os.path.join(parent_folder, "Phase1")
+        os.makedirs(folder_path, exist_ok=True)
+
+        
+        fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder}/Phase1/fitting_data_P1_S2.csv",
                                          participant_ID=self.userID, condition=self.condition)
-        ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/IBL_Data/all_IBLData_P1_S2.csv",
+        ibl_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder}/Phase1/all_IBLData_P1_S2.csv",
                                      participant_ID=self.userID, condition=self.condition)
 
 
-        ibl_data_model.save_Data_CSV_Decay(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/IBL_Data/all_IBLData_BestDecay_P1_S2.csv", 
+        ibl_data_model.save_Data_CSV_Decay(mturkID=self.mturkID, csv_filename=f"{parent_folder}/Phase1/all_IBLData_BestDecay_P1_S2.csv", 
                                            participant_ID=self.userID, condition=self.condition, decay_value=best_decay_value)
         # else:
         #     fitting_data_model.save_Data_CSV(mturkID=self.mturkID, csv_filename=f"{parent_folder_condition}/fitting_data_NoTracing_{self.condition}.csv",participant_ID=self.userID, condition=self.condition)
@@ -478,7 +483,14 @@ class IBLdata_Model:
                 df['Condition'] = condition
                 
                 # Write DataFrame to CSV
-                df.to_csv(csv_filename, index=False)
+                # Check if the file exists
+                if os.path.isfile(csv_filename):
+                    # Append data to existing file without writing the header
+                    df.to_csv(csv_filename, index=False, mode='a', header=False)
+                else:
+                    # Write data to new file with header
+                    df.to_csv(csv_filename, index=False)
+
                 return True
             except Exception as e:
                 print(f"An error occurred saving IBLdata_Model to CSV: {e} ->{mturkID}")
@@ -500,7 +512,13 @@ class IBLdata_Model:
                 df['Condition'] = condition
 
                 # Write filtered DataFrame to CSV
-                df.to_csv(csv_filename, index=False)
+                # Check if the file exists
+                if os.path.isfile(csv_filename):
+                    # Append data to existing file without writing the header
+                    df.to_csv(csv_filename, index=False, mode='a', header=False)
+                else:
+                    # Write data to new file with header
+                    df.to_csv(csv_filename, index=False)                
 
                 return True
 
@@ -610,6 +628,31 @@ if __name__ == "__main__":
     userDetails_data = userDetails_data[userDetails_data["Condition"].str.contains("IBLTP_", na=False)].copy()
 
     listParticipants = all_data['participantID'].unique()
+    print("Number of unique participants (UserData):", len(listParticipants))
+
+    listParticipants_Details = userDetails_data['participantID'].unique()
+    print("Number of unique participants (UserDetails):", len(listParticipants_Details))
+
+
+    """ # Get unique participant IDs as sets
+    participants_UserData = set(all_data['participantID'].unique())
+    participants_Details = set(userDetails_data['participantID'].unique())
+
+    # Participants in UserData but not in UserDetails
+    missing_in_Details = participants_UserData - participants_Details
+
+    # Participants in UserDetails but not in UserData
+    missing_in_UserData = participants_Details - participants_UserData
+
+    print("Participants in UserData but not UserDetails:", len(missing_in_Details))
+    print(missing_in_Details)
+
+    print("Participants in UserDetails but not UserData:", len(missing_in_UserData))
+    print(missing_in_UserData)
+
+    # Check whether both datasets contain exactly the same participants
+    print("Same participants in both datasets:", participants_UserData == participants_Details) """
+    
 
     for participant in listParticipants:
 
@@ -635,6 +678,8 @@ if __name__ == "__main__":
 
         fit = Fitting_IBL(mturkID=mturk, userID=participant,totalTrials=100,condition=user_condition, nonStationaryPos=user_NonStatPos)
         fit.runFiting(participantDecisions, tracing)
+
+        print(participant, " - ", user_condition)
 
         ## Delete all the data for the mturkID participant
         fitting_data_model.delete_participant_data(mturk)
