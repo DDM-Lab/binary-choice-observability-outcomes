@@ -1,6 +1,7 @@
 # Statistical Analysis — Binary Task with Observability of Change
 
 This branch contains the R scripts and data required to reproduce the statistical analyses and results reported in the manuscript *Memory, Learning, and Selective Support in Experience-Based Choice*, submitted to the *Journal of Experimental Psychology: Learning, Memory, and Cognition (JEP:LMC)*.
+
 The project includes the data preparation procedures, statistical analyses, visualizations, and model comparisons for both experiments. All analyses are implemented in **R** and organized to facilitate reproducibility.
 
 ---
@@ -39,8 +40,6 @@ The data files are organized as follows:
 - `Questionnaire/IntroData_Experiment2.csv` – Introductory questionnaire data.
 - `Questionnaire/QuestionnaireExp2.csv` – Questionnaire responses.
 
-
-### Additional Files:
 
 ### Additional Files
 
