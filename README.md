@@ -126,17 +126,6 @@ This script:
 - Removes incomplete or duplicate participant records.
 - Prepares the data for subsequent statistical analyses.
 
-**Required data files** (located in `Data/`):
-
-- `all_UserDetails_S1.csv`
-- `all_UserData_S1.csv`
-- `all_IBLData_S1.csv`
-- `all_FittingData_S1.csv`
-- `Questionnaire/IntroData_Experiment1.csv`
-- `Questionnaire/QuestionnaireExp1.csv`
-- `Exp1_ExtraModels_Results/WinStayLoseShift_data_S1.csv`
-- `Exp1_ExtraModels_Results/KalmanFilter_data_S1.csv`
-
 
 **2. Run Analyses**
 
@@ -157,19 +146,6 @@ This script:
 - Loads all data files related to Study 2 from the `Data/` folder.
 - Removes incomplete or duplicate participant records.
 - Prepares the data for subsequent statistical analyses.
-
-**Required data files** (located in `Data/`):
-
-- `all_UserDetails_S2.csv`
-- `all_UserData_S2.csv`
-- `all_IBLData_S2.csv`
-- `all_IBLData_P1_S2.csv`
-- `all_IBLData_BestDecay_P1_S2.csv`
-- `all_IBLData_Fixed_P1_S2.csv`
-- `all_FittingData_S2.csv`
-- `all_InterventionData_S2.csv`
-- `Questionnaire/IntroData_Experiment2.csv`
-- `Questionnaire/QuestionnaireExp2.csv`
 
 4. Run Analyses
 
