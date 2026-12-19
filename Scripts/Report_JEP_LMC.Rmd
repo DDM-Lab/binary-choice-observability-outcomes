@@ -1,0 +1,76 @@
+---
+title: "Memory, Learning, and Selective Support in Experience-Based Choice"
+subtitle: "Personalizing Interventions to Improve Adaptation"
+author: "Maria José Ferreira"
+output:
+  pdf_document:
+    toc: yes
+    toc_depth: 5
+    fig_caption: yes
+  html_document:
+    df_print: paged
+    toc: yes
+    toc_depth: 5
+    toc_float: yes
+    code_folding: show
+    css: styles.css
+    fig_caption: yes
+documentclass: article
+fontsize: 10pt
+urlcolor: blue
+
+header-includes:
+  - \usepackage[utf8]{inputenc}
+  - \usepackage[margin=0.8in]{geometry}
+  - \DeclareUnicodeCharacter{2212}{-}
+  - \usepackage{underscore}
+bibliography: references.bib
+editor_options: 
+  markdown: 
+    wrap: 72
+
+date: "`r format(Sys.time(), '%B %d, %Y %I:%M:%S %p')`"
+---
+
+# Load Libraries and project location
+
+
+```{r echo=TRUE} 
+library(here)
+source(here("Scripts", "Functions_Libraries.R"))
+```
+
+
+```{r include = FALSE}
+# Global options: hide all code, warnings, and messages
+knitr::opts_chunk$set(
+  echo = FALSE,
+  warning = FALSE,
+  message = FALSE,
+  tidy = TRUE,
+  width.cutoff = 60
+)
+
+# Set the working directory for knitr to the project root
+knitr::opts_knit$set(root.dir = here())
+
+```
+
+
+# Results Experiment 1
+
+
+```{r, child=here("Scripts", "Analysis_Study1.Rmd")}
+
+knit(here("Scripts", "Analysis_Study1.Rmd"))
+
+```
+
+
+# Results Experiment 2
+
+```{r, child=here("Scripts", "Analysis_Study2.Rmd")}
+
+knit(here("Scripts", "Analysis_Study2.Rmd"))
+
+```

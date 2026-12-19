@@ -1,0 +1,648 @@
+
+```{r include=FALSE}
+library(here)
+source(here("Scripts", "Functions_Libraries.R"))
+knitr::opts_chunk$set(echo = FALSE)
+```
+
+# Raw and Clean data Experiment 2
+
+## Load User Details
+
+```{r echo=TRUE}
+
+
+all_UserDetails_S2 <- read.csv(file = here("Data", "all_UserDetails_S2.csv"), na.strings = "NULL")
+
+
+all_UserDetails_S2 <- all_UserDetails_S2 %>%
+  mutate(IBL = case_when(
+      grepl("^IBLTP", Condition) ~ "Personalized",
+      grepl("^IBLTD", Condition) ~ "Fixed",
+      grepl("^All", Condition) ~ "No-IBL",
+      TRUE ~ NA_character_
+    ),
+         Direction = case_when(
+      grepl("_DCIDCI_", Condition) ~ "Increasing - Increasing",
+      grepl("_DCIDCD_", Condition) ~ "Increasing - Decreasing",
+      grepl("_DCDDCD_", Condition) ~ "Decreasing - Decreasing",
+      grepl("_DCDDCI_", Condition) ~ "Decreasing - Increasing",
+      TRUE ~ "Other"
+    ),
+         ConditionType = paste(IBL, Direction,sep = " "))
+
+
+all_UserDetails_S2['data_type'] = 'user'
+
+
+## delete columns that we dont need
+all_UserDetails_S2 <- all_UserDetails_S2[, -which(names(all_UserDetails_S2) == "date")]
+all_UserDetails_S2 <- all_UserDetails_S2[, -which(names(all_UserDetails_S2) == "time")]
+all_UserDetails_S2 <- all_UserDetails_S2[, -which(names(all_UserDetails_S2) == "IpAddress")]
+all_UserDetails_S2 <- all_UserDetails_S2[, -which(names(all_UserDetails_S2) == "TrialModel")]
+all_UserDetails_S2 <- all_UserDetails_S2[, -which(names(all_UserDetails_S2) == "Block")]
+all_UserDetails_S2 <- all_UserDetails_S2[, -which(names(all_UserDetails_S2) == "Time_att")]
+all_UserDetails_S2 <- all_UserDetails_S2[, -which(names(all_UserDetails_S2) == "Outcome_risky_high")]
+
+# This renames the column
+colnames(all_UserDetails_S2)[colnames(all_UserDetails_S2) == "ParticipantID"] <- "participantID"
+
+
+```
+
+
+## Load User Data
+
+```{r echo=TRUE}
+
+all_UserData_S2 <- read.csv(file = here("Data", "all_UserData_S2.csv"), na.strings = "NULL")
+
+
+all_UserData_S2 <- all_UserData_S2 %>%
+  mutate(IBL = case_when(
+      grepl("^IBLTP", Conditon) ~ "Personalized",
+      grepl("^IBLTD", Conditon) ~ "Fixed",
+      grepl("^All", Conditon) ~ "No-IBL",
+      TRUE ~ NA_character_
+    ),
+         Direction = case_when(
+      grepl("_DCIDCI_", Conditon) ~ "Increasing - Increasing",
+      grepl("_DCIDCD_", Conditon) ~ "Increasing - Decreasing",
+      grepl("_DCDDCD_", Conditon) ~ "Decreasing - Decreasing",
+      grepl("_DCDDCI_", Conditon) ~ "Decreasing - Increasing",
+      TRUE ~ "Other"
+    ),
+         ConditionType = paste(IBL, Direction,sep = " "))
+
+
+all_UserData_S2['data_type'] = 'user'
+
+all_UserData_S2 <- all_UserData_S2 %>% 
+  mutate(Block = paste("Phase", Block)
+  )
+
+# This renames the column
+colnames(all_UserData_S2)[colnames(all_UserData_S2) == "Conditon"] <- "Condition"
+colnames(all_UserData_S2)[colnames(all_UserData_S2) == "participanID"] <- "participantID"
+colnames(all_UserData_S2)[colnames(all_UserData_S2) == "Block"] <- "Phase"
+
+
+```
+
+
+## Load IBL Data
+
+```{r echo=TRUE}
+
+all_IBLData_S2 <- read.csv(file = here("Data", "all_IBLData_S2.csv"), na.strings = "NULL")
+
+
+all_IBLData_S2 <- all_IBLData_S2%>%
+  mutate(IBL = ifelse(grepl("IBLTP", Conditon), "Personalized", "Fixed"),
+         Direction = case_when(
+      grepl("_DCIDCI_", Conditon) ~ "Increasing - Increasing",
+      grepl("_DCIDCD_", Conditon) ~ "Increasing - Decreasing",
+      grepl("_DCDDCD_", Conditon) ~ "Decreasing - Decreasing",
+      grepl("_DCDDCI_", Conditon) ~ "Decreasing - Increasing",
+      TRUE ~ "Other"
+    ),
+         ConditionType = paste(IBL, Direction,sep = " "))
+
+
+all_IBLData_S2['data_type'] = 'model'
+
+all_IBLData_S2 <- all_IBLData_S2 %>% 
+  mutate(Block = paste("Phase", Block)  # Add "Phase" before the values in the Block column
+  )
+
+# This renames the column
+colnames(all_IBLData_S2)[colnames(all_IBLData_S2) == "Conditon"] <- "Condition"
+colnames(all_IBLData_S2)[colnames(all_IBLData_S2) == "participanID"] <- "participantID"
+colnames(all_IBLData_S2)[colnames(all_IBLData_S2) == "Block"] <- "Phase"
+
+
+all_IBLData_S2 <- all_IBLData_S2%>%
+  select(-StatOutcome, -NonStatOutcome, -ProbStat, -ProbNonStat)
+
+```
+
+
+## Load IBL Data Phase 1 Personalized Model
+
+```{r echo=TRUE}
+
+all_IBLData_P1_S2 <- read.csv(file = here("Data", "all_IBLData_P1_S2.csv"), na.strings = "NULL")
+
+
+all_IBLData_P1_S2 <- all_IBLData_P1_S2%>%
+  mutate(IBL = ifelse(grepl("IBLTP", Condition), "Personalized", "Fixed"),
+         Direction = case_when(
+      grepl("_DCIDCI_", Condition) ~ "Increasing - Increasing",
+      grepl("_DCIDCD_", Condition) ~ "Increasing - Decreasing",
+      grepl("_DCDDCD_", Condition) ~ "Decreasing - Decreasing",
+      grepl("_DCDDCI_", Condition) ~ "Decreasing - Increasing",
+      TRUE ~ "Other"
+    ),
+         ConditionType = paste(IBL, Direction,sep = " "))
+
+
+all_IBLData_P1_S2['data_type'] = 'model'
+
+all_IBLData_P1_S2 <- all_IBLData_P1_S2 %>% 
+  mutate(Block = paste("Phase", Phase)  # Add "Phase" before the values in the Phase column
+  )
+
+
+
+
+all_IBLData_P1_S2 <- all_IBLData_P1_S2%>%
+  select(-StatOutcome, -NonStatOutcome, -Phase)
+
+colnames(all_IBLData_P1_S2)[colnames(all_IBLData_P1_S2) == "Block"] <- "Phase"
+
+
+```
+
+
+## Load IBL Data Phase 1 Best Decay
+
+```{r echo=TRUE}
+
+all_IBLData_BestDecay_P1_S2 <- read.csv(file = here("Data", "all_IBLData_BestDecay_P1_S2.csv"), na.strings = "NULL")
+
+
+all_IBLData_BestDecay_P1_S2 <- all_IBLData_BestDecay_P1_S2%>%
+  mutate(IBL = ifelse(grepl("IBLTP", Condition), "Personalized", "Fixed"),
+         Direction = case_when(
+      grepl("_DCIDCI_", Condition) ~ "Increasing - Increasing",
+      grepl("_DCIDCD_", Condition) ~ "Increasing - Decreasing",
+      grepl("_DCDDCD_", Condition) ~ "Decreasing - Decreasing",
+      grepl("_DCDDCI_", Condition) ~ "Decreasing - Increasing",
+      TRUE ~ "Other"
+    ),
+         ConditionType = paste(IBL, Direction,sep = " "))
+
+
+all_IBLData_BestDecay_P1_S2['data_type'] = 'model'
+
+all_IBLData_BestDecay_P1_S2 <- all_IBLData_BestDecay_P1_S2 %>% 
+  mutate(Block = paste("Phase", Phase)  # Add "Phase" before the values in the Phase column
+  )
+
+
+
+
+all_IBLData_BestDecay_P1_S2 <- all_IBLData_BestDecay_P1_S2%>%
+  select(-StatOutcome, -NonStatOutcome, -Phase)
+
+colnames(all_IBLData_BestDecay_P1_S2)[colnames(all_IBLData_BestDecay_P1_S2) == "Block"] <- "Phase"
+
+
+```
+
+
+## Load IBL Data Phase 1 Fixed Model
+
+```{r echo=TRUE}
+
+all_IBLData_Fixed_P1_S2 <- read.csv(file = here("Data", "all_IBLData_Fixed_P1_S2.csv"), na.strings = "NULL")
+
+
+all_IBLData_Fixed_P1_S2 <- all_IBLData_Fixed_P1_S2%>%
+  mutate(IBL = ifelse(grepl("IBLTP", Condition), "Personalized", "Fixed"),
+         Direction = case_when(
+      grepl("_DCIDCI_", Condition) ~ "Increasing - Increasing",
+      grepl("_DCIDCD_", Condition) ~ "Increasing - Decreasing",
+      grepl("_DCDDCD_", Condition) ~ "Decreasing - Decreasing",
+      grepl("_DCDDCI_", Condition) ~ "Decreasing - Increasing",
+      TRUE ~ "Other"
+    ),
+         ConditionType = paste(IBL, Direction,sep = " "))
+
+
+all_IBLData_Fixed_P1_S2['data_type'] = 'model'
+
+all_IBLData_Fixed_P1_S2 <- all_IBLData_Fixed_P1_S2 %>% 
+  mutate(Block = paste("Phase", Phase)  # Add "Phase" before the values in the Phase column
+  )
+
+
+
+
+all_IBLData_Fixed_P1_S2 <- all_IBLData_Fixed_P1_S2%>%
+  select(-StatOutcome, -NonStatOutcome, -Phase)
+
+colnames(all_IBLData_BestDecay_P1_S2)[colnames(all_IBLData_BestDecay_P1_S2) == "Block"] <- "Phase"
+
+
+```
+
+
+## Load Fitting Data
+
+```{r echo=TRUE}
+
+all_FittingData_S2 <- read.csv(file = here("Data", "all_FittingData_S2.csv"), na.strings = "NULL")
+
+
+all_FittingData_S2 <- all_FittingData_S2 %>%
+  mutate(IBL = ifelse(grepl("IBLTP", Conditon), "Personalized", "Fixed"),
+         Direction = case_when(
+      grepl("_DCIDCI_", Conditon) ~ "Increasing - Increasing",
+      grepl("_DCIDCD_", Conditon) ~ "Increasing - Decreasing",
+      grepl("_DCDDCD_", Conditon) ~ "Decreasing - Decreasing",
+      grepl("_DCDDCI_", Conditon) ~ "Decreasing - Increasing",
+      TRUE ~ "Other"
+    ),
+         ConditionType = paste(IBL, Direction,sep = " "))
+
+
+all_FittingData_S2['data_type'] = 'model'
+
+
+# This renames the column
+colnames(all_FittingData_S2)[colnames(all_FittingData_S2) == "Conditon"] <- "Condition"
+colnames(all_FittingData_S2)[colnames(all_FittingData_S2) == "participanID"] <- "participantID"
+
+
+```
+
+
+## Load Intervention Data
+
+```{r echo=TRUE}
+
+all_InterventionData_S2 <- read.csv(file = here("Data", "all_InterventionData_S2.csv"), na.strings = "NULL")
+
+
+all_InterventionData_S2 <- all_InterventionData_S2 %>%
+  mutate(IBL = case_when(
+      grepl("^IBLTP", Conditon) ~ "Personalized",
+      grepl("^IBLTD", Conditon) ~ "Fixed",
+      grepl("^All", Conditon) ~ "No-IBL",
+      TRUE ~ NA_character_
+    ),
+         Direction = case_when(
+      grepl("_DCIDCI_", Conditon) ~ "Increasing - Increasing",
+      grepl("_DCIDCD_", Conditon) ~ "Increasing - Decreasing",
+      grepl("_DCDDCD_", Conditon) ~ "Decreasing - Decreasing",
+      grepl("_DCDDCI_", Conditon) ~ "Decreasing - Increasing",
+      TRUE ~ "Other"
+    ),
+         ConditionType = paste(IBL, Direction,sep = " "))
+
+
+all_InterventionData_S2 <- all_InterventionData_S2 %>% 
+  mutate(Block = paste("Phase", Block)  # Add "Phase" before the values in the Block column
+  )
+
+# This renames the column
+colnames(all_InterventionData_S2)[colnames(all_InterventionData_S2) == "Conditon"] <- "Condition"
+colnames(all_InterventionData_S2)[colnames(all_InterventionData_S2) == "participanID"] <- "participantID"
+colnames(all_InterventionData_S2)[colnames(all_InterventionData_S2) == "Block"] <- "Phase"
+
+
+
+```
+
+
+## Load Pre-Questionnaire Data
+
+```{r echo=TRUE}
+
+questionnairePre_data_S2 <- read_csv(here("Data","Questionnaire", "IntroData_Experiment2.csv"), na="NULL", show_col_types = FALSE)
+
+colnames(questionnairePre_data_S2)[colnames(questionnairePre_data_S2) == "workerId"] <- "MturkID"
+
+
+```
+### Fix Duplicates
+```{r echo=TRUE}
+## Fix duplicate situations
+
+# 1 - Check for duplicates in the "MturkID" column
+duplicates <- questionnairePre_data_S2 %>%
+  filter(duplicated(MturkID) | duplicated(MturkID, fromLast = TRUE))
+
+# Filter duplicates where Age is NA
+duplicates_with_age_na <- duplicates %>%
+  filter(is.na(Age))
+
+# Display the result
+if (nrow(duplicates_with_age_na) > 0) {
+  print("List of duplicate entries with Age as NA:")
+  pander(duplicates_with_age_na%>% 
+           select(MturkID, Progress, RecordedDate, consent1, consent2, consent3, OneTime, Incognito, Prompt, Age, Gender))
+  
+  # Remove rows where Age is NA
+  questionnairePre_data_S2 <- questionnairePre_data_S2 %>%
+    filter(!is.na(Age))
+  
+} else {
+  print("No duplicates have Age as NA.")
+}
+
+
+
+
+## 2 - Re-Check for duplicates in the "MturkID" column
+duplicates <- questionnairePre_data_S2 %>%
+  filter(duplicated(MturkID) | duplicated(MturkID, fromLast = TRUE))
+
+# Display the duplicate rows
+if (nrow(duplicates) > 0) {
+  print("Duplicate records found:")
+  pander(duplicates %>% 
+          select(MturkID, Progress, RecordedDate, consent1, consent2, consent3, OneTime, Incognito, Prompt, Age, Gender))
+  
+  unique(duplicates$MturkID)
+  print("All records have either same or very similar (Major) information on the repeated rows.")
+} else {
+  print("No duplicates found.")
+}
+
+
+
+
+##3- Remove duplicates and leave those that have the last RecordedData row
+
+Pre_data_questionnaire_S2 <- questionnairePre_data_S2 %>%
+  arrange(MturkID, RecordedDate) %>%
+  distinct(MturkID, .keep_all = TRUE)
+
+# Check the updated dataset for duplicates
+duplicates <- Pre_data_questionnaire_S2 %>%
+  filter(duplicated(MturkID) | duplicated(MturkID, fromLast = TRUE))
+
+# Display the duplicate rows
+if (nrow(duplicates) > 0) {
+  print("Duplicate records found:")
+  pander(duplicates %>% 
+          select(MturkID, Progress, RecordedDate, consent1, consent2, consent3, OneTime, Incognito, Prompt, Age, Gender))
+  
+  unique(duplicates$MturkID)
+} else {
+  print("No duplicates found.")
+}
+
+
+rm(duplicates, duplicates_with_age_na, questionnairePre_data_S2)
+
+```
+
+
+
+## Load Post-Questionnaire Data
+
+```{r echo=TRUE}
+
+questionnaire_data_S2 <- read_csv(here("Data","Questionnaire", "QuestionnaireExp2.csv"), na="NULL", show_col_types = FALSE)
+
+
+```
+
+### Fix Duplicates
+```{r echo=TRUE}
+## Fix duplicate situations
+
+# 1 - Check for duplicates in the "MturkID" column
+duplicates <- questionnaire_data_S2 %>%
+  filter(duplicated(uid) | duplicated(uid, fromLast = TRUE))
+
+
+
+
+## 2 -Display the duplicate rows
+if (nrow(duplicates) > 0) {
+  print("Duplicate records found:")
+  pander(duplicates %>% 
+          select(uid, Progress, RecordedDate, Best.Option))
+
+  unique(duplicates$uid)
+} else {
+  print("No duplicates found.")
+}
+
+
+
+
+##3- Remove duplicates and leave those that have the last RecordedData row
+
+data_questionnaire_S2 <- questionnaire_data_S2 %>%
+  arrange(uid, RecordedDate) %>%
+  distinct(uid, .keep_all = TRUE)
+
+# Check the updated dataset for duplicates
+duplicates <- data_questionnaire_S2 %>%
+  filter(duplicated(uid) | duplicated(uid, fromLast = TRUE))
+
+# Display the duplicate rows
+if (nrow(duplicates) > 0) {
+  print("Duplicate records found:")
+  pander(duplicates %>% 
+          select(uid, Progress, RecordedDate, Best.Option))
+  
+  unique(duplicates$uid)
+} else {
+  print("No duplicates found.")
+}
+
+
+rm(duplicates, questionnaire_data_S2)
+
+questionnaire_data_S2 <- data_questionnaire_S2
+
+
+colnames(questionnaire_data_S2)[colnames(questionnaire_data_S2) == "uid"] <- "MturkID"
+
+colnames(questionnaire_data_S2)[colnames(questionnaire_data_S2) == "Best.Option"] <- "Q1"
+colnames(questionnaire_data_S2)[colnames(questionnaire_data_S2) == "Rounds.1.50"] <- "Q2a"
+colnames(questionnaire_data_S2)[colnames(questionnaire_data_S2) == "Rounds.51.100"] <- "Q2b"
+colnames(questionnaire_data_S2)[colnames(questionnaire_data_S2) == "Rounds.101.150"] <- "Q2c"
+colnames(questionnaire_data_S2)[colnames(questionnaire_data_S2) == "Rounds.151.200"] <- "Q2d"
+colnames(questionnaire_data_S2)[colnames(questionnaire_data_S2) == "Relative.Benefits.Qx"] <- "Q3"
+colnames(questionnaire_data_S2)[colnames(questionnaire_data_S2) == "RelBen.Trust"] <- "Q4"
+colnames(questionnaire_data_S2)[colnames(questionnaire_data_S2) == "RelBen.General"] <- "Q5"
+
+rm(data_questionnaire_S2)
+
+```
+
+## Fix all participantID that are just numbers and the first number doesnt exist
+
+
+```{r echo=TRUE}
+all_UserDetails_S2 <- all_UserDetails_S2 %>%
+  mutate(participantID = ifelse(nchar(participantID) == 5, paste0("0", participantID), participantID))
+
+
+all_UserData_S2 <- all_UserData_S2 %>%
+    mutate(participantID = as.character(participantID)) %>%
+    mutate(participantID = ifelse(nchar(participantID) == 5, paste0("0", participantID), participantID))
+
+
+all_IBLData_S2 <- all_IBLData_S2 %>%
+  mutate(participantID = ifelse(nchar(participantID) == 5, paste0("0", participantID), participantID))
+
+
+
+all_IBLData_P1_S2 <- all_IBLData_P1_S2 %>%
+  mutate(participantID = ifelse(nchar(participantID) == 5, paste0("0", participantID), participantID))
+
+
+all_IBLData_BestDecay_P1_S2 <- all_IBLData_BestDecay_P1_S2 %>%
+  mutate(participantID = ifelse(nchar(participantID) == 5, paste0("0", participantID), participantID))
+
+all_IBLData_Fixed_P1_S2 <- all_IBLData_Fixed_P1_S2 %>%
+  mutate(participantID = ifelse(nchar(participantID) == 5, paste0("0", participantID), participantID))
+
+
+all_FittingData_S2 <- all_FittingData_S2%>%
+  mutate(participantID = ifelse(nchar(participantID) == 5, paste0("0", participantID), participantID))
+
+
+all_InterventionData_S2 <- all_InterventionData_S2 %>% 
+  mutate(participantID = ifelse(nchar(participantID) == 5, paste0("0", participantID), participantID))
+
+```
+
+
+
+
+## Check and remove participants that we dont have Post questionnaire data
+
+```{r echo=TRUE}
+
+
+# Find IDs in userdetails that are not in questionnaires
+missing_ids <- setdiff(all_UserDetails_S2$MturkID, questionnaire_data_S2$MturkID)
+
+pander(missing_ids)
+
+# Get participantID for each MturkID
+getID_missingQuest <- all_UserDetails_S2 %>% 
+  filter (MturkID %in% missing_ids)
+
+pander(getID_missingQuest)
+
+
+# Remove from all dataframes the data from these participants that dont have questionnaire based on their participantID
+
+all_UserDetails_S2 <- all_UserDetails_S2 %>%
+  filter(!participantID %in% getID_missingQuest$participantID)
+
+all_UserData_S2 <- all_UserData_S2 %>%
+  filter(!participantID %in% getID_missingQuest$participantID)
+
+all_IBLData_S2 <- all_IBLData_S2 %>%
+  filter(!participantID %in% getID_missingQuest$participantID)
+
+
+
+all_IBLData_P1_S2 <- all_IBLData_P1_S2 %>%
+  filter(!participantID %in% getID_missingQuest$participantID)
+
+
+all_IBLData_BestDecay_P1_S2 <- all_IBLData_BestDecay_P1_S2 %>%
+  filter(!participantID %in% getID_missingQuest$participantID)
+
+all_IBLData_Fixed_P1_S2 <- all_IBLData_Fixed_P1_S2 %>%
+  filter(!participantID %in% getID_missingQuest$participantID)
+
+
+
+all_FittingData_S2 <- all_FittingData_S2 %>%
+  filter(!participantID %in% getID_missingQuest$participantID)
+
+all_InterventionData_S2 <- all_InterventionData_S2 %>%
+  filter(!participantID %in% getID_missingQuest$participantID)
+
+
+Pre_data_questionnaire_S2 <- Pre_data_questionnaire_S2 %>% 
+  filter(!MturkID %in% getID_missingQuest$MturkID)
+
+
+# remove auxiliary variables from the R environment
+rm(missing_ids, getID_missingQuest)
+
+```
+
+
+## Check and remove participants from Questionnaire that we dont have App data
+
+From the names this was internal testing.
+
+```{r}
+
+
+
+# Find IDs in questionnaires that are not in userdetails 
+missing_ids <- setdiff(questionnaire_data_S2$MturkID, all_UserDetails_S2$MturkID)
+
+pander(missing_ids)
+
+questionnaire_data_S2 <- questionnaire_data_S2 %>%
+  filter(!MturkID %in% missing_ids)
+
+
+rm(missing_ids)
+```
+
+
+# Check and remove participants that we have fitting data but no overall data
+
+```{r echo=TRUE}
+# Find IDs in fitting that are not in userdetails
+setdiff(all_FittingData_S2$participantID, all_UserDetails_S2$participantID)
+
+# Remove participants from fitting
+
+all_FittingData_S2 <- all_FittingData_S2 %>%
+  filter(participantID %in% all_UserDetails_S2$participantID)
+
+all_FittingData_S2 %>%
+  group_by(IBL, Direction, Condition) %>%
+  summarize(Count = n_distinct(participantID))
+
+# remove auxiliary variables from the R environment
+rm(setdiff)
+
+```
+
+
+# Check how many distinct users we have in our dataset
+
+```{r}
+
+print_table(all_UserDetails_S2 %>%
+  group_by(IBL, Direction, Condition) %>%
+  summarize(Count = n_distinct(participantID)),
+  caption = "User Details"
+)
+
+print_table(all_UserData_S2 %>%
+  group_by(IBL, Direction, Condition) %>%
+  summarize(Count = n_distinct(participantID)),
+  caption = "User Data"
+)
+
+print_table(all_IBLData_S2 %>%
+  group_by(IBL, Direction, Condition) %>%
+  summarize(Count = n_distinct(participantID)),
+  caption = "User IBL Data"
+)
+
+print_table(all_FittingData_S2 %>%
+  group_by(IBL, Direction, Condition) %>%
+  summarize(Count = n_distinct(participantID)),
+  caption = "User Fitting Data"
+)
+
+print_table(all_InterventionData_S2 %>%
+  group_by(IBL, Direction, Condition) %>%
+  summarize(Count = n_distinct(participantID)),
+  caption = "User Interventions Data"
+)
+
+
+```

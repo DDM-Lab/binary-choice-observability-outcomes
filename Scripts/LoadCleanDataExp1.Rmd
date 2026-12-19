@@ -1,0 +1,453 @@
+
+```{r include=FALSE}
+library(here)
+source(here("Scripts", "Functions_Libraries.R"))
+knitr::opts_chunk$set(echo = FALSE)
+```
+
+# Raw and Clean data Experiment 1
+
+Load User Details using IBL models
+
+```{r echo=TRUE}
+
+all_UserDetails_S1 <- read.csv(file = here("Data", "all_UserDetails_S1.csv"), na.strings = "NULL")
+
+colnames(all_UserDetails_S1)[colnames(all_UserDetails_S1) == "mturkID"] <- "MturkID"
+
+
+```
+
+
+## Load User Data
+
+```{r echo=TRUE}
+
+all_UserData_S1 <- read.csv(file = here("Data", "all_UserData_S1.csv"), na.strings = "NULL")
+
+
+all_UserData_S1 <- all_UserData_S1 %>%
+  mutate(Recommendation = ifelse(grepl("UPIBL", condition), "Intervention", "No Intervention"),
+         Direction = ifelse(grepl("_DCI_", condition), "Increasing", "Decreasing"),
+         ConditionType = paste(Recommendation, Direction,sep = " "))
+
+
+all_UserData_S1['data_type'] = 'user'
+all_UserData_S1['Phase'] = 'Phase 1'
+
+
+```
+
+
+## Load IBL Data
+
+```{r echo=TRUE}
+
+
+all_IBLData_S1 <- read.csv(file = here("Data", "all_IBLData_S1.csv"), na.strings = "NULL")
+
+all_IBLData_S1['data_type'] = 'model'
+
+
+all_IBLData_S1 <- all_IBLData_S1%>%
+  mutate(
+    Stationary_User = if_else(userchoice == "A", 1, 0),
+    NonStationary_User = if_else(userchoice == "B", 1, 0),
+    Stationary_Model = if_else(modelchoice == "A", 1, 0),
+    NonStationary_Model = if_else(modelchoice == "B", 1, 0),
+    
+
+  )
+
+```
+
+## Load Fitting Data
+
+```{r echo=TRUE}
+
+all_FittingData_S1 <- read.csv(file = here("Data", "all_FittingData_S1.csv"), na.strings = "NULL")
+
+```
+
+
+
+
+
+## Load Win Stay Lose Shift Data
+
+```{r echo=TRUE}
+#### NEW ANALYSIS
+
+WinStayLoseShift_S1 <- read.csv(file = here("Data", "Exp1_ExtraModels_Results", "WinStayLoseShift_data_S1.csv"), na.strings = "NULL")
+
+
+WinStayLoseShift_S1 <- WinStayLoseShift_S1 %>%
+  mutate(Recommendation = ifelse(grepl("UPIBL", condition), "Intervention", "No Intervention"),
+         Direction = ifelse(grepl("_DCI_", condition), "Increasing", "Decreasing"),
+         ConditionType = paste(Recommendation, Direction,sep = " "))
+
+
+WinStayLoseShift_S1['data_type'] = 'model'
+
+
+```
+
+
+
+
+## Load Kalman Filter Data
+
+```{r echo=TRUE}
+#### NEW ANALYSIS
+
+KalmanFilter_data_S1 <- read.csv(file = here("Data", "Exp1_ExtraModels_Results", "KalmanFilter_data_S1.csv"), na.strings = "NULL")
+
+
+KalmanFilter_data_S1 <- KalmanFilter_data_S1 %>%
+  mutate(Recommendation = ifelse(grepl("UPIBL", condition), "Intervention", "No Intervention"),
+         Direction = ifelse(grepl("_DCI_", condition), "Increasing", "Decreasing"),
+         ConditionType = paste(Recommendation, Direction,sep = " "))
+
+
+KalmanFilter_data_S1['data_type'] = 'model'
+
+
+```
+
+
+
+
+
+
+## Load Pre-Questionnaire Data
+
+```{r echo=TRUE}
+
+questionnairePre_data_S1 <- read_csv(here("Data","Questionnaire", "IntroData_Experiment1.csv"), na="NULL", show_col_types = FALSE)
+
+colnames(questionnairePre_data_S1)[colnames(questionnairePre_data_S1) == "workerId"] <- "MturkID"
+
+
+```
+
+### Fix Duplicates
+```{r echo=TRUE}
+## Fix duplicate situations
+
+# 1 - Check for duplicates in the "MturkID" column
+duplicates <- questionnairePre_data_S1 %>%
+  filter(duplicated(MturkID) | duplicated(MturkID, fromLast = TRUE))
+
+# Filter duplicates where Age is NA
+duplicates_with_age_na <- duplicates %>%
+  filter(is.na(Age))
+
+# Display the result
+if (nrow(duplicates_with_age_na) > 0) {
+  print("List of duplicate entries with Age as NA:")
+  pander(duplicates_with_age_na%>% 
+           select(MturkID, MIDsent, Progress, RecordedDate, consent1, consent2, consent3, OneTime, Incognito, Prompt, Age, Gender))
+  
+  # Remove rows where Age is NA
+  questionnairePre_data_S1 <- questionnairePre_data_S1 %>%
+    filter(!is.na(Age))
+  
+} else {
+  print("No duplicates have Age as NA.")
+}
+
+
+
+
+## 2 - Re-Check for duplicates in the "MturkID" column
+duplicates <- questionnairePre_data_S1 %>%
+  filter(duplicated(MturkID) | duplicated(MturkID, fromLast = TRUE))
+
+# Display the duplicate rows
+if (nrow(duplicates) > 0) {
+  print("Duplicate records found:")
+  pander(duplicates %>% 
+          select(MturkID, MIDsent, Progress, RecordedDate, consent1, consent2, consent3, OneTime, Incognito, Prompt, Age, Gender))
+  
+  unique(duplicates$MturkID)
+  print("All records have very same information on the repeated rows. There are 3 records that were tests made so they dont have MturkID information.")
+} else {
+  print("No duplicates found.")
+}
+
+##3- Remove rows that don't have MturkID (tests)
+
+questionnairePre_data_S1 <- questionnairePre_data_S1 %>%
+    filter(MturkID != "")
+
+
+##4- Remove duplicates and leave those that have the last RecordedData row
+
+Pre_data_questionnaire_S1 <- questionnairePre_data_S1 %>%
+  arrange(MturkID, RecordedDate) %>%
+  distinct(MturkID, .keep_all = TRUE)
+
+# Check the updated dataset for duplicates
+duplicates <- Pre_data_questionnaire_S1 %>%
+  filter(duplicated(MturkID) | duplicated(MturkID, fromLast = TRUE))
+
+# Display the duplicate rows
+if (nrow(duplicates) > 0) {
+  print("Duplicate records found:")
+  pander(duplicates %>% 
+          select(MturkID, MIDsent, Progress, RecordedDate, consent1, consent2, consent3, OneTime, Incognito, Prompt, Age, Gender))
+  
+  unique(duplicates$MturkID)
+} else {
+  print("No duplicates found.")
+}
+
+
+rm(duplicates, duplicates_with_age_na, questionnairePre_data_S1)
+```
+
+
+## Load Post Questionnaire Data
+
+```{r echo=TRUE}
+
+# questionnaire_data_S1 <- read_xlsx(path =here("Data","Questionnaire", "QuestionnaireExp1.xlsx"), na="NULL")
+
+questionnaire_data_S1 <- read_csv(here("Data","Questionnaire", "QuestionnaireExp1.csv"), na="NULL", show_col_types = FALSE)
+
+
+colnames(questionnaire_data_S1)[colnames(questionnaire_data_S1) == "uid"] <- "MturkID"
+
+colnames(questionnaire_data_S1)[colnames(questionnaire_data_S1) == "Best.Option"] <- "Q1"
+colnames(questionnaire_data_S1)[colnames(questionnaire_data_S1) == "Rounds.1.50"] <- "Q2a"
+colnames(questionnaire_data_S1)[colnames(questionnaire_data_S1) == "Rounds.51.100"] <- "Q2b"
+colnames(questionnaire_data_S1)[colnames(questionnaire_data_S1) == "Relative.Benefits.Qx"] <- "Q3"
+colnames(questionnaire_data_S1)[colnames(questionnaire_data_S1) == "RelBen.Trust"] <- "Q4"
+colnames(questionnaire_data_S1)[colnames(questionnaire_data_S1) == "RelBen.General"] <- "Q5"
+
+questionnaire_data_S1 <- questionnaire_data_S1 %>%
+  mutate(across(where(is.character), ~na_if(., ""))) %>%
+  mutate(across(where(is.character), ~na_if(., "NA")))
+
+```
+
+### Fix Duplicates
+
+
+```{r}
+
+# 1 - Check for duplicates in the "MturkID" column
+duplicates <- questionnaire_data_S1 %>%
+  filter(duplicated(MturkID) | duplicated(MturkID, fromLast = TRUE))
+
+
+# Display the result
+if (nrow(duplicates) > 0) {
+  print("List of duplicate entries ")
+  pander(duplicates%>% 
+           select(MturkID, ResponseId, Progress, Finished, RecordedDate, condition))
+} else {
+  print("No duplicates")
+}
+
+  
+## 2- Remove rows that don't have MturkID (tests)
+
+questionnaire_data_S1 <- questionnaire_data_S1 %>%
+    filter(!is.na(MturkID))
+
+## 3- Remove rows that don't have Q5 data and they seen the Recommendation condition
+
+questionnaire_data_S1 <- questionnaire_data_S1 %>%
+     filter(!(condition == "Recommendation" & is.na(Q5)))
+
+# Check the updated dataset for duplicates
+duplicates <- questionnaire_data_S1 %>%
+  filter(duplicated(MturkID) | duplicated(MturkID, fromLast = TRUE))
+
+
+# Display the result
+if (nrow(duplicates) > 0) {
+  print("List of duplicate entries after removing empty MturkID and Q5 for Recommendation condition.")
+  pander(duplicates%>% 
+           select(MturkID, ResponseId, Progress, Finished, RecordedDate, condition))
+} else {
+  print("No duplicates entries after removing empty MturkID and Q5 for Recommendation condition.")
+}
+
+
+##4- Remove duplicates and leave those that have the last RecordedData row
+
+questionnaire_data_S1 <- questionnaire_data_S1 %>%
+  arrange(MturkID, desc(Finished), desc(RecordedDate)) %>%
+  distinct(MturkID, .keep_all = TRUE)
+
+# Check the updated dataset for duplicates
+duplicates <- questionnaire_data_S1 %>%
+  filter(duplicated(MturkID) | duplicated(MturkID, fromLast = TRUE))
+
+# Display the duplicate rows
+if (nrow(duplicates) > 0) {
+  print("Duplicate records found:")
+  pander(duplicates %>% 
+          select(MturkID, ResponseId, Progress, Finished, RecordedDate, condition))
+  
+  unique(duplicates$MturkID)
+} else {
+  print("No duplicates found.")
+}
+
+
+rm(duplicates)
+
+```
+
+
+## Fix all participantID that are just numbers and the first number doesnt exist
+
+
+```{r echo=TRUE}
+
+all_UserDetails_S1 <- all_UserDetails_S1 %>%
+  mutate(participantID = ifelse(nchar(participantID) == 5, paste0("0", participantID), participantID))
+
+
+all_UserData_S1 <- all_UserData_S1 %>%
+    mutate(participantID = as.character(participantID)) %>%
+    mutate(participantID = ifelse(nchar(participantID) == 5, paste0("0", participantID), participantID))
+
+colnames(all_IBLData_S1)[colnames(all_IBLData_S1) == "userId"] <- "participantID"
+
+all_IBLData_S1 <- all_IBLData_S1 %>%
+  mutate(participantID = ifelse(nchar(participantID) == 5, paste0("0", participantID), participantID))
+
+all_FittingData_S1 <- all_FittingData_S1 %>%
+  mutate(userId = ifelse(nchar(userId) == 5, paste0("0", userId), userId))
+
+
+#### NEW ANALYSIS
+
+WinStayLoseShift_S1 <- WinStayLoseShift_S1 %>%
+    mutate(participantID = as.character(participantID)) %>%
+    mutate(participantID = ifelse(nchar(participantID) == 5, paste0("0", participantID), participantID))
+
+KalmanFilter_data_S1 <- KalmanFilter_data_S1 %>%
+    mutate(participantID = as.character(participantID)) %>%
+    mutate(participantID = ifelse(nchar(participantID) == 5, paste0("0", participantID), participantID))
+
+```
+
+
+
+
+## Check and remove participants that we dont have questionnaires data
+
+```{r echo=TRUE}
+
+
+# Find IDs in userdetails that are not in questionnaires
+missing_ids <- setdiff(all_UserDetails_S1$MturkID, questionnaire_data_S1$MturkID)
+
+pander(missing_ids)
+
+
+# Get participantID for each MturkID
+getID_missingQuest <- all_UserDetails_S1 %>% 
+  filter(MturkID %in% missing_ids)
+
+pander(getID_missingQuest)
+
+
+```
+
+```{r}
+
+# Remove from all dataframes the data from these participants that dont have questionnaire based on their participantID
+
+all_UserDetails_S1 <- all_UserDetails_S1 %>%
+  filter(!participantID %in% getID_missingQuest$participantID)
+
+```
+
+```{r}
+
+all_UserData_S1 <- all_UserData_S1 %>%
+  filter(!participantID %in% getID_missingQuest$participantID)
+
+```
+
+```{r}
+
+all_IBLData_S1 <- all_IBLData_S1 %>%
+  filter(!participantID %in% getID_missingQuest$participantID)
+
+```
+
+```{r}
+
+Pre_data_questionnaire_S1 <- Pre_data_questionnaire_S1 %>% 
+  filter(!MturkID %in% getID_missingQuest$MturkID)
+
+```
+
+```{r}
+
+all_FittingData_S1  <- all_FittingData_S1  %>% 
+  filter(!userId %in% getID_missingQuest$participantID)
+
+```
+
+```{r}
+
+WinStayLoseShift_S1  <- WinStayLoseShift_S1  %>% 
+  filter(!participantID %in% getID_missingQuest$participantID)
+
+```
+
+```{r}
+
+KalmanFilter_data_S1  <- KalmanFilter_data_S1  %>% 
+  filter(!participantID %in% getID_missingQuest$participantID)
+
+```
+
+```{r}
+
+# remove auxiliary variables from the R environment
+rm(missing_ids, getID_missingQuest)
+
+```
+
+
+
+Check how many distinct users we have in our dataset from Experiment 1
+
+```{r}
+
+print_table(all_UserDetails_S1 %>%
+  group_by(Recommendation, Direction, ConditionType) %>%
+  summarize(Count = n_distinct(participantID)),
+  caption = "User Details"
+)
+
+print_table(all_UserData_S1 %>%
+  group_by(Recommendation, Direction, ConditionType) %>%
+  summarize(Count = n_distinct(participantID)),
+  caption = "User Data"
+)
+
+print_table(all_IBLData_S1 %>%
+  group_by(Recommendation, Direction, ConditionType) %>%
+  summarize(Count = n_distinct(participantID)),
+  caption = "User IBL Data"
+)
+
+print_table(all_FittingData_S1 %>%
+  group_by(Recommendation, Direction, ConditionType) %>%
+  summarize(Count = n_distinct(userId)),
+  caption = "User Fitting Data"
+)
+
+```
+
+

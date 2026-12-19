@@ -1,0 +1,3742 @@
+---
+editor_options:
+  markdown:
+    wrap: 72
+output:
+  pdf_document:
+    toc: yes
+    toc_depth: 5
+    fig_caption: yes
+    
+header-includes:
+  - \DeclareUnicodeCharacter{2212}{-}
+---
+
+```{r include=FALSE}
+library(here)
+source(here("Scripts", "Functions_Libraries.R"))
+
+knitr::opts_chunk$set(
+  echo = FALSE,
+  warning = FALSE,
+  message = FALSE,
+  tidy = TRUE,
+  width.cutoff = 60
+)
+```
+
+```{r, child=here("Scripts", "LoadCleanDataExp1.Rmd")}
+
+knit(here("Scripts", "LoadCleanDataExp1.Rmd"))
+
+```
+
+# Descriptives Experiment 1
+
+## Add demographics information to UserDetails
+
+```{r}
+
+
+# Select MturkID and demographic details
+demographics <- Pre_data_questionnaire_S1 %>%
+  select(MturkID, MIDsent, Age, Gender)
+
+# Merge demographics into all_UserDetails_S2
+all_UserDetails_S1 <- all_UserDetails_S1 %>%
+  left_join(demographics, by = c("MturkID"))
+
+rm(demographics)
+
+```
+
+```{r}
+
+
+all_UserDetails_S1 <- all_UserDetails_S1 %>%
+         mutate(Bonus = round((0.01 * points)/100,3),
+                FinalPayment = Bonus + 2)
+```
+
+Demographics, and payment information.
+
+Table 3 - Distribution of participants per Intervention and Direction of
+Change conditions.
+
+```{r}
+
+print_table(all_UserDetails_S1 %>%
+         group_by(Recommendation, Direction) %>%
+         summarize(Count = n_distinct(participantID)),
+       caption = "Distribution of participants per Type of Intervention and Direction of Change (Experiment 1)."
+)
+
+print_table(all_UserDetails_S1 %>%
+         summarize(Age_Min = min(Age),
+                   Age_Max = max(Age),
+                   Age_Mean = mean(Age),
+                   Age_SD = sd(Age)),
+       caption = "Age descriptives for Experiment 1"
+)
+
+print_table(all_UserDetails_S1 %>%
+         group_by(Gender) %>%
+         summarize(Count = n()),
+       caption = "Gender descriptives for Experiment 1"
+)
+
+                   
+print_table(all_UserDetails_S1 %>%
+         summarize(Bonus_Min = round_half_up(min(Bonus), 2),
+                   Bonus_Max = round_half_up(max(Bonus), 2),
+                   Bonus_Mean = round_half_up(mean(Bonus), 2),
+                   FinalPayment_Min = round_half_up(min(FinalPayment), 2),
+                   FinalPayment_Max = round_half_up(max(FinalPayment), 2),
+                   FinalPayment_Mean = round_half_up(mean(FinalPayment), 2)),
+       caption = "Bonus and Final Payment descriptives for Experiment 1"
+)
+
+
+```
+
+```{r}
+
+
+DateStart <- Pre_data_questionnaire_S1 %>%
+  select(MIDsent, StartDate, EndDate) %>%
+  rename(StartDate_Pre = StartDate, EndDate_Pre = EndDate)
+
+DateEnded <- questionnaire_data_S1 %>%
+  select(MturkID, StartDate, EndDate) %>%
+  rename(StartDate_Post = StartDate, EndDate_Post = EndDate, MIDsent = MturkID)
+
+timeExp <- left_join(DateEnded, DateStart, by = "MIDsent")
+
+
+usersExp <- all_UserDetails_S1 %>%
+  select(MturkID,  ConditionType, Recommendation, Direction) %>%
+  rename(MIDsent = MturkID)
+
+
+
+timeExp <- left_join(usersExp, timeExp, by = "MIDsent")
+
+
+rm(DateStart, DateEnded, usersExp)
+
+```
+
+```{r}
+
+# Assuming `df` is your dataframe containing StartDate_Pre and EndDate_Post
+
+timeExp <- timeExp %>%
+  mutate(
+    StartDate_Pre = case_when(
+      str_detect(StartDate_Pre, "/") ~ mdy_hm(StartDate_Pre),
+      TRUE ~ ymd_hms(StartDate_Pre)
+    ),
+    EndDate_Post = case_when(
+      str_detect(EndDate_Post, "/") ~ mdy_hm(EndDate_Post),
+      TRUE ~ ymd_hms(EndDate_Post)
+    )
+  ) %>%
+  mutate(duration = round(as.numeric(difftime(EndDate_Post, StartDate_Pre, units = "mins")),2))
+
+
+print_table(timeExp %>%
+         summarize(duration_Min = round_half_up(min(duration), 2),
+                   duration_Max = round_half_up(max(duration), 2),
+                   duration_Mean = round_half_up(mean(duration), 2),
+                   duration_SD = round_half_up(sd(duration), 2)),
+       caption = "Descriptives of the Time (minutes) the experiment lasted for Experiment 1."
+)
+
+
+```
+
+```{r}
+
+rm(timeExp)
+
+```
+
+# Human Experiment 1 data
+
+```{r}
+
+all_UserData_S1$Recommendation <- factor(all_UserData_S1$Recommendation,
+                                levels = c("No Intervention", "Intervention"))
+
+
+
+
+
+
+
+
+all_UserBehavior_S1 <- all_UserData_S1 %>% 
+  select(participantID, condition, Recommendation, Direction, ConditionType, trial, userChoice, userChoosedMaxChoice) %>%
+  group_by(participantID, condition, Recommendation, Direction, ConditionType) %>%
+  summarise(
+    avgB1 = round(mean(userChoosedMaxChoice[between(trial, 1, 49)], na.rm = TRUE), 2),
+    avgB2 = round(mean(userChoosedMaxChoice[between(trial, 52, 100)], na.rm = TRUE), 2),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    behavior_type = case_when(
+      avgB1 <= 0.5 & avgB2 <= 0.5 ~ "Clumsy",
+      avgB1 > 0.5 & avgB2 <= 0.5 ~ "Rigid",
+      avgB1 <= 0.5 & avgB2 > 0.5 ~ "Fortunate",
+      avgB1 > 0.5 & avgB2 > 0.5 ~ "Agile",
+      TRUE ~ NA_character_
+    )
+  )
+
+
+all_UserDataBehavior_S1 <- all_UserData_S1 %>%
+  left_join(all_UserBehavior_S1, by = c("participantID", "condition", "Recommendation", "Direction", "ConditionType"))
+
+
+#head(all_UserBehavior_S1)
+```
+
+## Normality tests
+
+```{r fig.width=6, fig.height=4, fig.align='center', fig.cap=""}
+
+############ Max Rate metric After the change ############
+
+## data from trials 52 to 100 - MaxRate_After
+
+Max_Rate_Data_S1 <- all_UserBehavior_S1 %>%
+  select(participantID, condition, Recommendation, Direction, ConditionType, avgB2) 
+
+ggplot(Max_Rate_Data_S1, aes(x = ConditionType, y = avgB2, fill = ConditionType)) +
+  geom_boxplot() +
+  labs(x = "Conditions", y = "Proportion of MaxRate\nin Block 2", fill = "Legend", 
+       title = "Boxplot of Proportion Max Rate after trial 51 by Condition") +
+  scale_fill_brewer(palette = "Set3") +  # You can choose a different color palette
+  theme_classic() +
+  theme(
+    legend.position = "bottom",
+    axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1)
+  ) + 
+  guides(fill = guide_legend(nrow = 2))
+
+
+Max_Rate_Data_S1$ConditionType <- as.factor(Max_Rate_Data_S1$ConditionType)
+Max_Rate_Data_S1$Recommendation <- as.factor(Max_Rate_Data_S1$Recommendation)
+Max_Rate_Data_S1$Direction <- as.factor(Max_Rate_Data_S1$Direction)
+
+
+Max_Rate_Data_S1$Recommendation <- factor(Max_Rate_Data_S1$Recommendation,
+                                levels = c("No Intervention", "Intervention"))
+
+
+```
+
+**NOTE:**
+
+- p-value $> 0.05$ data is **normal**
+
+- p-value $\leq 0.05$ data is **non-parametric**
+
+```{r}
+
+# Shapiro-Wilk normality test
+
+
+
+shapiro_result <- shapiro.test(Max_Rate_Data_S1$avgB2)
+
+print_table(data.frame(
+  `W Stat` = round(shapiro_result$statistic,3),
+  p.value = shapiro_result$p.value,
+  Normality = ifelse(shapiro_result$p.value > 0.05, "Normal", "Non-parametric"),
+  row.names = NULL
+))
+
+
+Max_Rate_Data_S1 %>%
+  group_by(Direction) %>%
+  summarise(
+    shapiro = list(shapiro.test(avgB2)),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    `W Stat`   = round(map_dbl(shapiro, ~ .x$statistic), 3),
+    p.value    = map_dbl(shapiro, ~ .x$p.value),
+    Normality  = ifelse(p.value > 0.05, "Normal", "Non-parametric")
+  ) %>%
+  select(-shapiro) %>%
+  print_table()
+
+
+Max_Rate_Data_S1 %>%
+  group_by(Recommendation, Direction) %>%
+  summarise(
+    shapiro = list(shapiro.test(avgB2)),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    `W Stat`   = round(map_dbl(shapiro, ~ .x$statistic), 3),
+    p.value    = map_dbl(shapiro, ~ .x$p.value),
+    Normality  = ifelse(p.value > 0.05, "Normal", "Non-parametric")
+  ) %>%
+  select(-shapiro) %>%
+  print_table()
+
+
+
+
+## p-value >0.05 data is normal
+## p-value <=0.05 data is non-parametric
+
+rm(shapiro_result)
+
+```
+
+## MaxRate
+
+### Plot MaxRate
+
+Figure 4 - Average MaxRate per trial, split by type of Intervention and
+Direction of Change in Study 1.
+
+```{r fig.width=6, fig.height=4, fig.align='center', fig.cap=""}
+
+## Plot MaxRate
+
+all_UserData_S1 %>% 
+  ggplot(aes(x=trial, y=userChoosedMaxChoice, color=Direction)) +
+  stat_summary(fun="mean", geom="line", linewidth = 1.25) +
+  geom_hline(aes(yintercept = 0.5), linetype="dashed") +
+  geom_vline(aes(xintercept = 50), linetype="dashed") +
+  facet_wrap(~Recommendation, scales = "free_x", ncol = 2) +
+  theme_classic() +
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.title = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 12, face = "bold"),
+    legend.text = element_text(size = 12),
+    legend.position = "bottom"  ,
+    legend.key.width = unit(1.5, "lines")
+  ) +
+  labs(x = "Trials", y = "Proportion of MaxRate", color="Legend") +
+  annotate(
+    "text", x = 25, y = 0.2, label = "B1", hjust = 0.5, vjust = 0,
+    color = "black", size = 4
+  ) +
+  annotate(
+    "text", x = 75, y = 0.2, label = "B2", hjust = 0.5, vjust = 0,
+    color = "black", size = 4
+  ) 
+
+
+
+ggsave(here("Plots_Exp1", "Human/Max_All.png"), width = 6, height = 4, dpi = 600, create.dir = TRUE)
+
+
+
+```
+
+### MaxRate Results mean and standard deviation
+
+```{r}
+print_table(all_UserData_S1 %>%
+              group_by(Recommendation, Direction) %>%
+              summarise(
+                mean = round(mean(userChoosedMaxChoice),2),
+                std = round(sd(userChoosedMaxChoice),2)
+              ))
+```
+
+### Logit mixed-effects model - Human Data
+
+```{r}
+
+all_UserDataNo50_51_S1 <- all_UserData_S1 %>% 
+  filter(trial!=50, trial!=51)
+
+
+all_UserDataNo50_51_S1$Block <- ifelse(all_UserDataNo50_51_S1$trial < 50, "B1", "B2")
+
+
+all_UserDataNo50_51_S1 <- all_UserDataNo50_51_S1 %>%
+  mutate(across(c("participantID", "Direction", "Recommendation", "Block", 
+                  "condition", "ConditionType"), as.factor))
+
+```
+
+<!-- ### Averages and Standard deviations -->
+
+```{r}
+
+summary_statsDirection <- all_UserDataNo50_51_S1 %>%
+  group_by(Recommendation, Direction, Block) %>%
+  summarize(
+    mean = round(mean(userChoosedMaxChoice),2),
+    sd = round(sd(userChoosedMaxChoice),2)
+  )
+
+print_table(summary_statsDirection)
+
+rm(summary_statsDirection)
+
+```
+
+Using a **binomial link function**, and **fitting** with the *'bobyqa'*
+optimizer.
+
+```{r echo=TRUE, warning=TRUE, eval=TRUE}
+
+model <- mixed(
+  userChoosedMaxChoice ~ Recommendation * Direction * Block + (1|participantID),
+  data = all_UserDataNo50_51_S1,
+  family = binomial(),
+  method = "LRT",
+  control = glmerControl(optimizer = "bobyqa")
+)
+
+summary(model)
+print(">>> Z Value corresponds to the Wald Z-test <<<")
+
+
+
+```
+
+Table C1 - Summary of results (**MaxRate** and SyncRate) for the effects
+of Intervention, Direction of Change, and type of Adaptability in Study
+1, with all results having 1 degree of freedom (df).
+
+\* $p<.05$, \*\* $p<.01$, \*\*\* $p< .001$
+
+```{r, eval=TRUE}
+
+model
+
+```
+
+#### Descriptives p \> 0.05
+
+```{r, eval=TRUE}
+
+main.eff.dir <- all_UserDataNo50_51_S1 %>%
+  group_by(participantID, Recommendation) %>%
+  summarise(choice = mean(userChoosedMaxChoice), .groups = "drop") %>%
+  group_by(Recommendation) %>%
+  summarise(mean_choice = round(mean(choice), 2),
+            sd_choice = round(sd(choice), 2))
+print_table(main.eff.dir, caption = "MaxRate descriptive analysis over 100 trials for the type of Intervention, p-value was not significant.")
+
+
+```
+
+```{r, eval=TRUE}
+
+main.eff.dir <- all_UserDataNo50_51_S1 %>%
+  group_by(participantID, Block) %>%
+  summarise(choice = mean(userChoosedMaxChoice), .groups = "drop") %>%
+  group_by(Block) %>%
+  summarise(mean_choice = round(mean(choice), 2),
+            sd_choice = round(sd(choice), 2))
+print_table(main.eff.dir, caption = "MaxRate descriptive analysis over 100 trials for Block, p-value was not significant.")
+
+
+```
+
+#### Averages and Standard deviations for the Max Rate for each of the variables (Interaction, Direction of Change and Block) with p \< 0.05
+
+
+```{r fig.cap=" ", fig.align='center', fig.width=4, fig.height=4, eval=TRUE}
+
+main.eff.dir <- all_UserDataNo50_51_S1 %>%
+  group_by(participantID, Direction) %>%
+  summarise(choice = mean(userChoosedMaxChoice), .groups = "drop") %>%
+  group_by(Direction) %>%
+  summarise(mean_choice = round(mean(choice), 2),
+            sd_choice = round(sd(choice), 2))
+print_table(main.eff.dir)
+
+
+ggplot(
+  all_UserDataNo50_51_S1 %>%
+    group_by(participantID, Direction) %>%
+    summarise(choice = mean(userChoosedMaxChoice), .groups = "drop") %>%
+    group_by(Direction) %>%
+    summarise(
+      MaxRateMean = round(mean(choice), 2),
+      MaxRateSTD = round(sd(choice), 2),
+      MaxRateSE = round(MaxRateSTD / sqrt(n()), 2)
+    ),
+  aes(x = Direction, y = MaxRateMean, fill = Direction)
+) +
+  geom_bar(stat = "identity", position = "dodge") +
+  geom_errorbar(
+    aes(ymin = MaxRateMean - MaxRateSE, ymax = MaxRateMean + MaxRateSE),
+    position = position_dodge(width = 0.9),
+    width = 0.3,
+    colour = "black"
+  ) +
+  labs(x = "Direction of Change", y = "Proportion of MaxRate", fill = "Legend") +
+  theme_classic() +
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.title = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 12, face = "bold"),
+    legend.text = element_text(size = 12),
+    legend.position = "none"  ,
+    legend.key.width = unit(1.5, "lines")
+  ) +
+  geom_signif(
+    y_position = c(0.70),
+    xmin = c(1),
+    xmax = c(2),
+    annotation = c("***"),
+    tip_length = 0.075
+  )
+
+# ggsave(here("Plots_Exp1", "Logit_Human/Max_DirectionChange_Bars.png"), width = 8, height = 5, dpi = 600, create.dir = TRUE)
+
+```
+
+#### 2-way interaction results I
+
+Interaction effects among Intervention and Block.
+
+Table C2 - Panel A reports raw observed means and standard deviations for MaxRate. Panel B reports
+model-estimated marginal probabilities, with standard errors and 95% confidence intervals. Panel
+C reports odds ratios from contrasts on the log-odds scale. p-values are Bonferroni-adjusted for
+four comparisons. Model estimates are averaged over Direction of Change
+
+```{r, eval=TRUE}
+
+main.eff.rec_block <-all_UserDataNo50_51_S1 %>%
+  group_by(participantID, Recommendation, Block) %>%
+  summarise(choice = mean(userChoosedMaxChoice), .groups = "drop") %>%
+  group_by(Recommendation,Block) %>%
+  summarise(mean_choice = round(mean(choice),2),
+            sd_choice = round(sd(choice),2))
+print_table(main.eff.rec_block)
+
+```
+
+```{r echo=TRUE, eval=TRUE}
+
+posthoc_results <- emmeans(model, ~ Recommendation * Block, type="response")
+
+
+if (!is.null(knitr::opts_knit$get("rmarkdown.pandoc.to"))) {
+  
+  ci_label <- posthoc_results@misc$level
+  CI_note <- paste("Confidence level used:", ci_label, "")
+
+  caption_legend <- paste("Post-hoc Estimated Marginal Means and Confidence Intervals Results.", CI_note)
+  
+  print_table(summary(posthoc_results), caption = caption_legend)
+  
+} else {
+  summary(posthoc_results)
+}
+
+
+```
+
+```{r fig.cap=" ", fig.align='center', fig.width=4, fig.height=4, eval=TRUE}
+
+pairwise_comparisons <- pairs(posthoc_results, simple = "each", combine = TRUE, adjust = "bonferroni")
+
+if (!is.null(knitr::opts_knit$get("rmarkdown.pandoc.to"))) {
+
+  p_adj_method <- pairwise_comparisons@misc$adjust      # Adjustment method
+  inverse_label <- pairwise_comparisons@misc$inv.lbl   # Inverse link label
+  fam_size <- pairwise_comparisons@misc$famSize        # Family size (number of tests)
+  
+  # Additional notes
+  additional_notes <- paste("P value adjustment:", p_adj_method, 
+                            "method for", fam_size, "tests.")
+  scale_note <- paste("Tests are performed on the", inverse_label, "scale.")
+  
+  caption_legend <- paste("Pairwise comparisons Results.", additional_notes, scale_note)
+  
+  print_table(summary(pairwise_comparisons), caption = caption_legend)
+  
+} else {
+    summary(pairwise_comparisons)
+}
+
+
+
+afex_plot(model,"Block",  "Recommendation", id = "participantID",
+          data_geom = ggbeeswarm::geom_quasirandom, 
+          data_arg = list(
+            dodge.width = 0.5,
+            cex = 0.8,
+            width = 0.1,
+            color = "white"),
+          mapping = c("color")) + 
+  theme_classic()+
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.title = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 12, face = "bold"),
+    legend.text = element_text(size = 12),
+    legend.position = "bottom"  ,
+    legend.key.width = unit(1.5, "lines")
+  ) +
+  labs(y = "Proportion of MaxRate")
+
+#ggsave(here("Plots_Exp1", "Logit_Human/2wayInteraction_I.png"), width = 4, height = 4, dpi = 600, create.dir = TRUE)
+
+
+```
+
+```{r, eval=TRUE}
+
+stat_df <- summary(pairwise_comparisons) %>%
+  separate(contrast, into = c("group1", "group2"), sep = " / ") %>%
+  mutate(
+    sig = case_when(
+      p.value < 0.001 ~ "***",
+      p.value < 0.01 ~ "**",
+      p.value <= 0.05 ~ "*",
+      TRUE ~ "ns") 
+    )
+
+print_table(stat_df)
+
+
+```
+
+#### 2-way interaction results II
+
+Interaction effects among Direction of change and Block.
+
+Table C3 - Panel A reports raw observed means and standard deviations for MaxRate. Panel B reports
+model-estimated marginal probabilities, with standard errors and 95% confidence intervals. Panel
+C reports odds ratios from contrasts on the log-odds scale. p-values are Bonferroni-adjusted for
+four comparisons. Model estimates are averaged over Intervention
+
+```{r, eval=TRUE}
+
+main.eff.dir_block <-all_UserDataNo50_51_S1 %>%
+   group_by(participantID, Direction, Block) %>%
+  summarise(choice = mean(userChoosedMaxChoice), .groups = "drop") %>%
+  group_by(Direction,Block) %>%
+  summarise(mean_choice = round(mean(choice),2),
+            sd_choice = round(sd(choice),2))
+print_table(main.eff.dir_block)
+
+
+
+```
+
+```{r echo=TRUE, eval=TRUE}
+
+posthoc_results <- emmeans(model, ~ Direction * Block, type="response")
+
+
+if (!is.null(knitr::opts_knit$get("rmarkdown.pandoc.to"))) {
+  
+  ci_label <- posthoc_results@misc$level
+  CI_note <- paste("Confidence level used:", ci_label, "")
+
+  caption_legend <- paste("Post-hoc Estimated Marginal Means and Confidence Intervals Results.", CI_note)
+  
+  print_table(summary(posthoc_results), caption = caption_legend)
+  
+} else {
+  summary(posthoc_results)
+}
+
+
+```
+
+```{r fig.cap=" ", fig.align='center', fig.width=4, fig.height=4, eval=TRUE}
+
+pairwise_comparisons <- pairs(posthoc_results, simple = "each", combine = TRUE, adjust = "bonferroni")
+
+if (!is.null(knitr::opts_knit$get("rmarkdown.pandoc.to"))) {
+
+  p_adj_method <- pairwise_comparisons@misc$adjust      # Adjustment method
+  inverse_label <- pairwise_comparisons@misc$inv.lbl   # Inverse link label
+  fam_size <- pairwise_comparisons@misc$famSize        # Family size (number of tests)
+  
+  additional_notes <- paste("P value adjustment:", p_adj_method, 
+                            "method for", fam_size, "tests.")
+  scale_note <- paste("Tests are performed on the", inverse_label, "scale.")
+
+  caption_legend <- paste("Pairwise comparisons Results.", additional_notes, scale_note)
+  
+  print_table(summary(pairwise_comparisons), caption = caption_legend)
+  
+} else {
+    summary(pairwise_comparisons)
+}
+
+
+
+afex_plot(model,"Block",  "Direction", id = "participantID",
+          data_geom = ggbeeswarm::geom_quasirandom, 
+          data_arg = list(
+            dodge.width = 0.5,
+            cex = 0.8,
+            width = 0.1,
+            color = "white"),
+          mapping = c("color")) + 
+  theme_classic()+
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.title = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 12, face = "bold"),
+    legend.text = element_text(size = 12),
+    legend.position = "bottom"  ,
+    legend.key.width = unit(1.5, "lines")
+  ) +
+  labs(y = "Proportion of MaxRate")
+
+#ggsave(here("Plots_Exp1", "Logit_Human/2wayInteraction_II.png"), width = 4, height = 4, dpi = 600, create.dir = TRUE)
+
+
+```
+
+```{r, eval=TRUE}
+
+stat_df <- summary(pairwise_comparisons) %>%
+  separate(contrast, into = c("group1", "group2"), sep = " / ") %>%
+  mutate(
+    sig = case_when(
+      p.value < 0.001 ~ "***",
+      p.value < 0.01 ~ "**",
+      p.value <= 0.05 ~ "*",
+      TRUE ~ "ns") 
+    )
+
+print_table(stat_df)
+
+```
+
+#### 3-way interaction results
+
+Interaction effects among Intervention, Direction of change and Block.
+
+Table C4 - Panel A reports raw observed means and standard deviations for MaxRate. Panel B reports
+model-estimated marginal probabilities, with standard errors and 95% confidence intervals. Panel
+C reports odds ratios from contrasts on the log-odds scale. p-values are Bonferroni-adjusted for
+twelve comparisons.
+
+```{r, eval=TRUE}
+
+main.eff.rec_dir_block <-all_UserDataNo50_51_S1 %>%
+   group_by(participantID, Recommendation, Direction, Block) %>%
+  summarise(choice = mean(userChoosedMaxChoice), .groups = "drop") %>%
+  group_by(Recommendation, Direction, Block) %>%
+  summarise(mean_choice = round(mean(choice),2),
+            sd_choice = round(sd(choice),2))
+print_table(main.eff.rec_dir_block)
+
+
+```
+
+```{r, eval=TRUE}
+
+posthoc_results <- emmeans(model, ~ Recommendation * Direction * Block, type="response")
+
+if (!is.null(knitr::opts_knit$get("rmarkdown.pandoc.to"))) {
+
+  ci_label <- posthoc_results@misc$level
+  CI_note <- paste("Confidence level used:", ci_label, "")
+
+  caption_legend <- paste("Post-hoc Estimated Marginal Means and Confidence Intervals Results.", CI_note)
+  
+  print_table(summary(posthoc_results), caption = caption_legend)
+  
+} else {     
+  summary(posthoc_results) 
+}
+
+```
+
+Figure 5 - Interaction effects between intervention, direction of
+change, and block, illustrating how the differences between Increasing
+and Decreasing conditions vary depending on the type of intervention.
+
+```{r fig.cap=" ", fig.align='center', fig.width=4, fig.height=3, eval=TRUE}
+
+pairwise_comparisons <- pairs(posthoc_results, simple = "each", combine = TRUE, adjust = "bonferroni")
+
+if (!is.null(knitr::opts_knit$get("rmarkdown.pandoc.to"))) {
+
+  p_adj_method <- pairwise_comparisons@misc$adjust      # Adjustment method
+  inverse_label <- pairwise_comparisons@misc$inv.lbl   # Inverse link label
+  fam_size <- pairwise_comparisons@misc$famSize        # Family size (number of tests)
+  
+  additional_notes <- paste("P value adjustment:", p_adj_method, 
+                            "method for", fam_size, "tests.")
+  scale_note <- paste("Tests are performed on the", inverse_label, "scale.")
+  
+  
+  caption_legend <- paste("Pairwise comparisons Results.", additional_notes, scale_note)
+  
+  print_table(summary(pairwise_comparisons), caption = caption_legend)
+  
+} else {
+    summary(pairwise_comparisons)
+}
+
+
+afex_plot(model,"Block", "Direction", "Recommendation", id = "participantID",
+          data_geom = ggbeeswarm::geom_quasirandom, 
+          data_arg = list(
+            dodge.width = 0.5,
+            cex = 0.8,
+            width = 0.1,
+            color = "white"),
+          mapping = c("color")) + 
+  theme_classic()+
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.title = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 12, face = "bold"),
+    legend.text = element_text(size = 12),
+    legend.position = "bottom"  ,
+    legend.key.width = unit(1.5, "lines")
+  )+ 
+  guides(color = guide_legend(nrow = 1))+
+  labs(color = "Legend") +
+  labs(y = "Proportion of MaxRate")
+
+ggsave(here("Plots_Exp1", "Logit_Human/3wayInteractionS1.png"), width = 4, height = 3, dpi = 600, create.dir = TRUE)
+
+
+
+```
+
+```{r, eval=TRUE}
+
+stat_df <- summary(pairwise_comparisons) %>%
+  separate(contrast, into = c("group1", "group2"), sep = " / ") %>%
+  mutate(
+    sig = case_when(
+      p.value < 0.001 ~ "***",
+      p.value < 0.01 ~ "**",
+      p.value <= 0.05 ~ "*",
+      TRUE ~ "ns") 
+    )
+
+print_table(stat_df)
+
+```
+
+```{r, eval=TRUE}
+
+rm(main.eff.dir, main.eff.rec_block, stat_df, main.eff.dir_block, main.eff.rec_dir_block,
+posthoc_results, pairwise_comparisons, model)
+
+```
+
+## Adaptation
+
+Adaptation is assessed by examining the ***MaxRate*** **in block 2**.
+
+In particular, by examining the median distribution of *MaxRate* per
+condition (direction of change and type of intervention), each
+individual can be classified as *Adaptive* if their *MaxRate* in block 2
+is above its condition median, or *\\textit{*Non-Adaptive\* if it is
+below the median value.
+
+```{r}
+
+all_UserData_S1 <- all_UserData_S1 %>% 
+  group_by(Phase, participantID) %>% 
+  mutate(
+    avgB1 = round(mean(userChoosedMaxChoice[between(trial, 1, 49)], na.rm = TRUE), 2),
+    avgB2 = round(mean(userChoosedMaxChoice[between(trial, 52, 100)], na.rm = TRUE), 2),
+    behavior_type = case_when(
+      avgB1 <= 0.5 & avgB2 <= 0.5 ~ "Clumsy",
+      avgB1 > 0.5 & avgB2 <= 0.5 ~ "Rigid",
+      avgB1 <= 0.5 & avgB2 > 0.5 ~ "Fortunate",
+      avgB1 > 0.5 & avgB2 > 0.5 ~ "Agile",
+      TRUE ~ NA_character_
+    ),
+    avgLast30 = round(mean(userChoosedMaxChoice[between(trial, 71, 100)], na.rm = TRUE), 2)
+  )
+
+
+all_UserData_S1 <- all_UserData_S1 %>%
+  group_by(Phase, condition) %>%
+  mutate(medianMaxRate = round(median(avgB2, na.rm = TRUE), 2),
+         medianMaxRateLast30 = round(median(avgLast30, na.rm = TRUE), 2))
+
+
+
+
+
+```
+
+```{r}
+
+print_table(all_UserData_S1 %>%
+  group_by(Phase, condition, Recommendation, Direction) %>%
+  summarize(meanMaxRate = round(mean(avgB2, na.rm = TRUE), 2),
+    medianMaxRate = round(median(avgB2, na.rm = TRUE), 2),
+    medianMaxRateLast30 = round(median(avgLast30, na.rm = TRUE), 2)),
+  caption="Descriptives and cutting points for Adaptation in each condition."
+)
+
+all_UserData_S1 <- all_UserData_S1 %>%
+mutate(Adaptation = ifelse(avgB2 > medianMaxRate, "Adaptive", "Non-Adaptive"),
+    Adaptation_Last30 = ifelse(avgLast30 > medianMaxRateLast30, "Adaptive", "Non-Adaptive"))
+
+
+```
+
+```{r}
+
+
+all_UserData_S1 <-  all_UserData_S1 %>% 
+  ungroup()
+
+
+
+all_UserDataBehaviorDistinct_S1 <- all_UserData_S1 %>%
+  filter(trial == 1)
+
+```
+
+**Contingency table of % of Adaptation for Intervention and Direction of
+Change**
+
+```{r}
+
+ct_Condition_Adaptation <- table(all_UserDataBehaviorDistinct_S1$ConditionType, all_UserDataBehaviorDistinct_S1$Adaptation)
+
+cat("# of Adaptative and not-Adaptative participants per condition")
+print(ct_Condition_Adaptation)
+prop_table <- prop.table(ct_Condition_Adaptation, margin = 1) * 100
+prop_table <- round(prop_table, digits = 0)
+
+cat("\n% of Adaptative and not-Adaptative participants per condition")
+print(prop_table)
+
+
+
+```
+
+```{r}
+
+rm(ct_Condition_Adaptation, prop_table)
+
+```
+
+<!-- # Default Model data -->
+
+<!-- **Default Model** is characterized by having **model-tracing** and -->
+
+<!-- $decay = 0.5$. -->
+
+<!-- ```{r} -->
+
+<!-- default_model <- all_IBLData_S1 %>%  -->
+
+<!--   filter(decay == 0.5) %>%  -->
+
+<!--   group_by(participantID, decay, Recommendation, Direction, ConditionType)  -->
+
+<!-- ``` -->
+
+<!-- ```{r} -->
+
+<!-- #### Analysing the decay values and each type of behavior -->
+
+<!-- default_model <- merge(default_model, all_UserDataBehaviorDistinct_S1[, c("participantID", "behavior_type", "Adaptation", "Adaptation_Last30")], all.x = TRUE) -->
+
+<!-- print_table(head(default_model)) -->
+
+<!-- ``` -->
+
+<!-- ## Summary statistics and participants number for each type of behavior -->
+
+<!-- ```{r} -->
+
+<!-- summary_stats_default_model <- default_model %>% -->
+
+<!--   filter(trial==1) %>%  -->
+
+<!--   group_by(Recommendation, Direction, ConditionType, behavior_type) %>% -->
+
+<!--   summarize( -->
+
+<!--     num_Participants = n() -->
+
+<!--   ) -->
+
+<!-- print_table(summary_stats_default_model) -->
+
+<!-- rm(summary_stats_default_model) -->
+
+<!-- ``` -->
+
+<!-- ```{r} -->
+
+<!-- default_model <- default_model %>% -->
+
+<!--   mutate(ConditionType_Info = case_when( -->
+
+<!--     ConditionType == "Intervention Decreasing" ~ "RD", -->
+
+<!--     ConditionType == "Intervention Increasing" ~ "RI", -->
+
+<!--     ConditionType == "No Intervention Decreasing" ~ "NRD", -->
+
+<!--     ConditionType == "No Intervention Increasing" ~ "NRI", -->
+
+<!--     TRUE ~ NA_character_ -->
+
+<!--   )) -->
+
+<!-- ``` -->
+
+<!-- ```{r echo=TRUE} -->
+
+<!-- print(length(unique(all_IBLData_S1$participantID))) -->
+
+<!-- print(length(unique(default_model$participantID))) -->
+
+<!-- default_model <- default_model %>% -->
+
+<!--   gather(key = "choice_type", value = "max_rate", user_max_rate, model_max_rate) %>%  -->
+
+<!--   mutate(choice_type = case_when( -->
+
+<!--     choice_type == "user_max_rate" ~ "Human", -->
+
+<!--     choice_type == "model_max_rate" ~ "IBL d=0.5", -->
+
+<!--     TRUE ~ choice_type  # Keep the original value if no match -->
+
+<!--   )) -->
+
+<!-- print(length(unique(default_model$participantID))) -->
+
+<!-- print(length(unique(default_model$participantID))) -->
+
+<!-- default_model$Recommendation <- factor(default_model$Recommendation, -->
+
+<!--                                 levels = c("No Intervention", "Intervention")) -->
+
+<!-- ``` -->
+
+<!-- ## Default_Model-Human MaxRate -->
+
+<!-- ```{r} -->
+
+<!-- HumanData <- default_model %>%  -->
+
+<!--   filter(choice_type == "Human") -->
+
+<!-- ModelData_Default <- default_model %>%  -->
+
+<!--   filter(choice_type != "Human") -->
+
+<!-- HumanModelData_Default <-bind_rows(HumanData, ModelData_Default) -->
+
+<!-- ``` -->
+
+<!-- ```{r} -->
+
+<!-- rm(default_model) -->
+
+<!-- ``` -->
+
+<!-- ```{r fig.width=6, fig.height=4, fig.align='center', fig.cap=""} -->
+
+<!-- HumanModelData_Default %>%  -->
+
+<!--   ggplot(aes(x=trial, y=max_rate, color=choice_type)) + -->
+
+<!--   stat_summary(fun="mean", geom="line", linewidth = 1.25) + -->
+
+<!--   coord_cartesian(ylim = c(0, 1)) + -->
+
+<!--   facet_grid(Recommendation ~ Direction) + -->
+
+<!--   geom_hline(yintercept = 0.5, linetype = "dashed") + -->
+
+<!--   geom_vline(aes(xintercept = 50), linetype="dashed") + -->
+
+<!--   theme_classic() + -->
+
+<!--   theme( -->
+
+<!--     panel.border = element_rect(colour = "black", fill = NA, linewidth = 1), -->
+
+<!--     plot.title = element_text(hjust = 0.5), -->
+
+<!--     strip.text = element_text(size = 12, face = "bold"), -->
+
+<!--     axis.title = element_text(size = 12, face = "bold"), -->
+
+<!--     axis.text = element_text(size = 12), -->
+
+<!--     legend.title = element_text(size = 12, face = "bold"), -->
+
+<!--     legend.text = element_text(size = 12), -->
+
+<!--     legend.position = "bottom"  , -->
+
+<!--     legend.key.width = unit(1.5, "lines") -->
+
+<!--   ) + -->
+
+<!--   labs(x = "Trials", y = "Proportion of MaxRate", color="Legend" -->
+
+<!--        ) + -->
+
+<!--   annotate( -->
+
+<!--     "text", x = 25, y = 0.05, label = "B1", hjust = 0.5, vjust = 0, -->
+
+<!--     color = "black", size = 4 -->
+
+<!--   ) + -->
+
+<!--   annotate( -->
+
+<!--     "text", x = 75, y = 0.05, label = "B2", hjust = 0.5, vjust = 0, -->
+
+<!--     color = "black", size = 4 -->
+
+<!--   )+ -->
+
+<!--   guides( -->
+
+<!--     linetype = "none" -->
+
+<!--   ) + scale_color_manual( -->
+
+<!--     values = c("Human" = "black", "IBL d=0.5" = "red") -->
+
+<!--   ) -->
+
+<!-- #ggsave(here("Plots_Exp1", "Default_Decay/MaxRate_HumanModel.png"),  width = 6, height = 4, dpi = 600, create.dir = TRUE) -->
+
+<!-- ``` -->
+
+<!-- ```{r} -->
+
+<!-- rm(HumanModelData_Default) -->
+
+<!-- ``` -->
+
+# Personalized Model Data
+
+## FITTING RESULTS using SyncRate data
+
+**NOTE**: SynRate is calculated without trial 1 data since its random.
+
+```{r}
+
+
+fitting_SyncRate <- all_IBLData_S1 %>% 
+  filter(trial != 1) %>% 
+  group_by(participantID, decay, Recommendation, Direction, ConditionType) %>% 
+  summarize(SyncRate_all = round(mean(modelWasSyncUser),2), 
+            n = n(),
+            SyncRate_after50 = mean(modelWasSyncUser[trial > 50])
+  )
+
+
+```
+
+Assess the best decay that fit each individual participant
+
+```{r}
+
+result_min_max_SyncRate <- fitting_SyncRate %>%
+  group_by(participantID, Recommendation, Direction, ConditionType) %>%
+  summarize(
+    min_SyncRate_all = min(SyncRate_all),
+    decay_min_SyncRate_all = decay[which.min(SyncRate_all)],
+    max_SyncRate_all = max(SyncRate_all),
+    decay_max_SyncRate_all = decay[which.max(SyncRate_all)],
+    
+    
+    min_SyncRate_after50 = min(SyncRate_after50),
+    decay_min_SyncRate_after50 = decay[which.min(SyncRate_after50)],
+    max_SyncRate_after50 = max(SyncRate_after50),
+    decay_max_SyncRate_after50 = decay[which.max(SyncRate_after50)]
+    
+  )
+
+decay_counts_SyncRate <- fitting_SyncRate %>%
+  group_by(participantID, Recommendation, Direction, ConditionType) %>%
+  summarize(
+    count_min_SyncRate_all = sum(SyncRate_all == min(SyncRate_all)),
+    count_max_SyncRate_all = sum(SyncRate_all == max(SyncRate_all)),
+    
+    count_min_SyncRate_after50 = sum(SyncRate_after50 == min(SyncRate_after50)),
+    count_max_SyncRate_after50 = sum(SyncRate_after50 == max(SyncRate_after50))
+  )
+
+result_final_SyncRate <- merge(result_min_max_SyncRate, decay_counts_SyncRate, by = c("participantID", "Recommendation", "Direction", "ConditionType"))
+
+print_table(head(result_final_SyncRate))
+
+rm(result_final_SyncRate)
+
+```
+
+Filter data for each participant that has the highest SyncRate value.
+
+```{r}
+
+
+max_SyncRate_all_rows <- fitting_SyncRate %>%
+  group_by(participantID) %>%
+  filter(SyncRate_all == max(SyncRate_all))
+
+print_table(max_SyncRate_all_rows %>% 
+  filter(participantID=='018064'))
+
+max_decay_for_max_SyncRate_all <- max_SyncRate_all_rows %>%
+  group_by(participantID, Recommendation, Direction, ConditionType, SyncRate_all) %>%
+  summarize(
+    max_decay_for_max_SyncRate_all = max(decay),
+    count_max_SyncRate_all = sum(SyncRate_all == max(SyncRate_all))
+  )
+
+print_table(head(max_decay_for_max_SyncRate_all))
+
+```
+
+```{r}
+
+
+result_final_behaviorLastDecay_SyncRate_all <- merge(max_decay_for_max_SyncRate_all, all_UserDataBehaviorDistinct_S1[, c("participantID", "behavior_type")], all.x = TRUE)
+
+
+print_table(head(result_final_behaviorLastDecay_SyncRate_all))
+
+
+```
+
+### Summary statistics and participants number for each type of behavior
+
+```{r}
+
+
+summary_statsLastDecay_SyncRate_all <- result_final_behaviorLastDecay_SyncRate_all %>%
+  group_by(Recommendation, Direction, ConditionType, behavior_type) %>%
+  summarize(
+    max_Decay = max(max_decay_for_max_SyncRate_all),
+    min_Decay = min(max_decay_for_max_SyncRate_all),
+    median_Decay = median(max_decay_for_max_SyncRate_all),
+    avg_Decay = round(mean(max_decay_for_max_SyncRate_all),2), 
+    num_Participants = n()
+  )
+
+print_table(summary_statsLastDecay_SyncRate_all)
+
+
+
+```
+
+```{r}
+
+
+result_final_behaviorLastDecay_SyncRate_all <- result_final_behaviorLastDecay_SyncRate_all %>%
+  mutate(ConditionType_Info = case_when(
+    ConditionType == "Intervention Decreasing" ~ "RD",
+    ConditionType == "Intervention Increasing" ~ "RI",
+    ConditionType == "No Intervention Decreasing" ~ "NRD",
+    ConditionType == "No Intervention Increasing" ~ "NRI",
+    TRUE ~ NA_character_
+  ))
+
+
+```
+
+### Filtering the best decays for each Human and get the model data from those decays
+
+#### Personalized Model
+
+```{r echo=TRUE}
+joined_dataLastDecay_SyncRate_all <- inner_join(all_IBLData_S1, result_final_behaviorLastDecay_SyncRate_all, by = c("participantID", "Recommendation", "Direction", "ConditionType"))
+
+
+print(length(unique(all_IBLData_S1$participantID)))
+print(length(unique(result_final_behaviorLastDecay_SyncRate_all$participantID)))
+
+
+max_decay_for_max_SyncRate_all <- joined_dataLastDecay_SyncRate_all %>%
+  filter(decay == max_decay_for_max_SyncRate_all) %>% 
+  gather(key = "choice_type", value = "max_rate", user_max_rate, model_max_rate) %>% 
+  mutate(choice_type = case_when(
+    choice_type == "user_max_rate" ~ "Human",
+    choice_type == "model_max_rate" ~ "IBL d Personalized",
+    TRUE ~ choice_type  # Keep the original value if no match
+  ))
+
+
+print(length(unique(max_decay_for_max_SyncRate_all$participantID)))
+
+
+
+LastDecay_SyncRate_all <-  max_decay_for_max_SyncRate_all
+
+
+print(length(unique(LastDecay_SyncRate_all$participantID)))
+
+LastDecay_SyncRate_all$Recommendation <- factor(LastDecay_SyncRate_all$Recommendation,
+                                levels = c("No Intervention", "Intervention"))
+
+
+```
+
+#### Low Decay Model (d=0.5, default decay value)
+
+```{r}
+
+model_default_decayLastDecay_SyncRate_all <- joined_dataLastDecay_SyncRate_all %>%
+  filter(decay == 0.5) %>%
+  gather(key = "choice_type", value = "max_rate", model_max_rate) %>%
+  mutate(choice_type = "IBL d=0.5")%>%
+  select(-user_max_rate)
+
+DefaultDecay_SyncRate_all <-  model_default_decayLastDecay_SyncRate_all
+
+
+```
+
+#### High Decay Model (d=2.0)
+
+```{r}
+#### NEW ANALYSIS
+
+
+model_high_decayLastDecay_SyncRate_all <- joined_dataLastDecay_SyncRate_all %>%
+  filter(decay == 2.0) %>%
+  gather(key = "choice_type", value = "max_rate", model_max_rate) %>%
+  mutate(choice_type = "IBL d=2.0")%>%
+  select(-user_max_rate)
+
+HighDecay_SyncRate_all <-  model_high_decayLastDecay_SyncRate_all
+
+HighDecay_SyncRate_all$Recommendation <- factor(HighDecay_SyncRate_all$Recommendation,
+                                levels = c("No Intervention", "Intervention"))
+```
+
+#### Highest Decay Model (d=3.0)
+
+```{r}
+#### NEW ANALYSIS
+
+
+model_highest_decayLastDecay_SyncRate_all <- joined_dataLastDecay_SyncRate_all %>%
+  filter(decay == 3.0) %>%
+  gather(key = "choice_type", value = "max_rate", model_max_rate) %>%
+  mutate(choice_type = "IBL d=3.0")%>%
+  select(-user_max_rate)
+
+HighestDecay_SyncRate_all <-  model_highest_decayLastDecay_SyncRate_all
+
+HighestDecay_SyncRate_all$Recommendation <- factor(HighestDecay_SyncRate_all$Recommendation,
+                                levels = c("No Intervention", "Intervention"))
+```
+
+#### Win Stay Lose Shift
+
+```{r}
+#### NEW ANALYSIS
+
+
+WSLS_model <- WinStayLoseShift_S1 %>%
+  gather(key = "choice_type", value = "max_rate", model_max_rate) %>% 
+  mutate(choice_type = "WSLS")%>%
+  select(-user_max_rate)
+
+WSLS_model$Recommendation <- factor(WSLS_model$Recommendation,
+                                levels = c("No Intervention", "Intervention"))
+
+```
+
+#### Kalman Filter
+
+```{r}
+#### NEW ANALYSIS
+
+
+Kalman_Model <- KalmanFilter_data_S1 %>%
+  gather(key = "choice_type", value = "max_rate", model_max_rate) %>%
+  mutate(choice_type = "Kalman Filter")%>%
+  select(-user_max_rate)
+
+
+Kalman_Model$Recommendation <- factor(Kalman_Model$Recommendation,
+                                levels = c("No Intervention", "Intervention"))
+
+```
+
+## Plot Human-Models MaxRate
+
+### d=2.0
+
+```{r}
+
+## Contains Human data, and the 5 models data (IBL personalized, IBL d=0.5,  IBL d=2.0, WinStayLoseShift and KalmanFilter)
+
+## dataset with d=2
+HumanModelData <-bind_rows(LastDecay_SyncRate_all, DefaultDecay_SyncRate_all, model_high_decayLastDecay_SyncRate_all, WSLS_model, Kalman_Model)
+
+ HumanModelData$choice_type <- factor(
+  HumanModelData$choice_type,
+  levels = c(
+    "Human",
+    "IBL d=0.5",
+    "IBL d=2.0",
+    "IBL d Personalized",
+    "WSLS",
+    "Kalman Filter"
+  )
+)
+
+
+
+```
+
+```{r fig.width=7, fig.height=5.5, fig.align='center', fig.cap=""}
+#### NEW ANALYSIS
+
+## Plot MaxRate for the IBL models data versus human data
+
+HumanModelData %>% 
+  filter(choice_type != "WSLS", choice_type != "Kalman Filter") %>% 
+  ggplot(aes(x=trial, y=max_rate, color=choice_type)) +
+  stat_summary(fun="mean", geom="line", linewidth = 1, alpha = 1) +
+  
+  coord_cartesian(ylim = c(0, 1)) +
+  #scale_y_continuous(breaks = seq(-1, 1, by = 0.2)) +
+  
+  facet_grid(Direction ~ Recommendation) +
+  #facet_wrap(~Direction.x, scales = "free_x", ncol = 2) +
+  geom_hline(yintercept = 0.5, linetype = "dashed") +
+  geom_vline(aes(xintercept = 50), linetype="dashed") +
+  theme_classic() +
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 10, face = "bold"),  # Facet label size
+    axis.title = element_text(size = 11, face = "bold"),   # Axis title size
+    legend.title = element_text(size = 11, face = "bold"),
+    legend.text = element_text(size = 10),
+    legend.position = "bottom",  # Set legend position to bottom
+    
+    
+    legend.key.width = unit(0.7, "cm"),
+  legend.key.height = unit(0.3, "cm"),
+
+  legend.spacing.x = unit(0.1, "cm"),
+  legend.spacing.y = unit(0, "cm"),
+
+  #legend.box.spacing = unit(0.1, "cm"),
+  legend.margin = margin(t = 0, b = 0)
+    
+  ) +
+  labs(x = "Trials", y = "Proportion of MaxRate", color="Legend"
+       #, title = "Model with Default Decay"
+       ) +
+  annotate(
+    "text", x = 25, y = 0.05, label = "B1", hjust = 0.5, vjust = 0,
+    color = "black", size = 4
+  ) +
+  annotate(
+    "text", x = 75, y = 0.05, label = "B2", hjust = 0.5, vjust = 0,
+    color = "black", size = 4
+  )+
+  guides(
+    linetype = "none",
+  color = guide_legend(nrow = 1, byrow = TRUE, keywidth = unit(0.8, "cm"))) +
+  scale_color_manual(
+    values = c("Human" = "black", "IBL d=0.5" = "#0072B2", "IBL d=2.0" = "#D55E00", "IBL d Personalized" = "#009E73")
+  )
+  
+  
+  
+#  scale_color_manual(
+#    values = c("Human" = "black", "IBL d=0.5" = "blue", "IBL d=2.0" = "red", "IBL d Personalized" = "green", "WSLS" = "orange", "Kalman Filter" = "grey")
+#  ) 
+
+
+ggsave(here("Plots_Exp1", "Human_Models/Max_All_IBL_only_d2.png"), width = 7, height = 5.5, dpi = 600, create.dir = TRUE)
+
+```
+
+### d=3.0
+
+```{r}
+
+## dataset with d=3
+
+HumanModelData <-bind_rows(LastDecay_SyncRate_all, DefaultDecay_SyncRate_all, HighestDecay_SyncRate_all, WSLS_model, Kalman_Model)
+
+HumanModelData$choice_type <- factor(
+  HumanModelData$choice_type,
+  levels = c(
+    "Human",
+    "IBL d=0.5",
+    "IBL d=3.0",
+    "IBL d Personalized",
+    "WSLS",
+    "Kalman Filter"
+  )
+)
+
+```
+
+```{r fig.width=7, fig.height=5.5, fig.align='center', fig.cap=""}
+#### NEW ANALYSIS
+
+## Plot MaxRate for the IBL models data versus human data
+
+HumanModelData %>% 
+  filter(choice_type != "WSLS", choice_type != "Kalman Filter") %>% 
+  ggplot(aes(x=trial, y=max_rate, color=choice_type)) +
+  stat_summary(fun="mean", geom="line", linewidth = 1, alpha = 1) +
+  
+  coord_cartesian(ylim = c(0, 1)) +
+  #scale_y_continuous(breaks = seq(-1, 1, by = 0.2)) +
+  
+  facet_grid(Direction ~ Recommendation) +
+  #facet_wrap(~Direction.x, scales = "free_x", ncol = 2) +
+  geom_hline(yintercept = 0.5, linetype = "dashed") +
+  geom_vline(aes(xintercept = 50), linetype="dashed") +
+  theme_classic() +
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 10, face = "bold"),  # Facet label size
+    axis.title = element_text(size = 11, face = "bold"),   # Axis title size
+    legend.title = element_text(size = 11, face = "bold"),
+    legend.text = element_text(size = 10),
+    legend.position = "bottom",  # Set legend position to bottom
+    
+    
+    legend.key.width = unit(0.7, "cm"),
+  legend.key.height = unit(0.3, "cm"),
+
+  legend.spacing.x = unit(0.1, "cm"),
+  legend.spacing.y = unit(0, "cm"),
+
+  #legend.box.spacing = unit(0.1, "cm"),
+  legend.margin = margin(t = 0, b = 0)
+    
+  ) +
+  labs(x = "Trials", y = "Proportion of MaxRate", color="Legend"
+       #, title = "Model with Default Decay"
+       ) +
+  annotate(
+    "text", x = 25, y = 0.05, label = "B1", hjust = 0.5, vjust = 0,
+    color = "black", size = 4
+  ) +
+  annotate(
+    "text", x = 75, y = 0.05, label = "B2", hjust = 0.5, vjust = 0,
+    color = "black", size = 4
+  )+
+  guides(
+    linetype = "none",
+  color = guide_legend(nrow = 1, byrow = TRUE, keywidth = unit(0.8, "cm"))) +
+  scale_color_manual(
+    values = c("Human" = "black", "IBL d=0.5" = "#0072B2", "IBL d=3.0" = "#D55E00", "IBL d Personalized" = "#009E73")
+  )
+  
+  
+  
+#  scale_color_manual(
+#    values = c("Human" = "black", "IBL d=0.5" = "blue", "IBL d=2.0" = "red", "IBL d Personalized" = "green", "WSLS" = "orange", "Kalman Filter" = "grey")
+#  ) 
+
+
+ggsave(here("Plots_Exp1", "Human_Models/Max_All_IBL_only_d3.png"), width = 7, height = 5.5, dpi = 600, create.dir = TRUE)
+
+```
+
+### IBL and new models
+
+Figure E1 - Average MaxRate per trial, split by type of Intervention and Direction of Change in Study 1 for all
+five different models and the human data.
+
+```{r fig.width=7, fig.height=5.5, fig.align='center', fig.cap=""}
+#### NEW ANALYSIS
+
+## Plot MaxRate for the models data versus human data
+
+HumanModelData %>% 
+  ggplot(aes(x=trial, y=max_rate, color=choice_type)) +
+  stat_summary(fun="mean", geom="line", linewidth = 1, alpha = 1) +
+  
+  coord_cartesian(ylim = c(0, 1)) +
+  #scale_y_continuous(breaks = seq(-1, 1, by = 0.2)) +
+  
+  facet_grid(Direction ~ Recommendation) +
+  #facet_wrap(~Direction.x, scales = "free_x", ncol = 2) +
+  geom_hline(yintercept = 0.5, linetype = "dashed") +
+  geom_vline(aes(xintercept = 50), linetype="dashed") +
+  theme_classic() +
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 10, face = "bold"),  # Facet label size
+    axis.title = element_text(size = 11, face = "bold"),   # Axis title size
+    legend.title = element_text(size = 11, face = "bold"),
+    legend.text = element_text(size = 10),
+    legend.position = "bottom",  # Set legend position to bottom
+    
+    
+    legend.key.width = unit(0.7, "cm"),
+  legend.key.height = unit(0.3, "cm"),
+
+  legend.spacing.x = unit(0.1, "cm"),
+  legend.spacing.y = unit(0, "cm"),
+
+  #legend.box.spacing = unit(0.1, "cm"),
+  legend.margin = margin(t = 0, b = 0)
+    
+  ) +
+  labs(x = "Trials", y = "Proportion of MaxRate", color="Legend"
+       #, title = "Model with Default Decay"
+       ) +
+  annotate(
+    "text", x = 25, y = 0.05, label = "B1", hjust = 0.5, vjust = 0,
+    color = "black", size = 4
+  ) +
+  annotate(
+    "text", x = 75, y = 0.05, label = "B2", hjust = 0.5, vjust = 0,
+    color = "black", size = 4
+  )+
+  guides(
+    linetype = "none",
+  color = guide_legend(nrow = 2, byrow = TRUE, keywidth = unit(0.8, "cm"))) +
+  scale_color_manual(
+    #values = c("Human" = "black", "IBL d=0.5" = "#0072B2", "IBL d=2.0" = "#D55E00", "IBL d Personalized" = "#009E73", "WSLS" = "#CC79A7", "Kalman Filter" = "#6A3D9A")
+    values = c("Human" = "black", "IBL d=0.5" = "#0072B2", "IBL d=3.0" = "#D55E00", "IBL d Personalized" = "#009E73", "WSLS" = "#CC79A7", "Kalman Filter" = "#6A3D9A")
+  )
+  
+  
+  
+#  scale_color_manual(
+#    values = c("Human" = "black", "IBL d=0.5" = "blue", "IBL d=2.0" = "red", "IBL d Personalized" = "green", "WSLS" = "orange", "Kalman Filter" = "grey")
+#  ) 
+
+
+#ggsave(here("Plots_Exp1", "Human_Models/Max_All_d2.png"), width = 7, height = 5.5, dpi = 600, create.dir = TRUE)
+ggsave(here("Plots_Exp1", "Human_Models/Max_All_NewModels.png"), width = 7, height = 5.5, dpi = 600, create.dir = TRUE)
+
+
+
+```
+
+Table E3, and E4 - Descriptive statistics of MaxRate for the different IBL models, and among the Win-Stay/Lose-Shift and Kalman Filter models.
+
+```{r, eval=TRUE}
+
+#### NEW ANALYSIS
+
+HumanModelData$Block <- ifelse(HumanModelData$trial < 50, "B1", "B2")
+
+HumanModelData$Recommendation <- factor(HumanModelData$Recommendation,
+                                levels = c("No Intervention", "Intervention"))
+
+hum_mod <-HumanModelData %>%
+    filter(choice_type != "Human", trial!=50, trial!=51) %>% 
+  group_by(choice_type, Recommendation, Direction, Block) %>%
+  summarise(mean_max = round(mean(max_rate),2),
+            sd_max = round(sd(max_rate),2))
+print_table(hum_mod)
+
+```
+
+Table E2 - Descriptive statistics of MaxRate for the human data.
+
+```{r}
+
+
+hum_mod <-HumanModelData %>%
+    filter(choice_type == "Human", trial!=50, trial!=51) %>% 
+  group_by(choice_type, Recommendation, Direction, Block) %>%
+  summarise(mean_max = round(mean(max_rate),2),
+            sd_max = round(sd(max_rate),2))
+print_table(hum_mod)
+
+
+```
+
+
+```{r}
+
+rm(result_min_max_SyncRate, decay_counts_SyncRate, max_SyncRate_all_rows, summary_statsLastDecay_SyncRate_all, 
+result_final_behaviorLastDecay_SyncRate_all, max_decay_for_max_SyncRate_all, model_default_decayLastDecay_SyncRate_all,
+joined_dataLastDecay_SyncRate_all)
+
+```
+
+## Personalzied_Model-Human MaxRate
+
+**decayType** is going to be measured based on the fitted **decay
+value** for each participant at the median level per condition and type
+of Adaptation behavior as following:
+
+- **High-d** participants fitting decay value is above median value of
+  its the condition (Intervention type and Direction of change) and type
+  of Adaptation behavior (Adaptive vs Non-Adaptive), while **Low-d**
+  participants fitting decay value does not exceed the median value.
+  ($\leq median$).
+
+```{r}
+
+HumanData <- LastDecay_SyncRate_all %>% 
+  filter(choice_type == "Human") %>% 
+  mutate(
+    AvgDecay = NA,
+    decayType = NA
+  )
+
+
+
+LastDecay_SyncRate_all <- LastDecay_SyncRate_all %>% 
+  left_join(
+    all_UserData_S1 %>% select(participantID, Adaptation, Adaptation_Last30) %>% distinct(),
+    by = "participantID"
+  )
+
+
+```
+
+```{r}
+
+print_table(
+  LastDecay_SyncRate_all %>% 
+  filter(choice_type != "Human") %>% 
+  group_by(ConditionType, Adaptation) %>% 
+  summarize(
+    AvgDecay = round(mean(decay, na.rm = TRUE), 2),
+    MedianDecay = round(median(decay, na.rm = TRUE), 2)
+  ),
+  caption = "Decay cutting point (Median value) per condition and adaptation behavior (based on MaxRate B2)."
+)
+
+
+
+ModelData_Personalized <- LastDecay_SyncRate_all %>% 
+  filter(choice_type != "Human") %>% 
+  group_by(ConditionType, Adaptation) %>% 
+  mutate(
+    AvgDecay = round(mean(decay, na.rm = TRUE), 2),
+    MedianDecay = round(median(decay, na.rm = TRUE), 2),
+    decayType = ifelse(decay > MedianDecay, "High-d", "Low-d")
+  )
+
+
+HumanModelData_Personalized <-bind_rows(HumanData, ModelData_Personalized)
+
+```
+
+```{r}
+
+print_table(
+  LastDecay_SyncRate_all %>% 
+  filter(choice_type != "Human") %>% 
+  group_by(ConditionType, Adaptation_Last30) %>% 
+  summarize(
+    AvgDecay = round(mean(decay, na.rm = TRUE), 2),
+    MedianDecay = round(median(decay, na.rm = TRUE), 2)
+  ),
+  caption = "Decay cutting point (Median value) per condition and adaptation behavior (based on MaxRate in the last 30 trials)."
+)
+
+```
+
+### Decays Distribution
+
+Contigency table of % of DecayType for Intervention and Direction of
+Change
+
+```{r}
+
+
+aux <-  ModelData_Personalized %>% 
+  filter(trial==1)
+  
+ct_Condition_decayType <- table(aux$ConditionType, aux$decayType)
+
+cat("# of High-d and Low-d participants per condition")
+print(ct_Condition_decayType)
+prop_table <- prop.table(ct_Condition_decayType, margin = 1) * 100
+prop_table <- round(prop_table, digits = 0)
+
+cat("\n% of High-d and Low-d participants per condition")
+print(prop_table)
+
+
+
+rm(aux, ct_Condition_decayType, prop_table)
+```
+
+```{r fig.width=6, fig.height=5, fig.align='center', fig.cap=""}
+
+
+ModelData_Personalized <-  ModelData_Personalized %>% 
+  mutate(decayType = factor(decayType, levels = c("Low-d", "High-d")))
+
+
+decay_counts <- ModelData_Personalized %>%
+  filter(trial == 1) %>%
+  group_by(Recommendation, Direction, decayType) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  mutate(
+    x_pos = 1.4,
+    y_pos = ifelse(decayType == "High-d", 2.8, 1.25),
+    label = paste0(decayType, ": ", n)
+  )
+
+
+ggplot(ModelData_Personalized %>% 
+         filter(trial==1), aes(x = choice_type, y = decay, color = decayType)) +
+  geom_jitter(width = 0.2, height = 0, size = 2) +
+  coord_cartesian(ylim = c(0, 3.1)) +
+  geom_hline(yintercept = 1.45, linetype = "dashed") +
+  geom_hline(yintercept = 0.5, linetype = "dashed", color = "lightgrey") +
+  scale_color_brewer(palette="Blues") +
+  facet_grid(Direction ~ Recommendation) +
+  
+  geom_text(data = decay_counts,
+            aes(x = x_pos, y = y_pos, label = label),
+            inherit.aes = FALSE, size = 4, show.legend = FALSE) +
+
+  theme_classic() +
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.title = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 12, face = "bold"),
+    legend.text = element_text(size = 12),
+    legend.position = "bottom"  ,
+    legend.key.width = unit(1.5, "lines")
+  ) +
+  labs(
+    x = "Choice Type",
+    y = "Decay",
+    color="Legend",
+    title = "Decay per Participant\nGrey Dash line represents Default Decay"
+  )
+
+
+#ggsave(here("Plots_Exp1", "Decay/Decay_Personalized.png"),  width = 6, height = 5, dpi = 600, create.dir = TRUE)
+
+```
+
+#### Violin Plot - Direction
+
+```{r fig.width=6, fig.height=4, fig.align='center', fig.cap="Decay distribution per Direction. Black square is median."}
+
+
+
+ggplot(ModelData_Personalized %>% 
+         filter(trial==1), 
+       aes(x = Direction, y = decay, fill = Direction)) +
+  geom_violin(trim = TRUE) + # Violin plot
+  stat_summary(fun=median, geom="point", shape=15, size=1.5,
+               fill = "black", color = "black",
+               position = position_dodge(width = 0.9), aes(group = Direction))+
+  scale_fill_brewer(palette="Paired") +
+  geom_hline(aes(yintercept = 0.50), linetype="dashed") +
+  theme_classic() +
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.title = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 12, face = "bold"),
+    legend.text = element_text(size = 12),
+    legend.position = "none"  ,
+    legend.key.width = unit(1.5, "lines")
+  ) +
+  labs(
+    title = "",
+    x = "Direction of Change",
+    y = "Decay Values",
+    fill = "Legend"
+  )
+
+
+
+#ggsave(here("Plots_Exp1", "Decay/Violins_Direction.png"),  width = 6, height = 4, dpi = 600, create.dir = TRUE)
+
+
+```
+
+```{r}
+
+print_table(
+ModelData_Personalized %>% 
+         filter(trial==1) %>% 
+  group_by(Direction) %>% 
+  summarize(Mean_d = round(mean(decay),2),
+            sd_d = round(sd(decay),2),
+            Median_d = round(median(decay),2),
+            Q1 = round(quantile(decay, 0.25), 2),
+            Q3 = round(quantile(decay, 0.75), 2),
+            Min_d = round(min(decay), 2),
+            Max_d = round(max(decay), 2)),
+caption="Decay distribution per Direction of change."
+)
+
+```
+
+
+```{r}
+
+print_table(
+  ModelData_Personalized %>% 
+    filter(trial == 1) %>% 
+    group_by(Direction) %>% 
+    summarize(
+      N = n(),
+      Lower_Bound = sum(decay == 0.1),
+      Upper_Bound = sum(decay == 3.0),
+      Pct_Lower = round(mean(decay == 0.1) * 100, 1),
+      Pct_Upper = round(mean(decay == 3.0) * 100, 1)
+    ),
+  caption = "Participants reaching the lower and upper decay search boundaries."
+)
+
+
+```
+
+#### Violin Plot - Direction, Intervention
+
+```{r fig.width=6, fig.height=4, fig.align='center', fig.cap="Decay distribution per Direction, and interventiont ype. Black square is median."}
+ 
+
+
+ggplot(ModelData_Personalized %>% 
+         filter(trial==1), 
+       aes(x = Direction, y = decay, fill = Direction)) +
+  geom_violin(trim = TRUE) + # Violin plot
+  stat_summary(fun=median, geom="point", shape=15, size=1.5,
+               fill = "black", color = "black",
+               position = position_dodge(width = 0.9), aes(group = Direction))+
+  scale_fill_brewer(palette="Greys") +
+  facet_wrap(Recommendation ~.) +
+  geom_hline(aes(yintercept = 0.50), linetype="dashed") +
+  theme_classic() +
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.title = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 12, face = "bold"),
+    legend.text = element_text(size = 12),
+    legend.position = "none"  ,
+    legend.key.width = unit(1.5, "lines")
+  ) +
+  labs(
+    title = "",
+    x = "Direction of Change",
+    y = "Decay Values",
+    fill = "Legend"
+  )
+
+
+
+#ggsave(here("Plots_Exp1", "Decay/Violins_RecDir.png"),  width = 6, height = 4, dpi = 600, create.dir = TRUE)
+
+
+```
+
+```{r}
+
+print_table(
+ModelData_Personalized %>% 
+         filter(trial==1) %>% 
+  group_by(Recommendation, Direction) %>% 
+  summarize(Mean_d = round(mean(decay),2),
+            sd_d = round(sd(decay),2),
+            Median_d = round(median(decay),2),
+            Q1 = round(quantile(decay, 0.25), 2),
+            Q3 = round(quantile(decay, 0.75), 2),
+            Min_d = round(min(decay), 2),
+            Max_d = round(max(decay), 2)),
+caption="Decay distribution per type of Intervention and Direction of change."
+)
+
+```
+
+
+```{r}
+
+print_table(
+  ModelData_Personalized %>% 
+    filter(trial == 1) %>% 
+    group_by(Recommendation, Direction) %>% 
+    summarize(
+      N = n(),
+      Lower_Bound = sum(decay == 0.1),
+      Upper_Bound = sum(decay == 3.0),
+      Pct_Lower = round(mean(decay == 0.1) * 100, 1),
+      Pct_Upper = round(mean(decay == 3.0) * 100, 1)
+    ),
+  caption = "Participants reaching the lower and upper decay search boundaries."
+)
+
+```
+
+<!-- #### Violin Plot - Direction, Intervention and Adaptation Last 30 -->
+
+<!-- ```{r fig.width=6, fig.height=4, fig.align='center', fig.cap="Decay distribution per Direction, intervention and Adaptation type. Black square is median."} -->
+
+<!-- ggplot(ModelData_Personalized %>% filter(trial==1), -->
+
+<!--        aes(x = Direction, y = decay, fill = Adaptation_Last30, -->
+
+<!--            group = interaction(Direction, Adaptation_Last30))) + -->
+
+<!--   geom_violin(trim = TRUE, position = position_dodge(width = 0.9)) + -->
+
+<!--   stat_summary(fun=median, geom="point", shape=15, size=1.5, -->
+
+<!--                fill="black", color="black", -->
+
+<!--                position=position_dodge(width=0.9)) + -->
+
+<!--   scale_fill_manual(values = c("Adaptive" = "grey60", "Non-Adaptive" = "#E69F00")) +  -->
+
+<!--   facet_wrap(Recommendation ~ .) + -->
+
+<!--   geom_hline(aes(yintercept=0.5), linetype="dashed") + -->
+
+<!--   theme_classic() + -->
+
+<!--   theme( -->
+
+<!--     panel.border = element_rect(colour = "black", fill = NA, linewidth = 1), -->
+
+<!--     plot.title = element_text(hjust = 0.5), -->
+
+<!--     strip.text = element_text(size = 12, face = "bold"), -->
+
+<!--     axis.title = element_text(size = 12, face = "bold"), -->
+
+<!--     axis.text = element_text(size = 12), -->
+
+<!--     legend.title = element_text(size = 12, face = "bold"), -->
+
+<!--     legend.text = element_text(size = 12), -->
+
+<!--     legend.position = "bottom"  , -->
+
+<!--     legend.key.width = unit(1.5, "lines") -->
+
+<!--   ) + -->
+
+<!--   labs(x="Direction of Change", y="Decay Values", fill="Adaptation_Last30") -->
+
+<!-- #ggsave(here("Plots_Exp1", "Decay/Last30/Violins_RecDirAdapt.png"),  width = 6, height = 4, dpi = 600, create.dir = TRUE) -->
+
+<!-- ``` -->
+
+<!-- ```{r} -->
+
+<!-- print_table( -->
+
+<!-- ModelData_Personalized %>%  -->
+
+<!--          filter(trial==1) %>%  -->
+
+<!--   group_by(Adaptation_Last30, Recommendation, Direction) %>%  -->
+
+<!--   summarize(Mean_d = round(mean(decay),2), -->
+
+<!--             sd_d = round(sd(decay),2), -->
+
+<!--             Median_d = round(median(decay),2)), -->
+
+<!-- caption="Decay distribution per type of Adaption (Last30), Intervention, and Direction of change." -->
+
+<!-- ) -->
+
+<!-- ``` -->
+
+#### Violin Plot - Direction, Intervention and Adaptation
+
+Figure 6 - Decay distributions for the IBL model categorized by Adaptive
+and Non-Adaptive participants, split by condition. The dashed line
+represents the default decay ($d=0.5$), and the black square represents
+the median value.
+
+```{r fig.width=6, fig.height=4, fig.align='center', fig.cap="Decay distribution per Direction, intervention and Adaptation type. Black square is median."}
+
+
+ggplot(ModelData_Personalized %>% filter(trial==1),
+       aes(x = Direction, y = decay, fill = Adaptation,
+           group = interaction(Direction, Adaptation))) +
+  geom_violin(trim = TRUE, position = position_dodge(width = 0.9)) +
+  stat_summary(fun=median, geom="point", shape=15, size=1.5,
+               fill="black", color="black",
+               position=position_dodge(width=0.9)) +
+  scale_fill_manual(values = c("Adaptive" = "grey60", "Non-Adaptive" = "#E69F00")) + 
+  facet_wrap(Recommendation ~ .) +
+  geom_hline(aes(yintercept=0.5), linetype="dashed") +
+  theme_classic() +
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.title = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 12, face = "bold"),
+    legend.text = element_text(size = 12),
+    legend.position = "bottom"  ,
+    legend.key.width = unit(1.5, "lines")
+  ) +
+  labs(x="Direction of Change", y="Decay Values", fill="Legend")
+
+
+ggsave(here("Plots_Exp1", "Decay/Violins_RecDirAdapt.png"),  width = 6, height = 4, dpi = 600, create.dir = TRUE)
+
+
+```
+
+Table C8 - Decay distribution, mean, standard deviation, median, interquartile range [Q1–Q3], minimum and
+maximum decays observed, by Adaptability, Intervention, and Direction of Change
+
+```{r}
+
+print_table(
+ModelData_Personalized %>% 
+         filter(trial==1) %>% 
+  group_by(Adaptation, Recommendation, Direction) %>% 
+  summarize(Mean_d = round(mean(decay),2),
+            sd_d = round(sd(decay),2),
+            Median_d = round(median(decay),2),
+            Q1 = round(quantile(decay, 0.25), 2),
+            Q3 = round(quantile(decay, 0.75), 2),
+            Min_d = round(min(decay), 2),
+            Max_d = round(max(decay), 2)),
+caption="Decay distribution per type of Adaption (based on MaxRate B2), Intervention, and Direction of change."
+)
+
+```
+Table C9 - Number of participants reaching the lower and upper decay search boundaries, by Adaptability,
+Intervention, and Direction of Change
+
+```{r}
+
+print_table(
+  ModelData_Personalized %>% 
+    filter(trial == 1) %>% 
+    group_by(Adaptation, Recommendation, Direction) %>% 
+    summarize(
+      N = n(),
+      Lower_Bound = sum(decay == 0.1),
+      Upper_Bound = sum(decay == 3.0),
+      Pct_Lower = round(mean(decay == 0.1) * 100, 1),
+      Pct_Upper = round(mean(decay == 3.0) * 100, 1)
+    ),
+  caption = "Participants reaching the lower and upper decay search boundaries."
+)
+
+```
+
+```{r}
+
+
+print_table(
+  ModelData_Personalized %>% 
+    filter(trial == 1) %>% 
+    group_by(Adaptation, Recommendation, Direction) %>% 
+    summarize(
+      N = n(),
+      Mean_d = round(mean(decay, na.rm = TRUE), 2),
+      sd_d = round(sd(decay, na.rm = TRUE), 2),
+      Variance_d = round(var(decay, na.rm = TRUE), 2),
+      Median_d = round(median(decay, na.rm = TRUE), 2),
+      .groups = "drop"
+    ),
+  caption = "Decay distribution per type of Adaptation, Intervention, and Direction of change."
+)
+
+
+```
+
+Calculates the overall variance by Direction of change
+
+```{r}
+
+
+print_table(
+  ModelData_Personalized %>% 
+    filter(trial == 1) %>% 
+    group_by(Direction) %>% 
+    summarize(
+      N = n(),
+      Mean_d = round(mean(decay, na.rm = TRUE), 2),
+      sd_d = round(sd(decay, na.rm = TRUE), 2),
+      Variance_d = round(var(decay, na.rm = TRUE), 2),
+      Median_d = round(median(decay, na.rm = TRUE), 2),
+      .groups = "drop"
+    ),
+  caption = "Overall decay distribution by Direction of change."
+)
+
+
+```
+
+<!-- <!-- ### Personalized_Model-Human MaxRate -->
+
+--\>
+
+<!-- ```{r fig.width=6, fig.height=4, fig.align='center', fig.cap=""} -->
+
+<!-- HumanModelData_Personalized %>%  -->
+
+<!--   ggplot(aes(x=trial, y=max_rate, color=choice_type)) + -->
+
+<!--   stat_summary(fun="mean", geom="line", linewidth = 1.25) + -->
+
+<!--   coord_cartesian(ylim = c(0, 1)) + -->
+
+<!--   facet_grid(Direction ~Recommendation) + -->
+
+<!--   geom_hline(yintercept = 0.5, linetype = "dashed") + -->
+
+<!--   geom_vline(aes(xintercept = 50), linetype="dashed") + -->
+
+<!--   theme_classic() + -->
+
+<!--   theme( -->
+
+<!--     panel.border = element_rect(colour = "black", fill = NA, linewidth = 1), -->
+
+<!--     plot.title = element_text(hjust = 0.5), -->
+
+<!--     strip.text = element_text(size = 12, face = "bold"), -->
+
+<!--     axis.title = element_text(size = 12, face = "bold"), -->
+
+<!--     axis.text = element_text(size = 12), -->
+
+<!--     legend.title = element_text(size = 12, face = "bold"), -->
+
+<!--     legend.text = element_text(size = 12), -->
+
+<!--     legend.position = "bottom"  , -->
+
+<!--     legend.key.width = unit(1.5, "lines") -->
+
+<!--   ) + -->
+
+<!--   labs(x = "Trials", y = "Proportion of MaxRate", color="Legend" -->
+
+<!--        ) + -->
+
+<!--   annotate( -->
+
+<!--     "text", x = 25, y = 0.05, label = "B1", hjust = 0.5, vjust = 0, -->
+
+<!--     color = "black", size = 4 -->
+
+<!--   ) + -->
+
+<!--   annotate( -->
+
+<!--     "text", x = 75, y = 0.05, label = "B2", hjust = 0.5, vjust = 0, -->
+
+<!--     color = "black", size = 4 -->
+
+<!--   )+ -->
+
+<!--   guides( -->
+
+<!--     linetype = "none" -->
+
+<!--   ) + scale_color_manual( -->
+
+<!--     values = c("Human" = "black", "IBL d Personalized" = "red") -->
+
+<!--   ) -->
+
+<!-- #ggsave(here("Plots_Exp1", "Model_Personalized/MaxRate_HumanModel_P.png"), width = 6, height = 4, dpi = 600, create.dir = TRUE) -->
+
+<!-- ``` -->
+
+<!-- #### Plot with Decay split -->
+
+<!-- ```{r fig.width=6, fig.height=6, fig.align='center', fig.cap=""} -->
+
+<!-- M_H_withDecay <- HumanModelData_Personalized %>% -->
+
+<!--   group_by(participantID) %>% -->
+
+<!--   mutate(decayType = first(na.omit(decayType))) %>% -->
+
+<!--   ungroup() %>%  -->
+
+<!--   mutate(decayType = factor(decayType, levels = c("High-d", "Low-d"))) -->
+
+<!-- M_H_withDecay %>%  -->
+
+<!--   ggplot(aes(x=trial, y=max_rate, color=choice_type)) + -->
+
+<!--   stat_summary(fun="mean", geom="line", linewidth = 1.25) + -->
+
+<!--   coord_cartesian(ylim = c(0, 1)) + -->
+
+<!--   facet_nested(Direction+decayType ~Recommendation) + -->
+
+<!--   geom_hline(yintercept = 0.5, linetype = "dashed") + -->
+
+<!--   geom_vline(aes(xintercept = 50), linetype="dashed") + -->
+
+<!--   theme_classic() + -->
+
+<!--   theme( -->
+
+<!--     panel.border = element_rect(colour = "black", fill = NA, linewidth = 1), -->
+
+<!--     plot.title = element_text(hjust = 0.5), -->
+
+<!--     strip.text = element_text(size = 12, face = "bold"), -->
+
+<!--     axis.title = element_text(size = 12, face = "bold"), -->
+
+<!--     axis.text = element_text(size = 12), -->
+
+<!--     legend.title = element_text(size = 12, face = "bold"), -->
+
+<!--     legend.text = element_text(size = 12), -->
+
+<!--     legend.position = "bottom"  , -->
+
+<!--     legend.key.width = unit(1.5, "lines") -->
+
+<!--   ) + -->
+
+<!--   labs(x = "Trials", y = "Proportion of MaxRate", color="Legend", title = "Model with Personalized Decay") + -->
+
+<!--   annotate( -->
+
+<!--     "text", x = 25, y = 0.05, label = "B1", hjust = 0.5, vjust = 0, -->
+
+<!--     color = "black", size = 4 -->
+
+<!--   ) + -->
+
+<!--   annotate( -->
+
+<!--     "text", x = 75, y = 0.05, label = "B2", hjust = 0.5, vjust = 0, -->
+
+<!--     color = "black", size = 4 -->
+
+<!--   )+ -->
+
+<!--   guides( -->
+
+<!--     linetype = "none" -->
+
+<!--   ) + scale_color_manual( -->
+
+<!--     values = c("Human" = "black", "IBL d Personalized" = "red") -->
+
+<!--   ) -->
+
+<!-- #ggsave(here("Plots_Exp1", "Model_Personalized/MaxRate_HumanModel_P_Decay.png"),  width = 6, height = 6, dpi = 600, create.dir = TRUE) -->
+
+<!-- ``` -->
+
+<!-- ```{r} -->
+
+<!-- M_H_withDecay <- M_H_withDecay %>%  -->
+
+<!--   mutate( -->
+
+<!--     choice_type = ifelse(choice_type != "Human", "Model Tracing", choice_type), -->
+
+<!--     choice_type = as.character(choice_type), -->
+
+<!--     decayType_label = case_when( -->
+
+<!--       choice_type == "Human" ~ paste(choice_type, decayType), -->
+
+<!--       TRUE ~ as.character(decayType) -->
+
+<!--     ), -->
+
+<!--     model = "IBL-Personalized" -->
+
+<!--   ) -->
+
+<!-- M_H_withDecay <- M_H_withDecay %>% -->
+
+<!--   mutate( -->
+
+<!--     decayType_label = factor( -->
+
+<!--       decayType_label, -->
+
+<!--       levels = c( -->
+
+<!--         "Human High-d", -->
+
+<!--         "Human Low-d", -->
+
+<!--         "Human Default-d", -->
+
+<!--         "High-d", -->
+
+<!--         "Low-d", -->
+
+<!--         "Default-d" -->
+
+<!--       ) -->
+
+<!--     ) -->
+
+<!--   ) -->
+
+<!-- decay_labels <- M_H_withDecay %>% -->
+
+<!--   filter(trial == 1) %>%  -->
+
+<!--   group_by(Recommendation, choice_type, Direction, decayType_label, decayType, model) %>% -->
+
+<!--   summarise(mean_decay = round(mean(decay),2), .groups = "drop") %>% -->
+
+<!--   mutate( -->
+
+<!--     x_pos = case_when( -->
+
+<!--       decayType == "High-d" ~ 40, -->
+
+<!--       decayType == "Low-d"  ~ 40, -->
+
+<!--       TRUE ~ 30    -->
+
+<!--     ), -->
+
+<!--     y_pos = case_when( -->
+
+<!--       decayType == "High-d" ~ 1.29, -->
+
+<!--       decayType == "Low-d"  ~ 1.10, -->
+
+<!--       TRUE ~ 1.00    -->
+
+<!--     ) -->
+
+<!--   ) -->
+
+<!-- ``` -->
+
+<!-- ```{r fig.width=6, fig.height=6, fig.align='center', fig.cap=""} -->
+
+<!-- M_H_withDecay %>%  -->
+
+<!--   ggplot(aes(x=trial, y=max_rate, color=decayType_label)) + -->
+
+<!--   stat_summary(fun="mean", geom="line", linewidth = 1.25) + -->
+
+<!--   scale_y_continuous(breaks = seq(0, 1, 0.25), limits = c(0, 1.35)) +  -->
+
+<!--   facet_nested(model+Direction+choice_type ~Recommendation) + -->
+
+<!--   geom_hline(yintercept = 0.5, linetype = "dashed") + -->
+
+<!--   geom_vline(aes(xintercept = 50), linetype="dashed") + -->
+
+<!--   theme_classic() + -->
+
+<!--   theme( -->
+
+<!--     panel.border = element_rect(colour = "black", fill = NA, linewidth = 1), -->
+
+<!--     plot.title = element_text(hjust = 0.5), -->
+
+<!--     strip.text = element_text(size = 12, face = "bold"), -->
+
+<!--     axis.title = element_text(size = 12, face = "bold"), -->
+
+<!--     axis.text = element_text(size = 12), -->
+
+<!--     legend.title = element_text(size = 12, face = "bold"), -->
+
+<!--     legend.text = element_text(size = 12), -->
+
+<!--     legend.position = "bottom"  , -->
+
+<!--     legend.key.width = unit(1.5, "lines") -->
+
+<!--   ) + -->
+
+<!--   labs(x = "Trials", y = "Proportion of MaxRate", color="Legend"  -->
+
+<!--        ) + -->
+
+<!--   annotate( -->
+
+<!--     "text", x = 25, y = 0.05, label = "B1", hjust = 0.5, vjust = 0, -->
+
+<!--     color = "black", size = 3.5 -->
+
+<!--   ) + -->
+
+<!--   annotate( -->
+
+<!--     "text", x = 75, y = 0.05, label = "B2", hjust = 0.5, vjust = 0, -->
+
+<!--     color = "black", size = 3.5 -->
+
+<!--   )+ -->
+
+<!--   guides(color = guide_legend( -->
+
+<!--   nrow = 1, -->
+
+<!--   byrow = TRUE, -->
+
+<!--   override.aes = list(linewidth = 1.25) -->
+
+<!-- )) +  -->
+
+<!--   scale_color_manual( -->
+
+<!--     values = c( -->
+
+<!--       "Human" = "black", -->
+
+<!--       "Human Low-d" = "darkblue", -->
+
+<!--       "Human High-d" = "red", -->
+
+<!--       "Human Default-d" = "darkgreen", -->
+
+<!--       "Low-d" = "lightblue", -->
+
+<!--       "High-d" = "tomato", -->
+
+<!--       "Default-d" = "lightgreen" -->
+
+<!--     ) -->
+
+<!--   )+ -->
+
+<!--   geom_text( -->
+
+<!--   data = decay_labels %>% filter(choice_type !="Human"), -->
+
+<!--   aes( -->
+
+<!--     x = x_pos, -->
+
+<!--     y = y_pos, -->
+
+<!--     label = paste0(decayType, ": ", mean_decay) -->
+
+<!--   ), -->
+
+<!--   color = "black", -->
+
+<!--   inherit.aes = FALSE, -->
+
+<!--   size = 3.5, -->
+
+<!--   hjust = 1 -->
+
+<!-- ) -->
+
+<!-- #ggsave(here("Plots_Exp1", "Model_Personalized/MaxRate_HumanModel_P_Decay_2.png"),  width = 6, height = 6, dpi = 600, create.dir = TRUE) -->
+
+<!-- ``` -->
+
+```{r}
+
+# rm(decay_counts, M_H_withDecay, HumanModelData_Personalized, decay_labels)
+
+
+```
+
+<!-- # MaxRate ALL (Human and Models) -->
+
+<!-- ```{r} -->
+
+<!-- ModelData_Personalized_Distinct <- ModelData_Personalized %>%  -->
+
+<!--   ungroup() %>%  -->
+
+<!--   filter(trial==1) %>%  -->
+
+<!--   select(participantID, decayType) -->
+
+<!-- HumanModelsData <- HumanData %>% -->
+
+<!--   select(-decayType) %>% -->
+
+<!--   left_join(ModelData_Personalized_Distinct %>% select(participantID, decayType), -->
+
+<!--             by = "participantID") %>% -->
+
+<!--   mutate(Source = "Human") -->
+
+<!-- HumanModelsData <- bind_rows( -->
+
+<!--   HumanModelsData, -->
+
+<!--   HumanData %>% mutate(Source = "Human", decayType = "Default-d"), -->
+
+<!--   ModelData_Personalized %>% mutate(Source = "Model with Personalized Decay"), -->
+
+<!--   ModelData_Default %>% mutate(Source = "Model with Default Decay", decayType = "Default-d"), -->
+
+<!-- ) -->
+
+<!-- ``` -->
+
+<!-- ```{r fig.width=6, fig.height=5, fig.align='center', fig.cap=""} -->
+
+<!-- HumanModelsData %>% -->
+
+<!--   ggplot(aes(x=trial, y=max_rate, color=Source)) + -->
+
+<!--   stat_summary(fun="mean", geom="line", linewidth = 1.25) + -->
+
+<!--   coord_cartesian(ylim = c(0, 1)) + -->
+
+<!--   facet_grid(Direction ~ Recommendation) + -->
+
+<!--   geom_hline(yintercept = 0.5, linetype = "dashed") + -->
+
+<!--   geom_vline(aes(xintercept = 50), linetype="dashed") + -->
+
+<!--   theme_classic() + -->
+
+<!--   theme( -->
+
+<!--     panel.border = element_rect(colour = "black", fill = NA, linewidth = 1), -->
+
+<!--     plot.title = element_text(hjust = 0.5), -->
+
+<!--     strip.text = element_text(size = 12, face = "bold"), -->
+
+<!--     axis.title = element_text(size = 12, face = "bold"), -->
+
+<!--     axis.text = element_text(size = 12), -->
+
+<!--     legend.title = element_text(size = 12, face = "bold"), -->
+
+<!--     legend.text = element_text(size = 12), -->
+
+<!--     legend.position = "bottom"  , -->
+
+<!--     legend.key.width = unit(1.5, "lines") -->
+
+<!--   ) + -->
+
+<!--   labs(x = "Trials", y = "Proportion of MaxRate", color="Legend" -->
+
+<!--        ) + -->
+
+<!--   annotate( -->
+
+<!--     "text", x = 25, y = 0.05, label = "B1", hjust = 0.5, vjust = 0, -->
+
+<!--     color = "black", size = 4 -->
+
+<!--   ) + -->
+
+<!--   annotate( -->
+
+<!--     "text", x = 75, y = 0.05, label = "B2", hjust = 0.5, vjust = 0, -->
+
+<!--     color = "black", size = 4 -->
+
+<!--     ) + -->
+
+<!--   guides(color = guide_legend(nrow = 1)) + -->
+
+<!--   guides( -->
+
+<!--     linetype = "none" -->
+
+<!--   ) + scale_color_manual( -->
+
+<!--     values = c("Human" = "black", -->
+
+<!--                "Model with Personalized Decay" = "red", -->
+
+<!--                "Model with Default Decay" = "blue") -->
+
+<!--   ) -->
+
+<!-- #ggsave(here("Plots_Exp1", "Human_Models/MaxRate_HumanModelsALL.png"), width = 6, height = 5, dpi = 600, create.dir = TRUE) -->
+
+<!-- ``` -->
+
+<!-- ```{r} -->
+
+<!-- M_H_Default_withDecay <- HumanModelsData %>% -->
+
+<!--   group_by(participantID) %>% -->
+
+<!--   ungroup() %>%  -->
+
+<!--   mutate()%>%  -->
+
+<!--   mutate(decayType = factor(decayType, levels = c("High-d", "Low-d", "Default-d"))) -->
+
+<!-- ``` -->
+
+<!-- ```{r fig.width=6, fig.height=8, fig.align='center', fig.cap=""} -->
+
+<!-- M_H_Default_withDecay %>% -->
+
+<!--   ggplot(aes(x=trial, y=max_rate, color=Source)) + -->
+
+<!--   stat_summary(fun="mean", geom="line", linewidth = 1.25) + -->
+
+<!--   coord_cartesian(ylim = c(0, 1)) + -->
+
+<!--   facet_nested(Direction+decayType ~ Recommendation) + -->
+
+<!--   geom_hline(yintercept = 0.5, linetype = "dashed") + -->
+
+<!--   geom_vline(aes(xintercept = 50), linetype="dashed") + -->
+
+<!--   theme_classic() + -->
+
+<!--   theme( -->
+
+<!--     panel.border = element_rect(colour = "black", fill = NA, linewidth = 1), -->
+
+<!--     plot.title = element_text(hjust = 0.5), -->
+
+<!--     strip.text = element_text(size = 12, face = "bold"), -->
+
+<!--     axis.title = element_text(size = 12, face = "bold"), -->
+
+<!--     axis.text = element_text(size = 12), -->
+
+<!--     legend.title = element_text(size = 12, face = "bold"), -->
+
+<!--     legend.text = element_text(size = 12), -->
+
+<!--     legend.position = "bottom"  , -->
+
+<!--     legend.key.width = unit(1.5, "lines") -->
+
+<!--   ) + -->
+
+<!--   labs(x = "Trials", y = "Proportion of MaxRate", color="Legend", title = "All methods") + -->
+
+<!--   annotate( -->
+
+<!--     "text", x = 25, y = 0.05, label = "B1", hjust = 0.5, vjust = 0, -->
+
+<!--     color = "black", size = 4 -->
+
+<!--   ) + -->
+
+<!--   annotate( -->
+
+<!--     "text", x = 75, y = 0.05, label = "B2", hjust = 0.5, vjust = 0, -->
+
+<!--     color = "black", size = 4 -->
+
+<!--     ) + -->
+
+<!--   guides(color = guide_legend(nrow = 3)) + -->
+
+<!--   guides( -->
+
+<!--     linetype = "none" -->
+
+<!--   ) + scale_color_manual( -->
+
+<!--     values = c("Human" = "black", -->
+
+<!--                "Model with Personalized Decay" = "red", -->
+
+<!--                "Model with Default Decay" = "blue") -->
+
+<!--   ) -->
+
+<!-- #ggsave(here("Plots_Exp1", "Human_Models/MaxRate_HumanModelsALL_Decay.png"),  width = 6, height = 8, dpi = 600, create.dir = TRUE) -->
+
+<!-- ``` -->
+
+<!-- ```{r} -->
+
+<!-- rm(M_H_Default_withDecay, HumanModelsData, ModelData_Default, ModelData_Personalized) -->
+
+<!-- ``` -->
+
+#### Correlation Analysis
+
+Analyse **decayType** relationship of participants **MaxRate** (trials
+52-100) for each direction of change in **IBL-Personalized** models.
+
+
+Figure C1 - Correlation analysis with comparison of results among MaxRate in block 2 and the personalized
+decays by Intervention and Direction of Change, without Adaptability
+
+```{r fig.cap=" ", fig.align='center', fig.width=6, fig.height=6}
+
+#### NEW ANALYSIS
+
+data <- LastDecay_SyncRate_all %>%
+    filter(choice_type == "Human", trial>51) %>% 
+  group_by(Recommendation, Direction, participantID) %>%
+  summarize(
+    MaxRate = round(mean(max_rate),2),
+    Decay = unique(decay),
+  )
+
+data <- data %>%
+  mutate(Recommendation = as.factor(Recommendation))
+
+res <- plot_correlation(
+  data = data,
+  x_var = "MaxRate",
+  y_var = "Decay",
+  y_label = "Decay Values\n(IBL d Personalized)",
+  x_label = "Human MaxRate (Block 2, trials 52-100)",
+  split = TRUE,
+  group_vars = c("Direction"),
+  facet_var = c("Recommendation"),
+  tile_label = "",
+  save_path = here("Plots_Exp1", "DecayType/Correlation_52_100trials_I.png")
+)
+
+
+ggsave(here("Plots_Exp1", "Decay/Correlation_52_100trials_I.png"), width = 6, height = 6, dpi = 600, create.dir = TRUE)
+
+
+
+
+#print_table(plot_correlation(
+#  data = timeStep,
+#  x_var = "MaxRate",
+#  y_var = "Decay",
+#  x_label = "MaxRate (Block 2, trials 52-100)",
+#  y_label = "Decay Values",
+#  split = FALSE,
+#  group_vars = c("AdaptationP2"),
+#  facet_var = c("DirectionP2"),
+#  tile_label = "Scatter Plot with Correlation - IBL-Personalized",
+#  save_path = here("Plots_Exp2", "DecayType/Correlation_52_100trialas_II.png")
+#), caption="Correlation Analysis IBL-Personalized MaxRate and Decay values.")
+
+
+```
+
+Figure C1 - Correlation analysis with comparison of results among MaxRate in block 2 and the personalized
+decays by Intervention and Direction of Change, and split with Adaptability
+
+```{r fig.cap=" ", fig.align='center', fig.width=8, fig.height=5}
+
+#### NEW ANALYSIS
+
+data <- LastDecay_SyncRate_all %>%
+    filter(choice_type == "Human", trial>51) %>% 
+  group_by(Recommendation, Direction, Adaptation, participantID) %>%
+  summarize(
+    MaxRate = round(mean(max_rate),2),
+    Decay = unique(decay),
+  )
+
+data <- data %>%
+  mutate(Recommendation = as.factor(Recommendation))
+
+
+res <- plot_correlation(
+  data = data,
+  x_var = "MaxRate",
+  y_var = "Decay",
+  y_label = "Decay Values\n(IBL d Personalized)",
+  x_label = "Human MaxRate (Block 2, trials 52-100)",
+  split = TRUE,
+  group_vars = c("Direction"),
+  facet_var = c("Recommendation"),
+  tile_label = "",
+  save_path = here("Plots_Exp1", "DecayType/Correlation_52_100trials_II.png")
+)
+
+
+ggsave(here("Plots_Exp1", "Decay/Correlation_52_100trials_II.png"), width = 8, height = 6, dpi = 600, create.dir = TRUE)
+
+```
+
+# Synchronization Rate (SyncRate) Models
+
+**SyncRate** at the aggregate level for each trial except trial 1, since
+the data in this trial is randomly chosen by the model.
+
+```{r}
+
+
+# DefaultDecay_SyncRate_all <- DefaultDecay_SyncRate_all %>% 
+#   mutate(decayType = "Default-d")
+# 
+# 
+# DefaultDecay_SyncRate_all <- DefaultDecay_SyncRate_all %>% 
+#   left_join(
+#     all_UserData_S1 %>% select(participantID, Adaptation, Adaptation_Last30) %>% distinct(),
+#     by = "participantID"
+#   )
+
+
+ModelData_Personalized_Distinct <- ModelData_Personalized %>%
+  ungroup() %>%
+  filter(trial==1) %>%
+  select(participantID, decayType)
+
+
+LastDecay_SyncRate_all <- LastDecay_SyncRate_all %>%
+  left_join(
+    ModelData_Personalized_Distinct %>% 
+      select(participantID, decayType),
+    by = "participantID"
+  )
+
+
+
+# SyncRate_all <- bind_rows(DefaultDecay_SyncRate_all, LastDecay_SyncRate_all)
+
+SyncRate_all <-  LastDecay_SyncRate_all
+
+
+SyncRate_all <- SyncRate_all %>% 
+  filter(choice_type != "Human", trial !=1)
+
+
+
+
+
+
+
+SyncRate_all <-  SyncRate_all %>% 
+  mutate(Recommendation = factor(Recommendation, levels = c("No Intervention", "Intervention")),
+         decayType = factor(decayType, levels = c("High-d", "Low-d", "Default-d"))
+  )
+
+
+
+
+rm(ModelData_Personalized_Distinct)
+
+
+
+```
+
+## Plot SyncRate Decay Split
+
+```{r fig.width=7, fig.height=6, fig.align='center', fig.cap="Proportion of Synchronization Rate split per type of model, direction of change, and type of intervention"}
+
+# SyncRate_all %>% 
+#   ggplot(aes(x=trial, y=modelWasSyncUser, color=Direction)) +
+#   stat_summary(fun = "mean", geom = "line", linewidth = 1.25) +
+#   labs(x = "Trials", y = "Proportion of SyncRate", color="Legend") +
+#   
+#   scale_color_brewer(palette="Dark2") +
+#   
+#   
+#   geom_hline(yintercept = 0.5, linetype = "dashed") +
+#   geom_vline(aes(xintercept = 50), linetype="dashed") +
+#   
+#   facet_nested(choice_type + decayType ~ factor(Recommendation)) +
+#   
+#   theme_classic() +
+#   theme(
+#     panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+#     plot.title = element_text(hjust = 0.5),
+#     strip.text = element_text(size = 12, face = "bold"),
+#     axis.title = element_text(size = 12, face = "bold"),
+#     axis.text = element_text(size = 12),
+#     legend.title = element_text(size = 12, face = "bold"),
+#     legend.text = element_text(size = 12),
+#     legend.position = "bottom"  ,
+#     legend.key.width = unit(1.5, "lines")
+#   ) +
+#   annotate(
+#     "text", x = 25, y = 0.25, label = "B1", hjust = 0.5, vjust = 0,
+#     color = "black", size = 4
+#   ) +
+#   annotate(
+#     "text", x = 75, y = 0.25, label = "B2", hjust = 0.5, vjust = 0,
+#     color = "black", size = 4
+#   )+
+#   guides(linetype = none)
+# 
+# #ggsave(here("Plots_Exp1", "SyncRate_all/PlotSyncRate_All_1.png"), width = 7, height = 6, dpi = 600, create.dir = TRUE)
+
+```
+
+## Plot SyncRate Adaptation Split
+
+
+```{r fig.width=7, fig.height=5, fig.align='center', fig.cap="Proportion of Synchronization Rate split per type of model, direction of change, and type of intervention and adaptation"}
+
+SyncRate_all %>% 
+  filter(choice_type == "IBL d Personalized") %>% 
+  ggplot(aes(x=trial, y=modelWasSyncUser, color=Adaptation)) +
+  stat_summary(fun = "mean", geom = "line", linewidth = 1.25) +
+  labs(x = "Trials", y = "Proportion of SyncRate", color="Legend") +
+  
+  #scale_color_brewer(palette="Dark2") +
+  scale_color_manual(values = c("Adaptive" = "grey60", "Non-Adaptive" = "#E69F00")) + 
+  
+  geom_hline(yintercept = 0.5, linetype = "dashed") +
+  geom_vline(aes(xintercept = 50), linetype="dashed") +
+
+  
+  facet_nested(Direction ~ factor(Recommendation)) +
+  
+  theme_classic() +
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.title = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 12, face = "bold"),
+    legend.text = element_text(size = 12),
+    legend.position = "bottom"  ,
+    legend.key.width = unit(1.5, "lines")
+  ) +
+  annotate(
+    "text", x = 25, y = 0.20, label = "B1", hjust = 0.5, vjust = 0,
+    color = "black", size = 4
+  ) +
+  annotate(
+    "text", x = 75, y = 0.20, label = "B2", hjust = 0.5, vjust = 0,
+    color = "black", size = 4
+  )+
+  guides(linetype = none)
+
+ggsave(here("Plots_Exp1", "SyncRate_all/PlotSyncRate_All.png"), width = 7, height = 5, dpi = 600, create.dir = TRUE)
+
+```
+
+## Plot SyncRate different models
+
+```{r}
+
+
+# SyncRate_Models <- bind_rows(SyncRate_all, 
+#                              DefaultDecay_SyncRate_all %>% filter(trial!=1),
+#                              HighDecay_SyncRate_all %>% filter(trial!=1),
+#                              WSLS_model %>% filter(trial!=1), 
+#                               Kalman_Model %>% filter(trial!=1))
+# 
+# 
+# SyncRate_Models$choice_type <- factor(
+#   SyncRate_Models$choice_type,
+#   levels = c(
+#     "IBL d=0.5",
+#     "IBL d=2.0",
+#     "IBL d Personalized",
+#     "WSLS",
+#     "Kalman Filter"
+#   )
+# )
+
+SyncRate_Models <- bind_rows(SyncRate_all, 
+                             DefaultDecay_SyncRate_all %>% filter(trial!=1),
+                             HighestDecay_SyncRate_all %>% filter(trial!=1),
+                             WSLS_model %>% filter(trial!=1), 
+                             Kalman_Model %>% filter(trial!=1))
+
+
+SyncRate_Models$choice_type <- factor(
+  SyncRate_Models$choice_type,
+  levels = c(
+    "IBL d=0.5",
+    "IBL d=3.0",
+    "IBL d Personalized",
+    "WSLS",
+    "Kalman Filter"
+  )
+)
+
+SyncRate_Models <- SyncRate_Models %>% 
+  mutate(Recommendation = factor(Recommendation, levels = c("No Intervention", "Intervention")))
+
+```
+
+```{r fig.width=7, fig.height=5, fig.align='center', fig.cap="Proportion of Synchronization Rate split per type of model, direction of change, and type of intervention and adaptation"}
+
+SyncRate_Models %>% 
+  ggplot(aes(x=trial, y=modelWasSyncUser, color=choice_type)) +
+  stat_summary(fun = "mean", geom = "line", linewidth = 1, alpha=1) +
+  labs(x = "Trials", y = "Proportion of SyncRate", color="Legend") +
+  
+  #scale_color_brewer(palette="Dark2") +
+  #scale_color_manual(values = c("Adaptive" = "grey60", "Non-Adaptive" = "#E69F00")) + 
+  #scale_color_manual(values = c("IBL d=2.0" = "red", "IBL d=0.5" = "blue", "IBL d Personalized" = "green")) + 
+  guides(
+    linetype = "none",
+  color = guide_legend(nrow = 2, byrow = TRUE, keywidth = unit(0.8, "cm"))) +
+  scale_color_manual(
+    #values = c("IBL d=0.5" = "#0072B2", "IBL d=2.0" = "#D55E00", "IBL d Personalized" = "#009E73", "WSLS" = "#CC79A7", "Kalman Filter" = "#6A3D9A")
+    values = c("IBL d=0.5" = "#0072B2", "IBL d=3.0" = "#D55E00", "IBL d Personalized" = "#009E73", "WSLS" = "#CC79A7", "Kalman Filter" = "#6A3D9A")
+  ) +
+
+  
+  geom_hline(yintercept = 0.5, linetype = "dashed") +
+  geom_vline(aes(xintercept = 50), linetype="dashed") +
+
+  
+  facet_nested(Direction ~ factor(Recommendation)) +
+  
+  theme_classic() +
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.title = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 12, face = "bold"),
+    legend.text = element_text(size = 12),
+    legend.position = "bottom"  ,
+    #legend.key.width = unit(1.5, "lines"),
+    
+        legend.key.width = unit(0.7, "cm"),
+  legend.key.height = unit(0.3, "cm"),
+
+  legend.spacing.x = unit(0.1, "cm"),
+  legend.spacing.y = unit(0, "cm"),
+
+  #legend.box.spacing = unit(0.1, "cm"),
+  legend.margin = margin(t = 0, b = 0)
+  
+  ) +
+  annotate(
+    "text", x = 25, y = 0.20, label = "B1", hjust = 0.5, vjust = 0,
+    color = "black", size = 4
+  ) +
+  annotate(
+    "text", x = 75, y = 0.20, label = "B2", hjust = 0.5, vjust = 0,
+    color = "black", size = 4
+  )+
+  guides(linetype = none)
+
+#ggsave(here("Plots_Exp1", "SyncRate_Models/PlotSyncRate_Models_d2.png"), width = 7.5, height = 5, dpi = 600, create.dir = TRUE)
+ggsave(here("Plots_Exp1", "SyncRate_Models/PlotSyncRate_Models_d3.png"), width = 7.5, height = 5, dpi = 600, create.dir = TRUE)
+
+```
+
+
+
+```{r, eval=TRUE}
+
+#### NEW ANALYSIS
+
+SyncRate_Models$Block <- ifelse(SyncRate_Models$trial < 50, "B1", "B2")
+
+SyncRate_Models$Recommendation <- factor(SyncRate_Models$Recommendation,
+                                levels = c("No Intervention", "Intervention"))
+
+sync_mod <-SyncRate_Models %>%
+    filter(trial!=1, trial!=50, trial!=51) %>% 
+  group_by(choice_type, Recommendation, Direction, Block) %>%
+  summarise(mean_sync = round(mean(modelWasSyncUser),2),
+            sd_sync = round(sd(modelWasSyncUser),2))
+print_table(sync_mod)
+
+```
+
+
+### Logit mixed-effects model - Personalized Model Data
+
+#### Preparing for a logit mixed-effects model
+
+```{r}
+
+
+## SyncRate does not contain data from trial 1 nor trials 50 and 51
+
+SyncDataNo50_51_S1 <- SyncRate_all %>% 
+  filter(choice_type == "IBL d Personalized") %>%
+  filter(trial!=1, trial!=50, trial!=51)
+
+
+SyncDataNo50_51_S1$Block <- ifelse(SyncDataNo50_51_S1$trial < 50, "B1", "B2")
+
+
+#Need to have my variables as factors on the main dataframe before running the code bellow
+
+SyncDataNo50_51_S1 <- SyncDataNo50_51_S1 %>%
+  mutate(across(c("participantID", "Direction", "Recommendation", "Block", 
+                   "ConditionType", "Adaptation"), as.factor))
+
+
+```
+
+### Averages and Standard deviations
+
+```{r}
+
+summary_statsDirection <- SyncDataNo50_51_S1 %>%
+  group_by(Recommendation, Direction) %>%
+  summarize(
+    mean = round(mean(modelWasSyncUser),2),
+    sd = round(sd(modelWasSyncUser),2)
+  )
+
+print_table(summary_statsDirection)
+
+rm(summary_statsDirection)
+
+```
+
+```{r}
+
+summary_statsDirection <- SyncDataNo50_51_S1 %>%
+  group_by(Adaptation, Recommendation, Direction) %>%
+  summarize(
+    mean = round(mean(modelWasSyncUser),2),
+    sd = round(sd(modelWasSyncUser),2)
+  )
+
+print_table(summary_statsDirection)
+
+rm(summary_statsDirection)
+
+```
+
+```{r}
+
+summary_statsDirection <- SyncDataNo50_51_S1 %>%
+  group_by(Adaptation, Recommendation, Direction, Block) %>%
+  summarize(
+    mean = round(mean(modelWasSyncUser),2),
+    sd = round(sd(modelWasSyncUser),2)
+  )
+
+print_table(summary_statsDirection)
+
+rm(summary_statsDirection)
+
+```
+
+Using a **binomial link function**, and **fitting** with the *'bobyqa'*
+optimizer.
+
+```{r echo=TRUE, warning=TRUE, eval=TRUE}
+
+modelSync <- mixed(
+  modelWasSyncUser ~ Recommendation * Direction * Adaptation * Block + (1|participantID),
+  data = SyncDataNo50_51_S1,
+  family = binomial(),
+  method = "LRT",
+  control = glmerControl(optimizer = "bobyqa")
+)
+
+summary(modelSync)
+print(">>> Z Value corresponds to the Wald Z-test <<<")
+
+```
+
+Table C1 - Summary of results (MaxRate and **SyncRate**) for the effects
+of Intervention, Direction of Change, and type of Adaptability in Study
+1, with all results having 1 degree of freedom (df).
+
+\* $p<.05$, \*\* $p<.01$, \*\*\* $p< .001$
+
+```{r echo=TRUE, warning=TRUE, eval=TRUE}
+
+modelSync
+
+```
+
+#### Descriptives p \> 0.05
+
+```{r, eval=TRUE}
+
+main.eff.dir <- SyncDataNo50_51_S1 %>%
+  group_by(participantID, Recommendation) %>%
+  summarise(sync = mean(modelWasSyncUser), .groups = "drop") %>%
+  group_by(Recommendation) %>%
+  summarise(mean_sync = round(mean(sync), 2),
+            sd_sync = round(sd(sync), 2))
+print_table(main.eff.dir, caption = "SyncRate descriptive analysis over 97 (2-49, 52-100) trials for the type of Intervention, p-value was not significant.")
+
+
+```
+
+```{r, eval=TRUE}
+
+main.eff.dir <- SyncDataNo50_51_S1 %>%
+  group_by(participantID, Adaptation) %>%
+  summarise(sync = mean(modelWasSyncUser), .groups = "drop") %>%
+  group_by(Adaptation) %>%
+  summarise(mean_sync = round(mean(sync), 2),
+            sd_sync = round(sd(sync), 2))
+print_table(main.eff.dir, caption = "SyncRate descriptive analysis over 97 (2-49, 52-100) trials for the type of Adaptation, p-value was not significant.")
+
+
+```
+
+```{r, eval=TRUE}
+
+main.eff.dir <- SyncDataNo50_51_S1 %>%
+  group_by(participantID, Block) %>%
+  summarise(sync = mean(modelWasSyncUser), .groups = "drop") %>%
+  group_by(Block) %>%
+  summarise(mean_sync = round(mean(sync), 2),
+            sd_sync = round(sd(sync), 2))
+print_table(main.eff.dir, caption = "SyncRate descriptive analysis over 97 (2-49, 52-100) trials for the Blocks, p-value was not significant.")
+
+
+```
+
+#### Averages and Standard deviations with p \< 0.05
+
+```{r fig.cap=" ", fig.align='center', fig.width=4, fig.height=4, eval=TRUE}
+## means
+main.eff.dir <- SyncDataNo50_51_S1 %>%
+  group_by(participantID, Direction) %>%
+  summarise(sync = mean(modelWasSyncUser), .groups = "drop") %>%
+  group_by(Direction) %>%
+  summarise(mean_sync = round(mean(sync), 2),
+            sd_sync = round(sd(sync), 2))
+print_table(main.eff.dir)
+
+
+ggplot(
+  SyncDataNo50_51_S1 %>%
+    group_by(participantID, Direction) %>%
+    summarise(sync = mean(modelWasSyncUser), .groups = "drop") %>%
+    group_by(Direction) %>%
+    summarise(
+      SyncRateMean = round(mean(sync), 2),
+      SyncRateSTD = round(sd(sync), 2),
+      SyncRateSE = round(SyncRateSTD / sqrt(n()), 2)
+    ),
+  aes(x = Direction, y = SyncRateMean, fill = Direction)
+) +
+  geom_bar(stat = "identity", position = "dodge") +
+  geom_errorbar(
+    aes(ymin = SyncRateMean - SyncRateSE, ymax = SyncRateMean + SyncRateSE),
+    position = position_dodge(width = 0.9),
+    width = 0.3,
+    colour = "black"
+  ) +
+  labs(x = "Direction of Change", y = "Proportion of SyncRate", fill = "Legend") +
+  theme_classic() +
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.title = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 12, face = "bold"),
+    legend.text = element_text(size = 12),
+    legend.position = "none"  ,
+    legend.key.width = unit(1.5, "lines")
+  ) +
+  geom_signif(
+    y_position = c(0.80),
+    xmin = c(1),
+    xmax = c(2),
+    annotation = c("***"),
+    tip_length = 0.1
+  )
+
+#ggsave(here("Plots_Exp1", "Logit_Sync/Sync_DirectionChange_Bars.png"), width = 8, height = 5, dpi = 600, create.dir = TRUE)
+
+```
+
+#### 2-way interaction results I
+
+Interaction effects among Intervention and Adaptation
+
+Table C5 - Panel A reports raw observed means and standard deviations for SyncRate. Panel B reports
+model-estimated marginal probabilities, with standard errors and 95% confidence intervals. Panel
+C reports odds ratios from contrasts on the log-odds scale. p-values are Bonferroni-adjusted for
+four comparisons. Model estimates are averaged over Direction of Change and Block.
+
+```{r, eval=TRUE}
+
+main.eff.rec_block <-SyncDataNo50_51_S1 %>%
+  group_by(participantID, Recommendation, Adaptation) %>%
+  summarise(sync = mean(modelWasSyncUser), .groups = "drop") %>%
+  group_by(Recommendation,Adaptation) %>%
+  summarise(mean_sync = round(mean(sync),2),
+            sd_sync = round(sd(sync),2))
+print_table(main.eff.rec_block)
+
+```
+
+```{r echo=TRUE, eval=TRUE}
+
+posthoc_results <- emmeans(modelSync, ~ Recommendation * Adaptation, type="response")
+
+
+if (!is.null(knitr::opts_knit$get("rmarkdown.pandoc.to"))) {
+
+  ci_label <- posthoc_results@misc$level
+  CI_note <- paste("Confidence level used:", ci_label, "")
+  #cat(CI_note, "\n\n")
+
+  caption_legend <- paste("Post-hoc Estimated Marginal Means and Confidence Intervals Results.", CI_note)
+
+  print_table(summary(posthoc_results), caption = caption_legend)
+
+} else {
+  # If not knitting, return the table using pander for viewing in the editor/console
+  summary(posthoc_results)
+}
+
+
+```
+
+```{r fig.cap=" ", fig.align='center', fig.width=4, fig.height=4, eval=TRUE}
+
+# Pairwise comparisons
+pairwise_comparisons <- pairs(posthoc_results, simple = "each", combine = TRUE, adjust = "bonferroni")
+
+if (!is.null(knitr::opts_knit$get("rmarkdown.pandoc.to"))) {
+
+    # Extract metadata from the misc slot
+  p_adj_method <- pairwise_comparisons@misc$adjust      # Adjustment method
+  inverse_label <- pairwise_comparisons@misc$inv.lbl   # Inverse link label
+  fam_size <- pairwise_comparisons@misc$famSize        # Family size (number of tests)
+
+  # Additional notes
+  additional_notes <- paste("P value adjustment:", p_adj_method, 
+                            "method for", fam_size, "tests.")
+  scale_note <- paste("Tests are performed on the", inverse_label, "scale.")
+
+  #cat(additional_notes, "\n")
+  #cat(scale_note, "\n\n")
+
+  caption_legend <- paste("Pairwise comparisons Results.", additional_notes, scale_note)
+
+  print_table(summary(pairwise_comparisons), caption = caption_legend)
+
+} else {
+    # If not knitting, return the table using pander for viewing in the editor/console
+    summary(pairwise_comparisons)
+}
+
+
+
+afex_plot(modelSync, "Recommendation", "Adaptation", id = "participantID",
+          data_geom = ggbeeswarm::geom_quasirandom, 
+          data_arg = list(
+            dodge.width = 0.5,
+            cex = 0.8,
+            width = 0.1,
+            color = "white"),
+          mapping = c("color")) + 
+  theme_classic()+
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.title = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 12, face = "bold"),
+    legend.text = element_text(size = 12),
+    legend.position = "bottom"  ,
+    legend.key.width = unit(1.5, "lines")
+  ) +
+  labs(y = "Proportion of SyncRate")
+
+#ggsave(here("Plots_Exp1", "Logit_Sync/2wayInteraction_I.png"), width = 4, height = 4, dpi = 600, create.dir = TRUE)
+
+
+```
+
+```{r, eval=TRUE}
+
+stat_df <- summary(pairwise_comparisons) %>%
+  separate(contrast, into = c("group1", "group2"), sep = " / ") %>%
+  mutate(
+    sig = case_when(
+      p.value < 0.001 ~ "***",
+      p.value < 0.01 ~ "**",
+      p.value <= 0.05 ~ "*",
+      TRUE ~ "ns") 
+    )
+
+print_table(stat_df)
+
+
+```
+
+#### 2-way interaction results II
+
+Interaction effects among Direction of change and Block.
+
+Table C6 - Panel A reports raw observed means and standard deviations for SyncRate. Panel B reports
+model-estimated marginal probabilities, with standard errors and 95% confidence intervals. Panel
+C reports odds ratios from contrasts on the log-odds scale. p-values are Bonferroni-adjusted for
+four comparisons. Model estimates are averaged over Intervention and Adaptability
+
+```{r, eval=TRUE}
+
+main.eff.dir_block <-SyncDataNo50_51_S1 %>%
+   group_by(participantID, Direction, Block) %>%
+  summarise(sync = mean(modelWasSyncUser), .groups = "drop") %>%
+  group_by(Direction,Block) %>%
+  summarise(mean_sync = round(mean(sync),2),
+            sd_sync = round(sd(sync),2))
+print_table(main.eff.dir_block)
+
+
+
+```
+
+```{r echo=TRUE, eval=TRUE}
+
+posthoc_results <- emmeans(modelSync, ~ Direction * Block, type="response")
+
+
+if (!is.null(knitr::opts_knit$get("rmarkdown.pandoc.to"))) {
+
+  ci_label <- posthoc_results@misc$level
+  CI_note <- paste("Confidence level used:", ci_label, "")
+  #cat(CI_note, "\n\n")
+
+  caption_legend <- paste("Post-hoc Estimated Marginal Means and Confidence Intervals Results.", CI_note)
+
+  print_table(summary(posthoc_results), caption = caption_legend)
+
+} else {
+  # If not knitting, return the table using pander for viewing in the editor/console
+  summary(posthoc_results)
+}
+
+
+```
+
+```{r fig.cap=" ", fig.align='center', fig.width=4, fig.height=4, eval=TRUE}
+
+# Pairwise comparisons
+pairwise_comparisons <- pairs(posthoc_results, simple = "each", combine = TRUE, adjust = "bonferroni")
+
+if (!is.null(knitr::opts_knit$get("rmarkdown.pandoc.to"))) {
+
+    # Extract metadata from the misc slot
+  p_adj_method <- pairwise_comparisons@misc$adjust      # Adjustment method
+  inverse_label <- pairwise_comparisons@misc$inv.lbl   # Inverse link label
+  fam_size <- pairwise_comparisons@misc$famSize        # Family size (number of tests)
+
+  # Additional notes
+  additional_notes <- paste("P value adjustment:", p_adj_method, 
+                            "method for", fam_size, "tests.")
+  scale_note <- paste("Tests are performed on the", inverse_label, "scale.")
+
+  #cat(additional_notes, "\n")
+  #cat(scale_note, "\n\n")
+
+  caption_legend <- paste("Pairwise comparisons Results.", additional_notes, scale_note)
+
+  print_table(summary(pairwise_comparisons), caption = caption_legend)
+
+} else {
+    # If not knitting, return the table using pander for viewing in the editor/console
+    summary(pairwise_comparisons)
+}
+
+
+
+afex_plot(modelSync,"Block",  "Direction", id = "participantID",
+          data_geom = ggbeeswarm::geom_quasirandom, 
+          data_arg = list(
+            dodge.width = 0.5,
+            cex = 0.8,
+            width = 0.1,
+            color = "white"),
+          mapping = c("color")) + 
+  theme_classic()+
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.title = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 12, face = "bold"),
+    legend.text = element_text(size = 12),
+    legend.position = "bottom"  ,
+    legend.key.width = unit(1.5, "lines")
+  ) +
+  labs(y = "Proportion of SyncRate")
+
+#ggsave(here("Plots_Exp1", "Logit_Sync/2wayInteraction_II.png"), width = 4, height = 4, dpi = 600, create.dir = TRUE)
+
+
+```
+
+```{r, eval=TRUE}
+
+stat_df <- summary(pairwise_comparisons) %>%
+  separate(contrast, into = c("group1", "group2"), sep = " / ") %>%
+  mutate(
+    sig = case_when(
+      p.value < 0.001 ~ "***",
+      p.value < 0.01 ~ "**",
+      p.value <= 0.05 ~ "*",
+      TRUE ~ "ns") 
+    )
+
+print_table(stat_df)
+
+```
+
+#### 3-way interaction results
+
+Interaction effects among Direction of change, Adaptation, and Block.
+
+Table C7 - Panel A reports raw observed means and standard deviations for SyncRate. Panel B reports
+model-estimated marginal probabilities, with standard errors and 95% confidence intervals. Panel
+C reports odds ratios from contrasts on the log-odds scale. p-values are Bonferroni-adjusted for
+twelve comparisons. Model estimates are averaged over Intervention.
+
+```{r, eval=TRUE}
+
+main.eff.rec_dir_block <-SyncDataNo50_51_S1 %>%
+   group_by(participantID, Direction, Adaptation, Block) %>%
+  summarise(sync = mean(modelWasSyncUser), .groups = "drop") %>%
+  group_by(Direction, Adaptation, Block) %>%
+  summarise(mean_sync = round(mean(sync),2),
+            sd_sync = round(sd(sync),2))
+print_table(main.eff.rec_dir_block)
+
+
+```
+
+```{r, eval=TRUE}
+
+# Conduct post-hoc tests
+posthoc_results <- emmeans(modelSync, ~ Direction * Adaptation * Block, type="response")
+
+if (!is.null(knitr::opts_knit$get("rmarkdown.pandoc.to"))) {
+
+  ci_label <- posthoc_results@misc$level
+  CI_note <- paste("Confidence level used:", ci_label, "")
+  #cat(CI_note, "\n\n")
+
+  caption_legend <- paste("Post-hoc Estimated Marginal Means and Confidence Intervals Results.", CI_note)
+
+  print_table(summary(posthoc_results), caption = caption_legend)
+
+} else {     # If not knitting, return the table using pander for viewing in the editor/console     
+  summary(posthoc_results) 
+}
+
+```
+
+```{r fig.cap=" ", fig.align='center', fig.width=4, fig.height=3, eval=TRUE}
+
+# Pairwise comparisons
+pairwise_comparisons <- pairs(posthoc_results, simple = "each", combine = TRUE, adjust = "bonferroni")
+
+if (!is.null(knitr::opts_knit$get("rmarkdown.pandoc.to"))) {
+
+    # Extract metadata from the misc slot
+  p_adj_method <- pairwise_comparisons@misc$adjust      # Adjustment method
+  inverse_label <- pairwise_comparisons@misc$inv.lbl   # Inverse link label
+  fam_size <- pairwise_comparisons@misc$famSize        # Family size (number of tests)
+
+  # Additional notes
+  additional_notes <- paste("P value adjustment:", p_adj_method, 
+                            "method for", fam_size, "tests.")
+  scale_note <- paste("Tests are performed on the", inverse_label, "scale.")
+
+  #cat(additional_notes, "\n")
+  #cat(scale_note, "\n\n")
+
+  caption_legend <- paste("Pairwise comparisons Results.", additional_notes, scale_note)
+
+  print_table(summary(pairwise_comparisons), caption = caption_legend)
+
+} else {
+    # If not knitting, return the table using pander for viewing in the editor/console
+    summary(pairwise_comparisons)
+}
+
+
+afex_plot(modelSync,"Block", "Adaptation", "Direction",  id = "participantID",
+          data_geom = ggbeeswarm::geom_quasirandom, 
+          data_arg = list(
+            dodge.width = 0.5,
+            cex = 0.8,
+            width = 0.1,
+            color = "white"),
+          mapping = c("color")) + 
+  theme_classic()+
+  theme(
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    plot.title = element_text(hjust = 0.5),
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.title = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 12, face = "bold"),
+    legend.text = element_text(size = 12),
+    legend.position = "bottom"  ,
+    legend.key.width = unit(1.5, "lines")
+  )+ 
+  guides(color = guide_legend(nrow = 1))+
+  labs(color = "Legend") +
+  labs(y = "Proportion of SyncRate")
+
+#ggsave(here("Plots_Exp1", "Logit_Sync/3wayInteraction.png"), width = 4, height = 3, dpi = 600, create.dir = TRUE)
+
+
+
+```
+
+```{r, eval=TRUE}
+
+stat_df <- summary(pairwise_comparisons) %>%
+  separate(contrast, into = c("group1", "group2"), sep = " / ") %>%
+  mutate(
+    sig = case_when(
+      p.value < 0.001 ~ "***",
+      p.value < 0.01 ~ "**",
+      p.value <= 0.05 ~ "*",
+      TRUE ~ "ns") 
+    )
+
+print_table(stat_df)
+
+```
+
+```{r, eval=TRUE}
+
+rm(main.eff.dir, main.eff.rec_block, stat_df, main.eff.dir_block, main.eff.rec_dir_block,
+posthoc_results, pairwise_comparisons, modelSync, SyncDataNo50_51_S1)
+
+```
