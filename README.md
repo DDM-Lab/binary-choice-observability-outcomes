@@ -137,7 +137,7 @@ This script reproduces the statistical analyses, figures, and tables reported in
 
 #### Study 2
 
-3. Load and Clean Data
+**3. Load and Clean Data**
 
 **File:** `Scripts/LoadCleanDataExp2.Rmd`
 
@@ -147,7 +147,7 @@ This script:
 - Removes incomplete or duplicate participant records.
 - Prepares the data for subsequent statistical analyses.
 
-4. Run Analyses
+**4. Run Analyses**
 
 **File:** `Scripts/Analysis_Study2.Rmd`
 
@@ -157,7 +157,7 @@ This script reproduces the statistical analyses, figures, and tables reported in
 
 #### Both Studies: Final Report
 
-5. Generate the Paper Report
+**5. Generate the Paper Report**
 
 **File:** `Scripts/Report_JEP_LMC.Rmd`
 
@@ -184,4 +184,4 @@ No manual folder creation or additional setup is required.
 
 The analysis pipeline is designed to reproduce the statistical results, figures, and tables reported in the paper using the provided data and scripts.
 
-For convenience, the recommended approach is to execute `Report_JEP_LMC.Rmd`, which coordinates the analysis workflow and generates the complete report.
+For convenience, we recommend running `Report_JEP_LMC.Rmd`, which coordinates the analysis workflow and generates the complete report.
