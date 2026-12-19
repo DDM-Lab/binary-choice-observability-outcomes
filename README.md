@@ -111,7 +111,7 @@ An example of the generated output is provided as:
 
 Alternatively, each study can be reproduced independently by executing its corresponding scripts.
 
-**IMPORTANT NOTE:** When running scripts individually, make sure that the libraries and common functions defined in `Functions_Libraries.R` are loaded before executing the analyses. This setup code is included at the beginning of each analysis script.
+> **IMPORTANT NOTE:** When running scripts individually, make sure that the libraries and common functions defined in `Functions_Libraries.R` are loaded before executing the analyses. This setup code is included at the beginning of each analysis script.
 ---
 
 #### Study 1
