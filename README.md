@@ -4,6 +4,8 @@ This branch contains the R scripts and data required to reproduce the statistica
 
 The project includes the data preparation procedures, statistical analyses, visualizations, and model comparisons for both experiments. All analyses are implemented in **R** and organized to facilitate reproducibility.
 
+The statistical analyses and associated scripts were developed by [Maria José Ferreira](https://github.com/MariaJoseF).
+
 ---
 
 # Project Organization
