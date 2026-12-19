@@ -579,5 +579,5 @@ The following scripts support the calibration process in each experiment:
   - `RunFitting.py`, runs the calibration procedure using data stored in the `Data` folder at the root of the repository (in the `Experiment2` branch).
 
 - **Experiment 2**
-  - `Exp2_RunFitting.py`, Aa toy example using Experiment 2 data, with additional metrics computed during fitting.
+  - `Exp2_RunFitting.py`, A toy example using Experiment 2 data, with additional metrics computed during fitting.
   - `fitting_decay.py`, core fitting logic, invoked internally by `binarytask.py` during runtime of the experiment for the **IBL-Personalized** condition.
