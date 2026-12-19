@@ -62,9 +62,9 @@ The application runs on port `5885` and is accessed via:
 - `Experiment1`
 - `Experiment2`
 - `Exp2_InterventionAllTime`
+- `StatisticalAnalysis`
 
-> **NOTE:** Branch names are self-explanatory and generally follow a similar folder structure and workflow. Any files that are unique to a specific branch are explicitly documented below.
-
+> **NOTE:** The branches generally follow a similar folder structure and workflow. However, branch-specific files and features are documented in their respective branch README files. The `StatisticalAnalysis` branch has a different structure and workflow from the other branches and therefore includes a dedicated README with instructions for reproducing the statistical analyses.
 
 # Installation
 
