@@ -1,20 +1,2 @@
-# Ignore the folder where the user files are going to be saved
-GameFiles/
-__pycache__/*
-flask_session/
-instance/
-GameData/
-Maria-binary-choice/
-Maria-binary-choice-Exp2/
-Maria-binary-choice-Exp2-Int-AllTime/
-Selena-binary-choice-Regret/
-
-myenv/
-venv/
-.*
-
-/Data
-
-
-/Maria_venv
-/venv
+Data/all_IBLData_P1_S2.csv
+Data/all_IBLData_S1.csv

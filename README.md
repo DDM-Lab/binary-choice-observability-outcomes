@@ -43,9 +43,6 @@ The data files are organized as follows:
 - `Questionnaire/QuestionnaireExp2.csv` – Questionnaire responses.
 
 
-### Additional Files
-
-The `Data/` folder also contains the subfolders `Experiment1_OriginalFiles/` and `Experiment2_OriginalFiles/`, which store the original data files from both experiments. These files are retained for reference and completeness but are not directly used by the current analysis scripts.
 
 ## Folder: `Scripts`
 
