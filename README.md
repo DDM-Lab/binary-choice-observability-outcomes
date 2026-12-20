@@ -16,13 +16,22 @@ The project is organized into two main folders:
 
 Contains the CSV files required to reproduce the analyses of both experiments. These files include participant-level information, behavioral data, IBL model outputs, model-fitting results, intervention data, and questionnaire responses.
 
-The data files are organized as follows:
+Most data files are included directly in this repository. However, two large CSV files required for the analyses are hosted externally on Google Drive because their file sizes exceed GitHub's file-size restrictions. **These files must be downloaded and placed in the `Data/` folder before running the analyses.**
+
+### Large Files — Download from Google Drive
+
+The following files are available for download from [Google Drive](https://drive.google.com/drive/folders/1IEAh6HesLj9ElsUzl2unzHQTkM2IpZQE?usp=drive_link):
+
+- `all_IBLData_S1.csv` – IBL model outputs for Study 1.
+- `all_IBLData_P1_S2.csv` – IBL model outputs for Phase 1 of Study 2.
+
+After downloading, place both files directly in the `Data/` folder, preserving their original filenames.
 
 ### Study 1
 
 - `all_UserDetails_S1.csv` – Participant-level information.
 - `all_UserData_S1.csv` – Behavioral data.
-- `all_IBLData_S1.csv` – IBL model outputs.
+- `all_IBLData_S1.csv` – IBL model outputs (**download separately; see above**).
 - `all_FittingData_S1.csv` – Model-fitting results.
 - `Questionnaire/IntroData_Experiment1.csv` – Introductory questionnaire data.
 - `Questionnaire/QuestionnaireExp1.csv` – Questionnaire responses.
@@ -34,7 +43,7 @@ The data files are organized as follows:
 - `all_UserDetails_S2.csv` – Participant-level information.
 - `all_UserData_S2.csv` – Behavioral data.
 - `all_IBLData_S2.csv` – IBL model outputs.
-- `all_IBLData_P1_S2.csv` – IBL model outputs for Phase 1.
+- `all_IBLData_P1_S2.csv` – IBL model outputs for Phase 1 (**download separately; see above**).
 - `all_IBLData_BestDecay_P1_S2.csv` – IBL model outputs using the best-fitting decay for Phase 1.
 - `all_IBLData_Fixed_P1_S2.csv` – IBL model outputs using a fixed decay for Phase 1.
 - `all_FittingData_S2.csv` – Model-fitting results.
